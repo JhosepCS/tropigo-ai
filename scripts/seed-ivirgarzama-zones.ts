@@ -1,4 +1,6 @@
 import { PrismaClient } from "@prisma/client";
+import * as fs from "fs";
+import * as path from "path";
 
 const prisma = new PrismaClient();
 
@@ -6,10 +8,21 @@ const CENTER_LAT = -17.035028123456595;
 const CENTER_LNG = -64.86009805670489;
 
 type Difficulty = "FACIL" | "MEDIA" | "ALTA";
+type ZoneCategory =
+  | "GENERAL"
+  | "MERCADO"
+  | "HOSPITAL"
+  | "TERMINAL"
+  | "HOTEL"
+  | "RESIDENCIAL"
+  | "RESTAURANTE"
+  | "TIENDA"
+  | "CALLE"
+  | "EDUCACION";
 
-interface IvirgarzamaLocationSeed {
+interface LocationSeed {
   name: string;
-  category: "GENERAL" | "MERCADO" | "HOSPITAL" | "TERMINAL" | "HOTEL" | "RESIDENCIAL";
+  category: ZoneCategory;
   latitude: number;
   longitude: number;
   streets: string;
@@ -52,205 +65,212 @@ function computePricing(distKm: number, difficulty: Difficulty) {
   return { roadKm, rideCost, deliveryCost, estimatedMinutes };
 }
 
-const IVIRGARZAMA_LOCATIONS: IvirgarzamaLocationSeed[] = [
-  // 1. Zonas y calles céntricas (Asfalto / Concreto - Terreno FÁCIL)
-  {
-    name: "Casco Central",
+function classifyOsmElement(
+  tags: Record<string, string>,
+  distKm: number
+): { category: ZoneCategory; difficulty: Difficulty; terrainNote: string; labelType: string } {
+  const surface = (tags.surface || "").toLowerCase();
+  let difficulty: Difficulty = "FACIL";
+  let terrainNote = "Acceso urbano / asfaltado";
+
+  if (surface === "unpaved" || surface === "ground" || surface === "dirt" || surface === "gravel") {
+    difficulty = distKm > 2.5 ? "ALTA" : "MEDIA";
+    terrainNote = `Superficie: ${surface} (tierra / ripio)`;
+  } else if (surface === "asphalt" || surface === "concrete" || surface === "paved") {
+    difficulty = distKm > 3.2 ? "MEDIA" : "FACIL";
+    terrainNote = `Superficie: ${surface} (pavimentado)`;
+  } else if (distKm > 3.0) {
+    difficulty = "ALTA";
+    terrainNote = "Zona alejada (>3 km del centro)";
+  } else if (distKm > 1.6) {
+    difficulty = "MEDIA";
+    terrainNote = "Sector periférico / calles secundarias";
+  }
+
+  if (tags.amenity === "restaurant" || tags.amenity === "fast_food" || tags.amenity === "cafe") {
+    return { category: "RESTAURANTE", difficulty, terrainNote, labelType: "Restaurante / Comida" };
+  }
+  if (tags.shop) {
+    return {
+      category: "TIENDA",
+      difficulty,
+      terrainNote,
+      labelType: `Comercio / Tienda (${tags.shop})`,
+    };
+  }
+  if (tags.tourism === "hotel" || tags.tourism === "hostel" || tags.tourism === "guest_house") {
+    return { category: "HOTEL", difficulty, terrainNote, labelType: "Hotel / Hostal" };
+  }
+  if (tags.amenity === "hospital" || tags.amenity === "pharmacy" || tags.amenity === "clinic" || tags.healthcare) {
+    return { category: "HOSPITAL", difficulty, terrainNote, labelType: "Salud / Farmacia" };
+  }
+  if (tags.amenity === "marketplace") {
+    return { category: "MERCADO", difficulty, terrainNote, labelType: "Mercado / Abasto" };
+  }
+  if (tags.amenity === "bus_station" || tags.highway === "bus_stop" || tags.amenity === "taxi") {
+    return { category: "TERMINAL", difficulty, terrainNote, labelType: "Terminal / Parada" };
+  }
+  if (tags.amenity === "school" || tags.amenity === "college" || tags.amenity === "university") {
+    return { category: "EDUCACION", difficulty, terrainNote, labelType: "Unidad Educativa / Instituto" };
+  }
+  if (tags.highway) {
+    return {
+      category: "CALLE",
+      difficulty,
+      terrainNote,
+      labelType: `Vía / Calle (${tags.highway})`,
+    };
+  }
+  if (tags.place === "neighbourhood" || tags.place === "village" || tags.place === "hamlet" || tags.place === "suburb") {
+    return { category: "RESIDENCIAL", difficulty, terrainNote, labelType: "Barrio / Comunidad" };
+  }
+  return {
     category: "GENERAL",
+    difficulty,
+    terrainNote,
+    labelType: tags.amenity || tags.office || tags.leisure || "Punto de interés",
+  };
+}
+
+// Puntos verificados de Google Maps / capturas del usuario y barrios locales
+const EXTRA_VERIFIED_LOCATIONS: LocationSeed[] = [
+  {
+    name: "Farmacia Carrasco (Centro Oficial)",
+    category: "HOSPITAL",
     latitude: -17.035028,
     longitude: -64.860098,
-    streets: "Plaza 2 de Agosto, Av. Mortensen, Calle La Paz, Farmacia Carrasco",
-    description: "Centro neurálgico de Ivirgarzama, Plaza Principal, bancos (Fie, Prodem, Ecofuturo) y comercio central.",
+    streets: "Av. Mortensen / Ruta 15 céntrica",
+    description: "Farmacia Carrasco, punto de referencia central de Ivirgarzama.",
     terrainDifficulty: "FACIL",
-    terrainNote: "Asfalto / Pavimento céntrico",
+    terrainNote: "Asfalto / Centro urbano",
   },
   {
-    name: "Av. Mortensen",
-    category: "RESIDENCIAL",
-    latitude: -17.03433,
-    longitude: -64.859303,
-    streets: "Av. Mortensen, Calle Comercio, Zona Bancaria",
-    description: "Eje comercial principal pavimentado con entidades financieras, farmacias y tiendas.",
+    name: "Hotel Torero II",
+    category: "HOTEL",
+    latitude: -17.0419,
+    longitude: -64.8634,
+    streets: "Carretera RN4 salida sur",
+    description: "Hotel Torero II sobre Carretera RN4.",
     terrainDifficulty: "FACIL",
-    terrainNote: "Asfalto de doble vía",
+    terrainNote: "Carretera asfaltada RN4",
   },
   {
-    name: "Calle La Paz y Calle Cochabamba",
-    category: "RESIDENCIAL",
-    latitude: -17.03189,
-    longitude: -64.858178,
-    streets: "Calle La Paz, Calle Cochabamba, Gobierno Municipal, U.E. Simón Bolívar",
-    description: "Cuadrante urbano céntrico frente a la Alcaldía y colegios céntricos.",
+    name: "Hotel Integración",
+    category: "HOTEL",
+    latitude: -17.0318,
+    longitude: -64.8562,
+    streets: "Av. Integración / Zona Hotelera",
+    description: "Hotel Integración y alojamientos céntricos.",
     terrainDifficulty: "FACIL",
     terrainNote: "Pavimento urbano",
   },
   {
-    name: "Calle Oruro y Calle Suecia",
-    category: "RESIDENCIAL",
-    latitude: -17.0321,
-    longitude: -64.86235,
-    streets: "Calle Oruro, Calle Suecia, entorno Hospital Central",
-    description: "Calles residenciales detrás del Hospital Central, mezcla de ripio y empedrado.",
+    name: "Restaurant Los Amigos",
+    category: "RESTAURANTE",
+    latitude: -17.0392,
+    longitude: -64.8685,
+    streets: "Carretera RN4 sector oeste",
+    description: "Restaurante Los Amigos cerca de RN4.",
+    terrainDifficulty: "FACIL",
+    terrainNote: "Carretera asfaltada RN4",
+  },
+  {
+    name: "4 Arroyos Parque Ecoturístico Restaurant",
+    category: "RESTAURANTE",
+    latitude: -17.0315,
+    longitude: -64.8885,
+    streets: "Carretera RN4 rumbo al Puente Ichilo",
+    description: "Parque ecoturístico y restaurante 4 Arroyos.",
     terrainDifficulty: "MEDIA",
-    terrainNote: "Calle de tierra / ripio urbano",
+    terrainNote: "Carretera RN4 (~3.2 km del centro)",
+  },
+  {
+    name: "Salón de Eventos El Gran Faraón",
+    category: "GENERAL",
+    latitude: -17.0322,
+    longitude: -64.8445,
+    streets: "Ruta 15 salida a Puerto Villarroel",
+    description: "Salón de eventos El Gran Faraón sobre Ruta 15.",
+    terrainDifficulty: "FACIL",
+    terrainNote: "Carretera asfaltada RN15",
+  },
+  {
+    name: "Farmacia Natural Vida",
+    category: "HOSPITAL",
+    latitude: -17.0408,
+    longitude: -64.8678,
+    streets: "Carretera RN4 frente a zona sur-oeste",
+    description: "Farmacia Natural Vida sobre RN4.",
+    terrainDifficulty: "FACIL",
+    terrainNote: "Carretera asfaltada RN4",
+  },
+  {
+    name: "Agencia Carpa Azul",
+    category: "TERMINAL",
+    latitude: -17.0499,
+    longitude: -64.8594,
+    streets: "Carretera RN4 salida sur",
+    description: "Agencia y parada Carpa Azul.",
+    terrainDifficulty: "FACIL",
+    terrainNote: "Carretera asfaltada RN4",
+  },
+  {
+    name: "Estadium Municipal Evo Morales",
+    category: "GENERAL",
+    latitude: -17.0458,
+    longitude: -64.8725,
+    streets: "Sector sudoeste Estadium Municipal",
+    description: "Estadium Municipal Evo Morales de Ivirgarzama.",
+    terrainDifficulty: "MEDIA",
+    terrainNote: "Calles secundarias de ripio/tierra",
+  },
+  {
+    name: "Técnico Humanístico Ivirgarzama",
+    category: "EDUCACION",
+    latitude: -17.0241,
+    longitude: -64.8548,
+    streets: "Zona Norte rumbo a U.E. Eben-Ezer",
+    description: "Colegio Técnico Humanístico Ivirgarzama.",
+    terrainDifficulty: "MEDIA",
+    terrainNote: "Calles secundarias zona norte",
   },
   {
     name: "Mercado Central",
     category: "MERCADO",
     latitude: -17.0346,
     longitude: -64.8581,
-    streets: "Av. Mortensen esq. Mercado Central",
-    description: "Abastecimiento diario, comidas populares, jugos y abarrotes.",
+    streets: "Av. Mortensen / Mercado Central",
+    description: "Mercado Central de Ivirgarzama.",
     terrainDifficulty: "FACIL",
-    terrainNote: "Pavimento / Tráfico comercial denso",
+    terrainNote: "Pavimento céntrico",
   },
   {
     name: "Mercado Campesino 2 de Junio",
     category: "MERCADO",
     latitude: -17.0382,
     longitude: -64.8595,
-    streets: "Av. Panamericana / Zona Mercado 2 de Junio",
-    description: "Feria agrícola y comercio mayorista de frutas, verduras y carnes.",
+    streets: "Zona Mercado 2 de Junio",
+    description: "Mercado Campesino 2 de Junio.",
     terrainDifficulty: "FACIL",
-    terrainNote: "Pavimento / Tráfico de carga",
-  },
-  {
-    name: "Mercado Abasto Ivirgarzama",
-    category: "MERCADO",
-    latitude: -17.038053,
-    longitude: -64.873705,
-    streets: "Doble Vía Puente Ichilo-Ivirgarzama, Distribuidor Oeste",
-    description: "Mercado Abasto sobre ruta principal oeste, fácil acceso por carretera.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Carretera Doble Vía concreto",
-  },
-  {
-    name: "Hospital Municipal de Ivirgarzama (2do Nivel)",
-    category: "HOSPITAL",
-    latitude: -17.033347,
-    longitude: -64.862569,
-    streets: "Hospital Central de Ivirgarzama, Ruta 15",
-    description: "Hospital Central de Ivirgarzama, emergencias, farmacias y consultorios.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Asfalto / Acceso directo",
+    terrainNote: "Pavimento céntrico",
   },
   {
     name: "Caja Nacional de Salud (CNS)",
     category: "HOSPITAL",
     latitude: -17.0341,
     longitude: -64.8558,
-    streets: "Calle Cochabamba / Zona Salud",
-    description: "Policlínico CNS y farmacias cercanas.",
+    streets: "Calle Cochabamba",
+    description: "Policlínico Caja Nacional de Salud (CNS).",
     terrainDifficulty: "FACIL",
     terrainNote: "Pavimento urbano",
-  },
-  {
-    name: "Zona Hotelera & Alojamientos (Av. Integración)",
-    category: "HOTEL",
-    latitude: -17.0318,
-    longitude: -64.8562,
-    streets: "Av. Integración, Colegio Adventista",
-    description: "Hoteles, alojamientos y residenciales del centro.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Pavimento urbano",
-  },
-  {
-    name: "Hotel Torero II y Ruta RN4",
-    category: "HOTEL",
-    latitude: -17.0415,
-    longitude: -64.8628,
-    streets: "Carretera RN4, Restaurante Ivirgarzama, EE.SS. YPFB",
-    description: "Corredor sobre Carretera RN4 con hoteles, surtidor YPFB y restaurantes.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Carretera asfaltada RN4",
-  },
-  {
-    name: "Terminal de Buses Ivirgarzama",
-    category: "TERMINAL",
-    latitude: -17.046601,
-    longitude: -64.859453,
-    streets: "Viaducto Este Ivirgarzama, Estación Céspedes Aguilar",
-    description: "Terminal de buses interdepartamental, encomiendas y paradas de flota.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Concreto / Viaducto Este",
-  },
-  {
-    name: "Campo Ferial Carpa Azul",
-    category: "GENERAL",
-    latitude: -17.049732,
-    longitude: -64.859615,
-    streets: "Av. RN4 salida sur, Agencia Carpa Azul",
-    description: "Recinto ferial, eventos y parada Carpa Azul.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Carretera RN4 asfalto",
-  },
-  {
-    name: "Coliseo Anacleto Rodríguez y EE.SS. Alex",
-    category: "GENERAL",
-    latitude: -17.03551,
-    longitude: -64.869136,
-    streets: "Distribuidor Oeste, EE.SS. Alex, Coliseo Multifuncional",
-    description: "Zona oeste pavimentada rumbo al puente Ichilo.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Pavimento / Concreto",
-  },
-  {
-    name: "Instituto Tecnológico Ivirgarzama",
-    category: "GENERAL",
-    latitude: -17.031083,
-    longitude: -64.874527,
-    streets: "Zona Oeste, U.E. María Ayma Mamani",
-    description: "Zona educativa y residencial oeste cerca de Doble Vía.",
-    terrainDifficulty: "MEDIA",
-    terrainNote: "Accesos secundarios de ripio",
-  },
-  {
-    name: "La Casa del Tambaqui y 4 Arroyos",
-    category: "MERCADO",
-    latitude: -17.032757,
-    longitude: -64.873895,
-    streets: "Doble Vía Puente Ichilo, Zona Gastronómica Oeste",
-    description: "Restaurantes turísticos sobre la salida oeste hacia Villa Tunari.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Doble vía asfaltada",
-  },
-  {
-    name: "Estadium Municipal Evo Morales",
-    category: "GENERAL",
-    latitude: -17.0455,
-    longitude: -64.8725,
-    streets: "Zona Sudoeste, acceso Estadium Municipal",
-    description: "Complejo deportivo municipal y urbanizaciones colindantes.",
-    terrainDifficulty: "MEDIA",
-    terrainNote: "Calles de tierra / ripio desde RN4",
-  },
-  {
-    name: "Coliseo de Ivirgarzama y U.E. Eben-Ezer",
-    category: "RESIDENCIAL",
-    latitude: -17.024316,
-    longitude: -64.856926,
-    streets: "Zona Norte, U.E. Eben-Ezer A, Técnico Humanístico Ivirgarzama",
-    description: "Sector norte hacia el río con unidades educativas y coliseo.",
-    terrainDifficulty: "MEDIA",
-    terrainNote: "Calles mixtas ripio / pavimento",
-  },
-  {
-    name: "Salón El Gran Faraón y Puente Magareño",
-    category: "GENERAL",
-    latitude: -17.032297,
-    longitude: -64.847883,
-    streets: "Ruta 15 salida Puerto Villarroel, Puente Magareño, Recta Ivirgarzama",
-    description: "Corredor este sobre Ruta 15 rumbo a Puerto Villarroel.",
-    terrainDifficulty: "FACIL",
-    terrainNote: "Carretera asfaltada RN15",
   },
   {
     name: "Barrio Magisterio",
     category: "RESIDENCIAL",
     latitude: -17.0289,
     longitude: -64.8521,
-    streets: "Barrio Magisterio, calles internas zona noreste",
-    description: "Barrio residencial consolidado al noreste del centro.",
+    streets: "Barrio Magisterio",
+    description: "Barrio Magisterio al noreste del centro.",
     terrainDifficulty: "MEDIA",
     terrainNote: "Calles de tierra / ripio",
   },
@@ -259,8 +279,8 @@ const IVIRGARZAMA_LOCATIONS: IvirgarzamaLocationSeed[] = [
     category: "RESIDENCIAL",
     latitude: -17.0421,
     longitude: -64.8601,
-    streets: "Camino Santa Cruz, Barrio 1ro de Mayo",
-    description: "Barrio residencial sur entre RN4 y Camino Santa Cruz.",
+    streets: "Barrio 1ro de Mayo / Camino Santa Cruz",
+    description: "Barrio 1ro de Mayo.",
     terrainDifficulty: "MEDIA",
     terrainNote: "Calles internas de tierra",
   },
@@ -269,95 +289,34 @@ const IVIRGARZAMA_LOCATIONS: IvirgarzamaLocationSeed[] = [
     category: "RESIDENCIAL",
     latitude: -17.0395,
     longitude: -64.8512,
-    streets: "Barrio San Miguel, sector sudeste",
-    description: "Zona residencial sudeste, acceso por calles vecinales.",
+    streets: "Barrio San Miguel",
+    description: "Barrio San Miguel sector sudeste.",
     terrainDifficulty: "MEDIA",
-    terrainNote: "Calles de tierra / ripio",
+    terrainNote: "Calles vecinales de ripio",
   },
   {
     name: "Villa 14",
     category: "RESIDENCIAL",
     latitude: -17.04,
     longitude: -64.865,
-    streets: "Camino Santa Cruz, Villa 14",
-    description: "Zona residencial sudoeste con calles vecinales de tierra.",
+    streets: "Villa 14 / Camino Santa Cruz",
+    description: "Villa 14 sector sudoeste.",
     terrainDifficulty: "MEDIA",
-    terrainNote: "Terreno de tierra / baches en lluvia",
+    terrainNote: "Calles de tierra",
   },
   {
     name: "Senda III",
     category: "RESIDENCIAL",
     latitude: -17.026,
     longitude: -64.85,
-    streets: "Senda III, acceso noreste",
-    description: "Zona de expansión noreste y sendas vecinales.",
+    streets: "Senda III",
+    description: "Senda III sector noreste.",
     terrainDifficulty: "MEDIA",
     terrainNote: "Camino vecinal de ripio",
-  },
-  {
-    name: "Urbanización Orquídea",
-    category: "RESIDENCIAL",
-    latitude: -17.02941,
-    longitude: -64.872133,
-    streets: "Urb. Orquídea, norte de Doble Vía Oeste",
-    description: "Urbanización residencial al noroeste de Ivirgarzama.",
-    terrainDifficulty: "MEDIA",
-    terrainNote: "Ripio / Tierra compactada",
-  },
-  {
-    name: "Bello Horizonte y Urb. Munachi",
-    category: "RESIDENCIAL",
-    latitude: -17.029337,
-    longitude: -64.881339,
-    streets: "RN4 Oeste, Bello Horizonte, Urbanización Munachi",
-    description: "Zona oeste alejada pasando el distribuidor y puente.",
-    terrainDifficulty: "ALTA",
-    terrainNote: "Distancia larga + calles internas sin asfalto",
-  },
-  {
-    name: "Valle Ivirgarzama",
-    category: "RESIDENCIAL",
-    latitude: -17.052097,
-    longitude: -64.866516,
-    streets: "Camino Ivirgarzama-La Florida-Vuelteadero",
-    description: "Comunidad y zona residencial al sur por camino a La Florida.",
-    terrainDifficulty: "ALTA",
-    terrainNote: "Tramo largo + desvíos de tierra",
-  },
-  {
-    name: "Urbanización Ecológica y 3 Pozos",
-    category: "RESIDENCIAL",
-    latitude: -17.010759,
-    longitude: -64.856601,
-    streets: "Salida Norte hacia 3 Pozos y CUPE Mundo Acuático",
-    description: "Sector norte alejado rumbo a 3 Pozos y balnearios.",
-    terrainDifficulty: "ALTA",
-    terrainNote: "Camino rural / tierra en tramos",
-  },
-  {
-    name: "Libertad y U.E. Libertad",
-    category: "RESIDENCIAL",
-    latitude: -17.056295,
-    longitude: -64.862438,
-    streets: "Camino sur hacia Libertad y Túpac Katari",
-    description: "Comunidad Libertad al sur de Carpa Azul.",
-    terrainDifficulty: "ALTA",
-    terrainNote: "Ruta rural alejada / tierra",
-  },
-  {
-    name: "Cuartel Umopar Naval (Ruta 15 Este)",
-    category: "RESIDENCIAL",
-    latitude: -17.018845,
-    longitude: -64.836949,
-    streets: "RN15 rumbo a Puerto Villarroel",
-    description: "Sector alejado al este por carretera RN15.",
-    terrainDifficulty: "ALTA",
-    terrainNote: "Carretera interprovincial larga (>3 km)",
   },
 ];
 
 async function main() {
-  // 1. Actualizar centro oficial en BusinessProfile (manteniendo nombre "Plaza Principal de Ivirgarzama")
   const existingBiz = await prisma.businessProfile.findFirst();
   if (existingBiz) {
     await prisma.businessProfile.update({
@@ -369,10 +328,8 @@ async function main() {
         rideMinFare: 10,
       },
     });
-    console.log("BusinessProfile actualizado con centro oficial:", CENTER_LAT, CENTER_LNG);
   }
 
-  // 2. Obtener ciudad activa (Ivirgarzama)
   let city = await prisma.city.findFirst({
     where: { name: { contains: "Ivirgarzama", mode: "insensitive" } },
   });
@@ -385,10 +342,55 @@ async function main() {
     });
   }
 
+  const osmPath = path.join(process.cwd(), "scripts", "ivirgarzama-full-osm.json");
+  const osmRaw: any[] = fs.existsSync(osmPath)
+    ? JSON.parse(fs.readFileSync(osmPath, "utf8"))
+    : [];
+
+  const allLocations = new Map<string, LocationSeed>();
+
+  for (const extra of EXTRA_VERIFIED_LOCATIONS) {
+    allLocations.set(extra.name.toLowerCase(), extra);
+  }
+
+  for (const el of osmRaw) {
+    const tags: Record<string, string> = el.tags || {};
+    const rawName = (tags.name || "").trim();
+    const lat = el.lat ?? el.center?.lat;
+    const lon = el.lon ?? el.center?.lon;
+    if (!rawName || typeof lat !== "number" || typeof lon !== "number") continue;
+
+    const dist = haversineKm(CENTER_LAT, CENTER_LNG, lat, lon);
+    if (dist > 6.5) continue;
+    if (
+      tags.waterway ||
+      rawName.toLowerCase().includes("basin") ||
+      rawName.toLowerCase().startsWith("río ") ||
+      rawName.toLowerCase().startsWith("rio ")
+    ) {
+      continue;
+    }
+
+    const key = rawName.toLowerCase();
+    if (allLocations.has(key)) continue;
+
+    const info = classifyOsmElement(tags, dist);
+    allLocations.set(key, {
+      name: rawName,
+      category: info.category,
+      latitude: Number(lat.toFixed(6)),
+      longitude: Number(lon.toFixed(6)),
+      streets: info.labelType,
+      description: `${info.labelType} en Ivirgarzama (${Number(dist.toFixed(2))} km del centro).`,
+      terrainDifficulty: info.difficulty,
+      terrainNote: info.terrainNote,
+    });
+  }
+
   let created = 0;
   let updated = 0;
 
-  for (const loc of IVIRGARZAMA_LOCATIONS) {
+  for (const loc of allLocations.values()) {
     const distKm = haversineKm(CENTER_LAT, CENTER_LNG, loc.latitude, loc.longitude);
     const { roadKm, rideCost, deliveryCost, estimatedMinutes } = computePricing(
       distKm,
@@ -443,7 +445,9 @@ async function main() {
     }
   }
 
-  console.log(`Zonas de Ivirgarzama sincronizadas: ${created} nuevas, ${updated} actualizadas.`);
+  console.log(
+    `Escaneo completo Ivirgarzama guardado: ${created} nuevas, ${updated} actualizadas. Total: ${allLocations.size}`
+  );
 }
 
 main()

@@ -92,13 +92,17 @@ function parseZoneGeo(zone: any): {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  TODAS: "Todas las zonas",
-  RESIDENCIAL: "🏘️ Residencial / Barrio",
-  HOTEL: "🏨 Hotel / Hospedaje",
-  MERCADO: "🛒 Mercado / Comercio",
-  HOSPITAL: "🏥 Hospital / Salud",
-  TERMINAL: "🚌 Terminal / Transporte",
-  GENERAL: "📍 Zona urbana general",
+  TODAS: "Todas las ubicaciones",
+  CALLE: "🛣️ Calles y Avenidas",
+  RESTAURANTE: "🍽️ Restaurantes y Comida",
+  TIENDA: "🏪 Tiendas y Comercios",
+  HOTEL: "🏨 Hoteles y Hostales",
+  MERCADO: "🛒 Mercados y Abastos",
+  HOSPITAL: "🏥 Salud y Farmacias",
+  TERMINAL: "🚌 Terminales y Paradas",
+  RESIDENCIAL: "🏘️ Barrios y Urbanizaciones",
+  EDUCACION: "🎓 Colegios e Institutos",
+  GENERAL: "📍 Puntos Clave",
 };
 
 function getZoneCategory(zone: any): string {
@@ -770,12 +774,16 @@ export function ZonasClient({
                 onChange={(e) => setNewCategory(e.target.value)}
                 className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               >
-                <option value="RESIDENCIAL">🏘️ Residencial / Barrio</option>
-                <option value="HOTEL">🏨 Hotel / Hospedaje</option>
-                <option value="MERCADO">🛒 Mercado / Centro Comercial</option>
-                <option value="HOSPITAL">🏥 Hospital / Salud</option>
-                <option value="TERMINAL">🚌 Terminal / Transporte</option>
-                <option value="GENERAL">📍 Zona Urbana General</option>
+                <option value="RESIDENCIAL">🏘️ Barrio / Urbanización</option>
+                <option value="CALLE">🛣️ Calle / Avenida</option>
+                <option value="RESTAURANTE">🍽️ Restaurante / Comida</option>
+                <option value="TIENDA">🏪 Tienda / Comercio</option>
+                <option value="HOTEL">🏨 Hotel / Hostal</option>
+                <option value="MERCADO">🛒 Mercado / Abasto</option>
+                <option value="HOSPITAL">🏥 Salud / Farmacia</option>
+                <option value="TERMINAL">🚌 Terminal / Parada</option>
+                <option value="EDUCACION">🎓 Colegio / Instituto</option>
+                <option value="GENERAL">📍 Punto Clave</option>
               </select>
             </div>
           </div>
