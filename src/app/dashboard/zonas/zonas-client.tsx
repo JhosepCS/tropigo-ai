@@ -32,6 +32,37 @@ const OFFICIAL_CENTER = {
   title: "Plaza Principal de Ivirgarzama (Centro Oficial)",
 };
 
+function extractCoordsFromGoogleMapsInput(
+  input: string
+): { lat: number; lng: number } | null {
+  const text = (input || "").trim();
+  if (!text) return null;
+  // Formatos: @-17.035,-64.860 | q=-17.035,-64.860 | !3d-17.035!4d-64.860 | -17.035, -64.860
+  const atMatch = text.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (atMatch) return { lat: Number(atMatch[1]), lng: Number(atMatch[2]) };
+
+  const dMatch = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (dMatch) return { lat: Number(dMatch[1]), lng: Number(dMatch[2]) };
+
+  const plainMatch = text.match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
+  if (plainMatch) return { lat: Number(plainMatch[1]), lng: Number(plainMatch[2]) };
+
+  return null;
+}
+
+function calcDistanceKmFromCenter(lat: number, lng: number): number {
+  const R = 6371;
+  const dLat = ((lat - OFFICIAL_CENTER.lat) * Math.PI) / 180;
+  const dLon = ((lng - OFFICIAL_CENTER.lng) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((OFFICIAL_CENTER.lat * Math.PI) / 180) *
+      Math.cos((lat * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.25 * 100) / 100;
+}
+
 const TERRAIN_BADGES: Record<string, { label: string; cls: string }> = {
   FACIL: {
     label: "🟢 Terreno Fácil",
@@ -639,6 +670,29 @@ export function ZonasClient({
                         </div>
                       </div>
 
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">
+                          Pegar link o coords de Google Maps
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Pega enlace de Google Maps o -17.035, -64.860"
+                          onChange={(e) => {
+                            const parsed = extractCoordsFromGoogleMapsInput(e.target.value);
+                            if (parsed) {
+                              setEditLat(String(Number(parsed.lat.toFixed(6))));
+                              setEditLng(String(Number(parsed.lng.toFixed(6))));
+                              const km = calcDistanceKmFromCenter(parsed.lat, parsed.lng);
+                              const diffRide = editDifficulty === "ALTA" ? 5 : editDifficulty === "MEDIA" ? 2 : 0;
+                              const diffDel = editDifficulty === "ALTA" ? 4 : editDifficulty === "MEDIA" ? 2 : 0;
+                              setRideCost(String(Math.max(10, Math.round(10 + Math.max(0, km - 1.4) * 2.5 + diffRide))));
+                              setDeliveryCost(String(Math.max(5, Math.round(5 + Math.max(0, km - 0.8) * 2.2 + diffDel))));
+                            }
+                          }}
+                          className="w-full rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] text-slate-900 dark:text-white"
+                        />
+                      </div>
+
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
                           <label className="text-[10px] font-bold text-slate-500 uppercase">Latitud</label>
@@ -885,6 +939,29 @@ export function ZonasClient({
                 <LocateFixed className="w-3 h-3" />
                 <span>{geoLocating ? "Obteniendo..." : "Capturar mi GPS"}</span>
               </button>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">
+                Pegar enlace o coordenadas de Google Maps (autocompleta lat/lng y tarifa)
+              </label>
+              <input
+                type="text"
+                placeholder="Ej: https://www.google.com/maps/place/.../@-17.035,-64.860,17z o -17.035, -64.860"
+                onChange={(e) => {
+                  const parsed = extractCoordsFromGoogleMapsInput(e.target.value);
+                  if (parsed) {
+                    setNewLat(Number(parsed.lat.toFixed(6)));
+                    setNewLng(Number(parsed.lng.toFixed(6)));
+                    const km = calcDistanceKmFromCenter(parsed.lat, parsed.lng);
+                    const diffRide = newTerrainDifficulty === "ALTA" ? 5 : newTerrainDifficulty === "MEDIA" ? 2 : 0;
+                    const diffDel = newTerrainDifficulty === "ALTA" ? 4 : newTerrainDifficulty === "MEDIA" ? 2 : 0;
+                    setNewRideCost(String(Math.max(10, Math.round(10 + Math.max(0, km - 1.4) * 2.5 + diffRide))));
+                    setNewDeliveryCost(String(Math.max(5, Math.round(5 + Math.max(0, km - 0.8) * 2.2 + diffDel))));
+                  }
+                }}
+                className="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
