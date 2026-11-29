@@ -68,8 +68,21 @@ El `render.yaml` ya define el servicio `tropigo-whatsapp-worker` con
 repositorio incluye `.github/workflows/keep-worker-awake.yml`, que hace ping a
 `/health` cada 5 minutos.
 
-1. Despliega el worker en Render y escanea el QR.
-2. En **Vercel → Settings → Environment Variables** define:
+1. Abre el blueprint con un clic:
+   <https://render.com/deploy?repo=https://github.com/JhosepCS/tropigo-ai>
+   Inicia sesión con GitHub y pulsa **Apply**. Render crea el servicio
+   `tropigo-whatsapp-worker` leyendo `render.yaml` (plan free, health check
+   `/health`, sesión persistida en Supabase).
+2. En **Environment → Add from .env** pega las variables que el blueprint marca
+   como `sync: false` (`DATABASE_URL`, `DIRECT_URL`, `GEMINI_API_KEY`,
+   `GEMINI_BACKUP_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`,
+   `ENCRYPTION_KEY`). Los valores están en el `.env` local.
+3. Espera a que el servicio quede **Live** y comprueba
+   `https://tropigo-whatsapp-worker.onrender.com/health`.
+4. **Cierra el worker de la PC** (`scripts\worker-forever.bat`) cuando Render ya
+   esté Live. Solo puede haber un worker conectado: dos provocan el conflicto de
+   sesión 440 de WhatsApp. La sesión se restaura sola desde Supabase, sin QR.
+5. En **Vercel → Settings → Environment Variables** define:
 
    ```env
    WORKER_URL=https://tropigo-whatsapp-worker.onrender.com
@@ -78,10 +91,13 @@ repositorio incluye `.github/workflows/keep-worker-awake.yml`, que hace ping a
    WHATSAPP_BATCH_DELAY_MS=2500
    ```
 
-3. En **GitHub → Settings → Secrets and variables → Actions** crea
+   Si no defines `WORKER_URL`, el CRM igual funciona: guarda el mensaje como
+   `PENDING_WORKER` y el worker lo envía desde la base de datos en segundos.
+
+6. En **GitHub → Settings → Secrets and variables → Actions** crea
    `WORKER_URL` con la misma URL. Si no lo creas, el workflow usa la URL por
    defecto del `render.yaml`.
-4. Activa **Actions → Keep WhatsApp Worker Awake → Run workflow** una vez para
+7. Activa **Actions → Keep WhatsApp Worker Awake → Run workflow** una vez para
    verificar que responde.
 
 > El keep-alive de GitHub Actions es gratuito, pero los cron programados pueden
