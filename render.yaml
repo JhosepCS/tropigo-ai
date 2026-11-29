@@ -9,6 +9,11 @@
 #   el worker queda saludable en /health pero no conecta Baileys.
 # - La sesion se guarda en Supabase (WHATSAPP_SESSION_PERSIST=true),
 #   porque el plan free no tiene disco persistente.
+# - Debe existir UN SOLO worker activo. Antes de encender Render, cierra
+#   el worker de la PC (scripts\worker-forever.bat) para evitar el
+#   conflicto de sesion 440 de WhatsApp.
+# - El plan free duerme tras ~15 min sin trafico; el workflow
+#   .github/workflows/keep-worker-awake.yml lo mantiene despierto.
 # =================================================================
 services:
   - type: web
@@ -42,11 +47,17 @@ services:
         sync: false
       - key: GEMINI_MULTIMODAL_MODEL
         value: gemini-3.1-flash-lite
+      - key: GEMINI_BACKUP_KEY
+        sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: APP_URL
+      - key: OPENROUTER_API_KEY
         sync: false
+      - key: APP_URL
+        value: https://tropigo-ai.vercel.app
       - key: ENCRYPTION_KEY
+        sync: false
+      - key: WORKER_SECRET
         sync: false
       - key: ADMIN_EMAIL
         value: admin@tropigo.bo
