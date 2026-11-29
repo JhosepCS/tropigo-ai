@@ -6,7 +6,8 @@
     "node": "22.x"
   },
   "scripts": {
-    "dev": "concurrently -k -n \"db,web,worker\" -c \"blue,green,magenta\" \"npm run dev:db\" \"npm run dev:web\" \"npm run dev:worker\"",
+    "dev": "concurrently -k -n \"db,web\" -c \"blue,green\" \"npm run dev:db\" \"npm run dev:web\"",
+    "dev:full": "concurrently -k -n \"db,web,worker\" -c \"blue,green,magenta\" \"npm run dev:db\" \"npm run dev:web\" \"npm run dev:worker\"",
     "dev:db": "tsx scripts/local-db.ts",
     "dev:web": "next dev -p 3000",
     "dev:worker": "tsx watch src/worker/index.ts",

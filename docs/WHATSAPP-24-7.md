@@ -125,6 +125,26 @@ tenerlo despierto siempre, agrega un monitor gratuito externo:
 Con eso el worker queda despierto 24/7 sin pagar nada, y el cron de GitHub
 queda solo como respaldo.
 
+### 3.2 Un solo worker activo (regla de oro)
+
+WhatsApp solo permite una sesión por dispositivo vinculado. Si arrancan dos
+workers con las mismas credenciales, WhatsApp cierra uno con el conflicto
+**440** y los mensajes se reparten entre ambos.
+
+Por eso:
+
+- El worker oficial vive en **Render**. La PC no debe tener otro encendido.
+- `npm run dev` levanta **solo base + web**, sin worker.
+- `npm run dev:full` levanta también el worker local (solo si Render está
+  suspendido).
+- El worker local **se niega a arrancar** si `WORKER_URL` apunta a un worker
+  remoto conectado. Para forzarlo: `ALLOW_LOCAL_WORKER=true`.
+
+La **IA por chat web** y el botón **Forzar IA** del CRM no dependen del worker:
+corren dentro del servidor Next (`runAgentChat`) y usan las API keys del `.env`
+o las guardadas en **Ajustes → IA**. Así puedes probar respuestas de la IA en
+local sin tocar la sesión de WhatsApp.
+
 ## 4. Verificación
 
 ```bat

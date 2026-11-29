@@ -1950,8 +1950,86 @@ async function connectBaileys() {
   return sock;
 }
 
+/**
+ * Evita arrancar un segundo worker cuando ya hay uno conectado en la nube.
+ *
+ * Dos clientes con la misma sesión de WhatsApp hacen que WhatsApp cierre uno
+ * con el conflicto 440, y los mensajes se reparten entre ambos (respuestas
+ * duplicadas o perdidas). Si `WORKER_URL` apunta a un worker remoto conectado,
+ * este proceso local se niega a arrancar.
+ *
+ * Se puede forzar con ALLOW_LOCAL_WORKER=true.
+ */
+async function remoteWorkerActiveUrl(): Promise<string | null> {
+  if (process.env.ALLOW_LOCAL_WORKER === "true") return null;
+
+  // WORKER_URL puede estar vacío en el .env local: en ese caso usamos la URL
+  // pública conocida del worker en Render para no arrancar un duplicado.
+  const raw = (
+    process.env.WORKER_URL ||
+    process.env.REMOTE_WORKER_URL ||
+    "https://tropigo-whatsapp-worker.onrender.com"
+  ).trim();
+  if (!raw) return null;
+
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+
+  const host = url.hostname.toLowerCase();
+  if (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host === "[::1]"
+  ) {
+    return null;
+  }
+
+  // En Render, RENDER_EXTERNAL_URL es la URL del propio servicio. Si WORKER_URL
+  // apunta a uno mismo, no hay que bloquear el arranque.
+  const selfUrl = (process.env.RENDER_EXTERNAL_URL || "").trim();
+  if (selfUrl) {
+    try {
+      if (new URL(selfUrl).hostname.toLowerCase() === host) return null;
+    } catch {
+      // Ignorar URL inválida.
+    }
+  }
+
+  try {
+    const res = await fetch(`${url.origin}/health`, {
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!res.ok) return null;
+    const data: any = await res.json();
+    return data?.baileysConnected === true ? url.origin : null;
+  } catch {
+    // Si el remoto está dormido o no responde, dejamos arrancar el local.
+    return null;
+  }
+}
+
 async function startWorker() {
   console.log("🚀 [TropiGO Worker] Iniciando asistente de WhatsApp...");
+
+  const remoteUrl = await remoteWorkerActiveUrl();
+  if (remoteUrl) {
+    console.warn(
+      "[Worker] Ya hay un worker conectado en " +
+        remoteUrl +
+        ".\n" +
+        "         No inicio este worker local para evitar el conflicto 440 de WhatsApp.\n" +
+        "         El asistente sigue atendiendo desde la nube. Si de verdad quieres usar\n" +
+        "         el de esta PC, suspende el servicio en Render o define ALLOW_LOCAL_WORKER=true."
+    );
+    process.exit(0);
+  }
+
   startHealthServer();
   startBackgroundJobs();
 

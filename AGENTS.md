@@ -87,6 +87,13 @@ con QR personal.
   recomienda además un monitor externo gratuito (cron-job.org) cada 5 min,
   porque los cron de GitHub pueden retrasarse. Guía completa en
   `docs/WHATSAPP-24-7.md`.
+- **Un solo worker activo**: el asistente de WhatsApp corre en Render. Si
+  `WORKER_URL` apunta a un worker remoto conectado, el worker local se niega a
+  arrancar (evita el conflicto 440 y respuestas duplicadas). `npm run dev` ya no
+  levanta el worker; para forzarlo usa `ALLOW_LOCAL_WORKER=true`.
+- La IA por **chat web** y el botón **Forzar IA** del CRM corren dentro del
+  servidor Next (`runAgentChat`), así que funcionan en local sin worker y usan
+  las API keys del `.env` o las guardadas desde Ajustes → IA.
 - Cierre de caja y liquidaciones de repartidores en `/dashboard/liquidaciones`:
   auditoría en tiempo real de entregas y carreras de mototaxi, cruce automático de
   efectivo vs digital (QR Simple/transferencias), conciliación de subtotales de
@@ -102,7 +109,9 @@ con QR personal.
 
 ```bash
 npm install
-npm run dev          # BD local + web + worker (si aplica)
+npm run dev          # BD local + web (sin worker: el asistente vive en Render)
+npm run dev:full     # BD local + web + worker local (solo si Render está suspendido)
+npm run dev:worker   # solo el worker Baileys
 npm run build        # prisma generate + next build
 npm start            # servidor de producción
 npm run start:worker # worker Baileys
