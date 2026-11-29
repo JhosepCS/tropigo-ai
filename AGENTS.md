@@ -83,8 +83,10 @@ con QR personal.
 - Respuestas breves: máximo ~650 caracteres y 8 líneas, sin líneas repetidas;
   los resúmenes de pedido y las URLs se conservan completos.
 - Keep-alive gratuito del worker: `.github/workflows/keep-worker-awake.yml`
-  hace ping a `/health` cada 5 minutos para que Render free no duerma.
-  Guía completa en `docs/WHATSAPP-24-7.md`.
+  hace ping a `/health` cada 5 minutos para que Render free no duerma. Se
+  recomienda además un monitor externo gratuito (cron-job.org) cada 5 min,
+  porque los cron de GitHub pueden retrasarse. Guía completa en
+  `docs/WHATSAPP-24-7.md`.
 - Cierre de caja y liquidaciones de repartidores en `/dashboard/liquidaciones`:
   auditoría en tiempo real de entregas y carreras de mototaxi, cruce automático de
   efectivo vs digital (QR Simple/transferencias), conciliación de subtotales de

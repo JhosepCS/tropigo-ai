@@ -104,6 +104,27 @@ repositorio incluye `.github/workflows/keep-worker-awake.yml`, que hace ping a
 > retrasarse y se desactivan tras 60 días sin actividad en el repositorio.
 > Para producción seria, usa la Opción A o un VPS pequeño.
 
+### 3.1 Monitor externo (recomendado para no perder mensajes)
+
+El plan free de Render duerme el servicio tras ~15 minutos sin tráfico. Si eso
+pasa, la sesión de WhatsApp se corta y los mensajes que lleguen en ese rato se
+responden tarde (o se pierden si el cliente no vuelve a escribir).
+
+El cron de GitHub Actions ayuda, pero puede retrasarse 10-15 minutos. Para
+tenerlo despierto siempre, agrega un monitor gratuito externo:
+
+1. Crea una cuenta en <https://cron-job.org> (gratis, sin tarjeta).
+2. **Create cronjob** con estos datos:
+   - **Title**: `TropiGO Worker keep-alive`
+   - **URL**: `https://tropigo-whatsapp-worker.onrender.com/health`
+   - **Schedule**: every 5 minutes
+   - **Request method**: `GET`
+   - **Timeout**: 60 s (el primer arranque de Render tarda ~50 s)
+3. Guarda y activa. En el historial debe aparecer `200 OK`.
+
+Con eso el worker queda despierto 24/7 sin pagar nada, y el cron de GitHub
+queda solo como respaldo.
+
 ## 4. Verificación
 
 ```bat
