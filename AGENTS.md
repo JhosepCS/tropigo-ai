@@ -196,6 +196,8 @@ src/app/fidelidad/[code]/page.tsx               Tarjeta pública
 src/app/pagar/[id]/                             Página pública de pago con QR
 src/app/seguimiento/[id]/                       Mapa de seguimiento en vivo
 src/app/api/public/payments/report/             Reporte de pago del cliente
+src/app/api/public/product-image/[id]/          Foto pública del producto (WhatsApp/Meta)
+src/app/api/public/loyalty-qr/[code]/           QR personal de fidelidad como PNG
 src/app/api/repartidor/location/                GPS autenticado del repartidor
 src/app/api/public/tracking/[id]/               API de seguimiento privado
 prisma/schema.prisma                            Modelo de datos

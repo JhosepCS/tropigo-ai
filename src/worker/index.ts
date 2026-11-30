@@ -2045,6 +2045,8 @@ function startHealthServer() {
         JSON.stringify({
           status: "ok",
           service: "tropigo-whatsapp-worker",
+          version: "2026-11-botones-qr",
+          commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
           queuedChats: Object.keys(messageBuffer).length,
           autoResumeSeconds: AI_AUTO_RESUME_SECONDS,
