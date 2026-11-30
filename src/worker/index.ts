@@ -61,6 +61,67 @@ const autoResumeAttempts = new Map<string, { count: number; firstAt: number }>()
 // el mismo chat al mismo tiempo.
 const autoResumeInFlight = new Set<string>();
 
+// Mensajes interactivos enviados que todavía no reciben acuse del servidor.
+// WhatsApp a veces descarta los botones nativos (sobre todo en números
+// personales); si no hay acuse, se manda el menú numerado como texto para que
+// el cliente nunca quede sin respuesta.
+const pendingButtonFallbacks = new Map<
+  string,
+  { jid: string; fallback: string; timer: NodeJS.Timeout }
+>();
+
+// Diagnóstico visible en /health para saber si el socket sigue recibiendo y
+// enviando mensajes reales.
+let lastInboundAt: string | null = null;
+let lastOutboundAt: string | null = null;
+let lastAckAt: string | null = null;
+
+function markButtonDelivered(id: string): void {
+  const entry = pendingButtonFallbacks.get(id);
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  pendingButtonFallbacks.delete(id);
+}
+
+function scheduleButtonFallback(
+  sock: any,
+  id: string,
+  jid: string,
+  fallback: string
+): void {
+  const timer = setTimeout(async () => {
+    const entry = pendingButtonFallbacks.get(id);
+    if (!entry) return;
+    pendingButtonFallbacks.delete(id);
+    try {
+      await sock.sendMessage(jid, { text: fallback });
+      lastOutboundAt = new Date().toISOString();
+      console.warn(
+        `[Worker] Botones ${id} sin acuse de WhatsApp; se envió el menú numerado.`
+      );
+    } catch (error: any) {
+      console.warn(
+        "[Worker] No se pudo enviar el menú de respaldo:",
+        error?.message || error
+      );
+    }
+  }, 7000);
+  pendingButtonFallbacks.set(id, { jid, fallback, timer });
+}
+
+function watchMessageAcks(sock: any): void {
+  sock.ev.on("messages.update", (updates: any[]) => {
+    for (const update of updates || []) {
+      const id = update?.key?.id;
+      const status = update?.update?.status;
+      if (id && typeof status === "number" && status >= 2) {
+        lastAckAt = new Date().toISOString();
+        markButtonDelivered(id);
+      }
+    }
+  });
+}
+
 /**
  * Evita bucles: si la IA vuelve a pedir un humano, no se reanuda más de dos
  * veces en 10 minutos para el mismo chat.
@@ -402,6 +463,7 @@ async function sendButtonsOrText(
     return;
   }
 
+  let scheduledId: string | null = null;
   try {
     const lib = baileysLib;
     const userJid = sock?.user?.id;
@@ -439,12 +501,26 @@ async function sendButtonsOrText(
         { userJid }
       );
 
-      await sock.relayMessage(jid, fullMessage.message, {
-        messageId: fullMessage.key.id,
-      });
+      const messageId = fullMessage.key?.id;
+      if (!messageId) throw new Error("WhatsApp no generó el id del mensaje.");
+
+      // Se programa el respaldo ANTES de relay: si el servidor confirma el
+      // mensaje, el acuse cancela el temporizador; si no, a los 7 s se envía
+      // el menú numerado como texto.
+      scheduledId = messageId;
+      scheduleButtonFallback(
+        sock,
+        messageId,
+        jid,
+        fallbackText || buildNumberedButtonsText(text, safeButtons)
+      );
+
+      await sock.relayMessage(jid, fullMessage.message, { messageId });
+      lastOutboundAt = new Date().toISOString();
       return;
     }
   } catch (error: any) {
+    if (scheduledId) markButtonDelivered(scheduledId);
     console.warn(
       "[Worker] Botones nativos no disponibles; se usa el menú numerado:",
       error?.message || error
@@ -454,6 +530,7 @@ async function sendButtonsOrText(
   await sock.sendMessage(jid, {
     text: fallbackText || buildNumberedButtonsText(text, safeButtons),
   });
+  lastOutboundAt = new Date().toISOString();
 }
 
 async function saveOutboundMediaMessage(params: {
@@ -1291,22 +1368,23 @@ async function processBatch(
     }
 
     // Saludo simple: menú dinámico desde quickReplies del CRM (0 tokens).
-    // Se envían 3 botones nativos; si el cliente no los soporta, cae al menú
-    // numerado de siempre.
+    // Se envían 3 botones nativos con el menú numerado como cuerpo; si el
+    // cliente no los soporta, el respaldo de texto ya trae las opciones.
     if (isPureGreeting(customerText)) {
       const menu = buildQuickMenu(assistantConfig.quickReplies);
-      const menuButtons = activeQuickReplies.map((q, index) => ({
-        id: `quick_${index}`,
-        title: q.label.trim().slice(0, 20),
-      }));
+      const menuButtons =
+        activeQuickReplies.length > 0
+          ? activeQuickReplies.map((q, index) => ({
+              id: `quick_${index}`,
+              title: q.label.trim().slice(0, 20),
+            }))
+          : [
+              { id: "quick_0", title: "🍕 Pedir comida" },
+              { id: "quick_1", title: "🛵 Mototaxi" },
+              { id: "quick_2", title: "🎁 Mi Fidelidad" },
+            ];
 
-      await sendButtonsOrText(
-        sock,
-        jid,
-        "🌴 *TropiGO* — ¿Qué deseas hoy?",
-        menuButtons,
-        menu
-      );
+      await sendButtonsOrText(sock, jid, menu, menuButtons, menu);
 
       await prisma.message.create({
         data: {
@@ -2045,10 +2123,14 @@ function startHealthServer() {
         JSON.stringify({
           status: "ok",
           service: "tropigo-whatsapp-worker",
-          version: "2026-11-botones-qr",
+          version: "2026-11-botones-ack",
           commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
           queuedChats: Object.keys(messageBuffer).length,
+          pendingButtonFallbacks: pendingButtonFallbacks.size,
+          lastInboundAt,
+          lastOutboundAt,
+          lastAckAt,
           autoResumeSeconds: AI_AUTO_RESUME_SECONDS,
           uptimeSeconds: Math.round(process.uptime()),
           timestamp: new Date().toISOString(),
@@ -2208,11 +2290,14 @@ async function connectBaileys() {
     }
   });
 
+  watchMessageAcks(sock);
+
   sock.ev.on("messages.upsert", async ({ messages, type }: any) => {
     if (type !== "notify" && type !== "append") return;
 
     for (const message of messages) {
       if (!message?.message || message.key?.fromMe) continue;
+      lastInboundAt = new Date().toISOString();
 
       const remoteJid = message.key?.remoteJid || "";
       const altJid = message.key?.remoteJidAlt || "";
