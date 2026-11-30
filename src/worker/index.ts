@@ -2143,6 +2143,8 @@ function startHealthServer() {
           version: "2026-11-texto-primero",
           commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
+          socketState: activeSock?.ws?.readyState ?? null,
+          connectedPhone: activeSock?.user?.id?.split(":")[0]?.split("@")[0] || null,
           queuedChats: Object.keys(messageBuffer).length,
           pendingButtonFallbacks: pendingButtonFallbacks.size,
           lastInboundAt,
