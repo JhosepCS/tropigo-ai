@@ -113,15 +113,21 @@ export const catalogVisualTool: IAssistantTool = {
       }
 
       const items = products.map((p) => {
-        const img = p.images[0]?.imageUrl || p.imageUrl || null;
+        const rawImage = p.images[0]?.imageUrl || p.imageUrl || null;
+        // El CRM guarda las fotos como data URL. Para que WhatsApp (Meta y el
+        // worker) pueda descargarlas se expone una URL pública por producto.
+        const fotoUrl =
+          rawImage && rawImage.startsWith("data:")
+            ? `/api/public/product-image/${p.id}`
+            : rawImage;
         return {
           id: p.id,
           nombre: p.name.replace(/^\[DEMO\]\s*/i, ""),
           precio: `${p.price.toFixed(2)} Bs.`,
           descripcion: p.description || "",
           comercio: p.merchant.name.replace(/^\[DEMO\]\s*/i, ""),
-          fotoUrl: img,
-          tieneFoto: Boolean(img),
+          fotoUrl,
+          tieneFoto: Boolean(fotoUrl),
         };
       });
 

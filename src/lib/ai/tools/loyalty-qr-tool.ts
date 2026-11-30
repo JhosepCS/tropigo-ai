@@ -31,6 +31,7 @@ export const loyaltyQrTool: IAssistantTool = {
         enviarQrFidelidad: true,
         codigo: summary.code,
         url: summary.qrUrl,
+        imageUrl: `/api/public/loyalty-qr/${summary.code}`,
         nombre: summary.customerName,
         sellos: summary.stamps,
         sellosParaPremio: summary.stampsNeeded,

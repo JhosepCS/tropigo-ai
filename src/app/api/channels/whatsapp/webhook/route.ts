@@ -29,6 +29,24 @@ import { checkOperatingHours } from "@/lib/schedule/operating-hours";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+/**
+ * Meta Cloud API solo acepta URLs https públicas para enviar imágenes.
+ * Convierte rutas internas (p. ej. /api/public/product-image/ID) a absolutas.
+ */
+function toAbsoluteImageUrl(url?: string | null): string | null {
+  const value = String(url || "").trim();
+  if (!value || value.startsWith("data:")) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith("/")) {
+    const base = (process.env.APP_URL || "https://tropigo-ai.vercel.app").replace(
+      /\/+$/,
+      ""
+    );
+    return `${base}${value}`;
+  }
+  return null;
+}
+
 // ============================================================================
 // CACHÉ DE IDEMPOTENCIA EN MEMORIA (TTL 15 MINUTOS)
 // Evita el doble procesamiento ante reintentos automáticos del Webhook de Meta
@@ -836,8 +854,11 @@ export async function POST(req: NextRequest) {
             const caption = `🍽️ *${item.nombre}* - ${item.precio}\n${
               item.descripcion || ""
             }`.trim();
+            // Meta Cloud API exige una URL https pública (no data URL).
+            const imageUrl = toAbsoluteImageUrl(item.fotoUrl);
+            if (!imageUrl) continue;
             await metaAdapter
-              .sendImage(customerPhone, item.fotoUrl, caption)
+              .sendImage(customerPhone, imageUrl, caption)
               .then(async () => {
                 await prisma.message
                   .create({
@@ -846,7 +867,7 @@ export async function POST(req: NextRequest) {
                       sender: "ASSISTANT",
                       content: caption,
                       mediaType: "image",
-                      mediaUrl: item.fotoUrl,
+                      mediaUrl: imageUrl,
                       providerModel: "tool/catalogo-visual",
                     },
                   })
@@ -895,24 +916,50 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // 7. QR personal de fidelidad (Meta no acepta data URLs: se envía el enlace)
+        // 7. QR personal de fidelidad como foto (con respaldo en enlace)
         const loyaltyQrCall = aiResponse.toolCalls?.find(
           (call) => call.tool === "enviar_qr_fidelidad"
         );
-        if (loyaltyQrCall?.result?.enviarQrFidelidad && loyaltyQrCall.result.url) {
-          const qrText = `🎁 Tu QR personal de fidelidad: ${loyaltyQrCall.result.url}`;
-          await metaAdapter.sendMessage(customerPhone, qrText).catch(() => {});
-          await prisma.message
-            .create({
-              data: {
-                conversationId: conversation.id,
-                sender: "ASSISTANT",
-                content: qrText,
-                mediaType: "text",
-                providerModel: "tool/fidelidad-qr",
-              },
-            })
-            .catch(() => {});
+        if (loyaltyQrCall?.result?.enviarQrFidelidad) {
+          const qrImageUrl = toAbsoluteImageUrl(loyaltyQrCall.result.imageUrl);
+          const qrCaption = `🎁 *Tu QR de fidelidad*\n${loyaltyQrCall.result.codigo || ""} · ${Number(loyaltyQrCall.result.sellos || 0)}/${Number(loyaltyQrCall.result.sellosParaPremio || 0)} sellos\nMuéstralo en caja para sumar.`;
+          if (qrImageUrl) {
+            await metaAdapter
+              .sendImage(customerPhone, qrImageUrl, qrCaption)
+              .then(async () => {
+                await prisma.message
+                  .create({
+                    data: {
+                      conversationId: conversation.id,
+                      sender: "ASSISTANT",
+                      content: qrCaption,
+                      mediaType: "image",
+                      mediaUrl: qrImageUrl,
+                      providerModel: "tool/fidelidad-qr",
+                    },
+                  })
+                  .catch(() => {});
+              })
+              .catch(async () => {
+                await metaAdapter
+                  .sendMessage(customerPhone, `🎁 Tu QR personal de fidelidad: ${loyaltyQrCall.result.url}`)
+                  .catch(() => {});
+              });
+          } else if (loyaltyQrCall.result.url) {
+            const qrText = `🎁 Tu QR personal de fidelidad: ${loyaltyQrCall.result.url}`;
+            await metaAdapter.sendMessage(customerPhone, qrText).catch(() => {});
+            await prisma.message
+              .create({
+                data: {
+                  conversationId: conversation.id,
+                  sender: "ASSISTANT",
+                  content: qrText,
+                  mediaType: "text",
+                  providerModel: "tool/fidelidad-qr",
+                },
+              })
+              .catch(() => {});
+          }
         }
 
         // 8. Foto del QR de pago configurado

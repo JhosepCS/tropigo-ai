@@ -495,6 +495,7 @@ async function sendVisualCatalogItems(
   sock: any,
   jid: string,
   items: Array<{
+    id?: string;
     nombre: string;
     precio: string;
     descripcion?: string;
@@ -513,6 +514,12 @@ async function sendVisualCatalogItems(
       (item.comercio ? `🏪 _${item.comercio}_\n` : "") +
       (item.descripcion ? `${item.descripcion.slice(0, 90)}\n` : "") +
       `👉 _Escribe el nombre para pedirlo._`;
+    // La foto puede venir como data URL (pesada). En el CRM se guarda una URL
+    // pública liviana para no duplicar la imagen en la base de datos.
+    const mediaUrl =
+      item.fotoUrl.startsWith("data:") && item.id
+        ? `/api/public/product-image/${item.id}`
+        : item.fotoUrl;
     try {
       await sock.sendMessage(jid, { image: imagePayload, caption: caption.trim() });
       sentPhotos++;
@@ -521,7 +528,7 @@ async function sendVisualCatalogItems(
           conversationId,
           content: caption.trim(),
           mediaType: "image",
-          mediaUrl: item.fotoUrl,
+          mediaUrl,
           providerModel: "tool/catalogo-visual",
         });
       }
@@ -650,6 +657,7 @@ async function sendLiveCatalogToWhatsApp(
 
   const visualItems = products
     .map((p) => ({
+      id: p.id,
       nombre: p.name.replace(/^\[DEMO\]\s*/i, ""),
       precio: `${p.price.toFixed(0)} Bs.`,
       descripcion: p.description || "",
@@ -1447,6 +1455,7 @@ async function processBatch(
         sock,
         jid,
         (visualCatalogCall.result.menu as any[]).map((item) => ({
+          id: item.id,
           nombre: item.nombre,
           precio: item.precio,
           descripcion: item.descripcion,
