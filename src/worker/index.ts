@@ -443,9 +443,77 @@ function buildNumberedButtonsText(
 }
 
 /**
- * Envía 3 botones nativos de WhatsApp. Si la versión de Baileys o el cliente
- * no los soportan, cae automáticamente a un menú numerado (nunca deja al
- * cliente sin respuesta).
+ * Intenta enviar los botones nativos. Devuelve el id del mensaje si WhatsApp
+ * aceptó el relay, o null si la versión/cliente no lo soporta.
+ */
+async function trySendNativeButtons(
+  sock: any,
+  jid: string,
+  body: string,
+  buttons: Array<{ id: string; title: string }>
+): Promise<string | null> {
+  const safeButtons = (buttons || [])
+    .filter((button) => button && button.title?.trim())
+    .slice(0, 3);
+  if (safeButtons.length === 0) return null;
+
+  try {
+    const lib = baileysLib;
+    const userJid = sock?.user?.id;
+    if (!lib?.generateWAMessageFromContent || !userJid) return null;
+
+    const interactiveMessage = {
+      body: { text: body },
+      footer: { text: "TropiGO 🌴" },
+      header: { title: "TropiGO", hasMediaAttachment: false },
+      nativeFlowMessage: {
+        buttons: safeButtons.map((button) => ({
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: button.title.trim().slice(0, 20),
+            id: button.id,
+          }),
+        })),
+        messageParamsJson: "{}",
+        messageVersion: 1,
+      },
+    };
+
+    const fullMessage = lib.generateWAMessageFromContent(
+      jid,
+      {
+        viewOnceMessage: {
+          message: {
+            messageContextInfo: {
+              deviceListMetadata: {},
+              deviceListMetadataVersion: 2,
+            },
+            interactiveMessage,
+          },
+        },
+      },
+      { userJid }
+    );
+
+    const messageId = fullMessage.key?.id;
+    if (!messageId) throw new Error("WhatsApp no generó el id del mensaje.");
+
+    await sock.relayMessage(jid, fullMessage.message, { messageId });
+    lastOutboundAt = new Date().toISOString();
+    return messageId;
+  } catch (error: any) {
+    console.warn(
+      "[Worker] Botones nativos no disponibles:",
+      error?.message || error
+    );
+    return null;
+  }
+}
+
+/**
+ * Envía 3 botones nativos y programa un respaldo de texto si WhatsApp no
+ * confirma el mensaje. Para el saludo se usa el modo "texto primero" y esta
+ * función queda como intento opcional.
  */
 async function sendButtonsOrText(
   sock: any,
@@ -463,73 +531,15 @@ async function sendButtonsOrText(
     return;
   }
 
-  let scheduledId: string | null = null;
-  try {
-    const lib = baileysLib;
-    const userJid = sock?.user?.id;
-    if (lib?.generateWAMessageFromContent && userJid) {
-      const interactiveMessage = {
-        body: { text },
-        footer: { text: "TropiGO 🌴" },
-        header: { title: "TropiGO", hasMediaAttachment: false },
-        nativeFlowMessage: {
-          buttons: safeButtons.map((button) => ({
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: button.title.trim().slice(0, 20),
-              id: button.id,
-            }),
-          })),
-          messageParamsJson: "{}",
-          messageVersion: 1,
-        },
-      };
+  const fallback = fallbackText || buildNumberedButtonsText(text, safeButtons);
+  const messageId = await trySendNativeButtons(sock, jid, text, safeButtons);
 
-      const fullMessage = lib.generateWAMessageFromContent(
-        jid,
-        {
-          viewOnceMessage: {
-            message: {
-              messageContextInfo: {
-                deviceListMetadata: {},
-                deviceListMetadataVersion: 2,
-              },
-              interactiveMessage,
-            },
-          },
-        },
-        { userJid }
-      );
-
-      const messageId = fullMessage.key?.id;
-      if (!messageId) throw new Error("WhatsApp no generó el id del mensaje.");
-
-      // Se programa el respaldo ANTES de relay: si el servidor confirma el
-      // mensaje, el acuse cancela el temporizador; si no, a los 7 s se envía
-      // el menú numerado como texto.
-      scheduledId = messageId;
-      scheduleButtonFallback(
-        sock,
-        messageId,
-        jid,
-        fallbackText || buildNumberedButtonsText(text, safeButtons)
-      );
-
-      await sock.relayMessage(jid, fullMessage.message, { messageId });
-      lastOutboundAt = new Date().toISOString();
-      return;
-    }
-  } catch (error: any) {
-    if (scheduledId) markButtonDelivered(scheduledId);
-    console.warn(
-      "[Worker] Botones nativos no disponibles; se usa el menú numerado:",
-      error?.message || error
-    );
+  if (messageId) {
+    scheduleButtonFallback(sock, messageId, jid, fallback);
+    return;
   }
 
-  await sock.sendMessage(jid, {
-    text: fallbackText || buildNumberedButtonsText(text, safeButtons),
-  });
+  await sock.sendMessage(jid, { text: fallback });
   lastOutboundAt = new Date().toISOString();
 }
 
@@ -1384,7 +1394,14 @@ async function processBatch(
               { id: "quick_2", title: "🎁 Mi Fidelidad" },
             ];
 
-      await sendButtonsOrText(sock, jid, menu, menuButtons, menu);
+      // 1) Texto garantizado: el menú numerado siempre llega, incluso si el
+      // cliente no soporta botones nativos.
+      await sock.sendMessage(jid, { text: menu });
+      lastOutboundAt = new Date().toISOString();
+
+      // 2) Intento de botones táctiles (opcional). Si no se renderizan, el
+      // menú de texto de arriba ya dejó al cliente con las opciones.
+      await trySendNativeButtons(sock, jid, "👇 Elige una opción", menuButtons);
 
       await prisma.message.create({
         data: {
@@ -2123,7 +2140,7 @@ function startHealthServer() {
         JSON.stringify({
           status: "ok",
           service: "tropigo-whatsapp-worker",
-          version: "2026-11-botones-ack",
+          version: "2026-11-texto-primero",
           commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
           queuedChats: Object.keys(messageBuffer).length,
