@@ -17,6 +17,9 @@ import { loyaltyCodeTool } from "./loyalty-code-tool";
 import { paymentMethodsTool } from "./payments-tool";
 import { paymentStatusTool } from "./payment-status-tool";
 import { locationRequestTool } from "./location-request-tool";
+import { sendLocationTool } from "./send-location-tool";
+import { loyaltyQrTool } from "./loyalty-qr-tool";
+import { paymentQrTool } from "./payment-qr-tool";
 import { recommendationTool } from "./recommendation-tool";
 import { promotionsTool } from "./promotions-tool";
 import { catalogVisualTool } from "./catalog-visual-tool";
@@ -41,6 +44,9 @@ export * from "./loyalty-code-tool";
 export * from "./payments-tool";
 export * from "./payment-status-tool";
 export * from "./location-request-tool";
+export * from "./send-location-tool";
+export * from "./loyalty-qr-tool";
+export * from "./payment-qr-tool";
 export * from "./recommendation-tool";
 export * from "./promotions-tool";
 export * from "./catalog-visual-tool";
@@ -66,6 +72,9 @@ export const TROPIGO_TOOLS: IAssistantTool[] = [
   paymentMethodsTool,
   paymentStatusTool,
   locationRequestTool,
+  sendLocationTool,
+  loyaltyQrTool,
+  paymentQrTool,
   recommendationTool,
   promotionsTool,
   catalogVisualTool,
@@ -122,14 +131,37 @@ export function selectToolDefinitionsForContext(
     selected.add("consultar_estado_pedido");
   }
 
-  if (/(sello|fidelidad|premio|punto|nivel|bronce|plata|oro|tgo-|tarjeta)/i.test(recentText)) {
+  const asksLoyalty =
+    /(sello|fidelidad|premio|punto|nivel|bronce|plata|oro|tgo-|tarjeta)/i.test(recentText);
+  const asksPayment =
+    /(pago|pagar|cuenta|transferencia|yape|tigo|altoke|zas|comprobante|efectivo)/i.test(
+      recentText
+    );
+  const asksQr = /\bqr\b|mi tarjeta|mi c[oó]digo/i.test(recentText);
+
+  if (asksLoyalty) {
     selected.add("consultar_mi_fidelidad");
     selected.add("consultar_fidelidad_por_codigo");
+    selected.add("enviar_qr_fidelidad");
   }
 
-  if (/(pago|pagar|qr|cuenta|transferencia|yape|tigo|altoke|zas|comprobante|efectivo)/i.test(recentText)) {
+  // "QR" solo no basta para decidir: si habla de fidelidad se envía el QR
+  // personal; si habla de pago, el QR de cobro. Si son ambiguos, se ofrecen
+  // ambos para que la IA pregunte una sola vez.
+  if (asksQr && !asksPayment) {
+    selected.add("enviar_qr_fidelidad");
+  }
+
+  if (asksPayment) {
     selected.add("consultar_metodos_pago");
     selected.add("consultar_mis_pagos");
+    selected.add("enviar_qr_pago");
+  } else if (asksQr && !asksLoyalty) {
+    selected.add("enviar_qr_pago");
+  }
+
+  if (/(ubicaci[oó]n|d[oó]nde|direcci[oó]n|mapa|local|c[oó]mo llegar|plaza|gps|punto de recojo|recoger)/i.test(recentText)) {
+    selected.add("enviar_ubicacion");
   }
 
   if (/(foto|imagen|visual|carta|recomienda|sugier|antes|anterior|favorit|promo|oferta|descuento)/i.test(recentText)) {

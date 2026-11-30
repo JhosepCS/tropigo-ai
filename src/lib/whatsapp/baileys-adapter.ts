@@ -108,6 +108,28 @@ export class BaileysAdapter implements IWhatsAppProvider {
     return sent?.key?.id || "baileys_sent";
   }
 
+  async sendLocation(
+    to: string,
+    location: {
+      latitude: number;
+      longitude: number;
+      name?: string;
+      address?: string;
+    }
+  ): Promise<string> {
+    if (!this.sock) throw new Error("Socket de Baileys no conectado");
+    const jid = this.formatJid(to);
+    const sent = await this.sock.sendMessage(jid, {
+      location: {
+        degreesLatitude: location.latitude,
+        degreesLongitude: location.longitude,
+        name: location.name,
+        address: location.address,
+      },
+    });
+    return sent?.key?.id || "baileys_sent";
+  }
+
   /**
    * Normaliza un mensaje entrante de Baileys a la estructura unificada IncomingWhatsAppMessage
    */
@@ -193,7 +215,66 @@ export class BaileysAdapter implements IWhatsAppProvider {
       };
     }
 
-    // 5. Texto simple o extendido
+    // 5. Respuesta de botón nativo (quick_reply de WhatsApp)
+    const nativeFlowParams =
+      msg.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
+    if (nativeFlowParams) {
+      try {
+        const params = JSON.parse(nativeFlowParams);
+        const text =
+          params?.display_text ||
+          params?.title ||
+          params?.id ||
+          "";
+        if (text) {
+          return {
+            id,
+            from,
+            timestamp,
+            type: "text",
+            text: String(text),
+            raw,
+          };
+        }
+      } catch {
+        // Si el JSON viene incompleto, se intenta con el texto genérico.
+      }
+    }
+
+    const buttonResponse = msg.buttonsResponseMessage;
+    if (buttonResponse) {
+      const text =
+        buttonResponse.selectedDisplayText ||
+        buttonResponse.selectedButtonId ||
+        "";
+      if (text) {
+        return { id, from, timestamp, type: "text", text: String(text), raw };
+      }
+    }
+
+    const templateButton = msg.templateButtonReplyMessage;
+    if (templateButton) {
+      const text =
+        templateButton.selectedDisplayText ||
+        templateButton.selectedButtonId ||
+        "";
+      if (text) {
+        return { id, from, timestamp, type: "text", text: String(text), raw };
+      }
+    }
+
+    const listResponse = msg.listResponseMessage;
+    if (listResponse) {
+      const text =
+        listResponse.title ||
+        listResponse.singleSelectReply?.selectedRowId ||
+        "";
+      if (text) {
+        return { id, from, timestamp, type: "text", text: String(text), raw };
+      }
+    }
+
+    // 6. Texto simple o extendido
     const text =
       msg.conversation ||
       msg.extendedTextMessage?.text ||

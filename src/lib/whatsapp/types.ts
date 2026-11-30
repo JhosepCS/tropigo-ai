@@ -92,4 +92,17 @@ export interface IWhatsAppProvider {
    * Envía una imagen al usuario (URL pública o data URL https)
    */
   sendImage(to: string, imageUrl: string, caption?: string): Promise<string>;
+
+  /**
+   * Envía una ubicación GPS real (mapa interactivo de WhatsApp)
+   */
+  sendLocation(
+    to: string,
+    location: {
+      latitude: number;
+      longitude: number;
+      name?: string;
+      address?: string;
+    }
+  ): Promise<string>;
 }

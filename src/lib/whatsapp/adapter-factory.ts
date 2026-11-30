@@ -84,6 +84,18 @@ export class WhatsAppAdapterFactory {
       async sendImage(to, imageUrl, caption) {
         return sendViaWorker(to, caption ? `${caption}\n${imageUrl}` : imageUrl);
       },
+
+      async sendLocation(to, location) {
+        const maps = `https://www.google.com/maps?q=${location.latitude},${location.longitude}`;
+        const text = [
+          location.name ? `📍 *${location.name}*` : "📍 Ubicación",
+          location.address || "",
+          maps,
+        ]
+          .filter(Boolean)
+          .join("\n");
+        return sendViaWorker(to, text);
+      },
     };
 
     return provider;

@@ -5,7 +5,7 @@ import { runAgentChat } from "@/lib/ai/agent";
 import { analyzeImage, transcribeAudio, analyzePaymentReceipt, ReceiptAnalysis } from "@/lib/ai/multimodal";
 import { getAssistantConfig, buildSystemPrompt } from "@/lib/ai/config-manager";
 import { getRealDataContextPrompt } from "@/lib/ai/tools";
-import { sanitizeAssistantReply } from "@/lib/ai/response-format";
+import { sanitizeAssistantReply, ensureEmoji } from "@/lib/ai/response-format";
 import { prisma } from "@/lib/prisma";
 import { IncomingWhatsAppMessage, IncomingWhatsAppStatus } from "@/lib/whatsapp/types";
 import { confirmAndCreateOrder } from "@/lib/orders/order-service";
@@ -757,9 +757,10 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        const replyText =
+        const replyText = ensureEmoji(
           sanitizeAssistantReply(aiResponse.content?.trim() || "") ||
-          "¿En qué te ayudo? Escribe *menú* para ver las opciones.";
+            "¿En qué te ayudo? Escribe *menú* para ver las opciones."
+        );
 
         // -------------------------------------------------------------
         // ENVÍO DE RESPUESTA INTERACTIVA O MULTIMODAL SEGÚN HERRAMIENTAS
@@ -832,16 +833,114 @@ export async function POST(req: NextRequest) {
           );
           // Enviar hasta 3 fotos destacadas para no saturar la conexión de WhatsApp
           for (const item of itemsConFoto.slice(0, 3)) {
+            const caption = `🍽️ *${item.nombre}* - ${item.precio}\n${
+              item.descripcion || ""
+            }`.trim();
             await metaAdapter
-              .sendImage(
-                customerPhone,
-                item.fotoUrl,
-                `🍽️ *${item.nombre}* - ${item.precio}\n${item.descripcion || ""}`
-              )
+              .sendImage(customerPhone, item.fotoUrl, caption)
+              .then(async () => {
+                await prisma.message
+                  .create({
+                    data: {
+                      conversationId: conversation.id,
+                      sender: "ASSISTANT",
+                      content: caption,
+                      mediaType: "image",
+                      mediaUrl: item.fotoUrl,
+                      providerModel: "tool/catalogo-visual",
+                    },
+                  })
+                  .catch(() => {});
+              })
               .catch((err) => {
                 console.warn("[Meta Webhook] No se pudo enviar foto del plato:", err.message);
               });
           }
+        }
+
+        // 6. Ubicación GPS real solicitada por la IA (local, plaza o comercio)
+        const locationCall = aiResponse.toolCalls?.find(
+          (call) => call.tool === "enviar_ubicacion"
+        );
+        if (locationCall?.result?.enviarUbicacion && locationCall.result.ubicacion) {
+          const ubicacion = locationCall.result.ubicacion;
+          const latitude = Number(ubicacion.latitude);
+          const longitude = Number(ubicacion.longitude);
+          if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+            await metaAdapter
+              .sendLocation(customerPhone, {
+                latitude,
+                longitude,
+                name: ubicacion.nombre,
+                address: ubicacion.direccion,
+              })
+              .then(async () => {
+                await prisma.message
+                  .create({
+                    data: {
+                      conversationId: conversation.id,
+                      sender: "ASSISTANT",
+                      content: ubicacion.direccion || ubicacion.nombre || "Ubicación",
+                      mediaType: "location",
+                      latitude,
+                      longitude,
+                      providerModel: "tool/ubicacion",
+                    },
+                  })
+                  .catch(() => {});
+              })
+              .catch((err) => {
+                console.warn("[Meta Webhook] No se pudo enviar la ubicación:", err.message);
+              });
+          }
+        }
+
+        // 7. QR personal de fidelidad (Meta no acepta data URLs: se envía el enlace)
+        const loyaltyQrCall = aiResponse.toolCalls?.find(
+          (call) => call.tool === "enviar_qr_fidelidad"
+        );
+        if (loyaltyQrCall?.result?.enviarQrFidelidad && loyaltyQrCall.result.url) {
+          const qrText = `🎁 Tu QR personal de fidelidad: ${loyaltyQrCall.result.url}`;
+          await metaAdapter.sendMessage(customerPhone, qrText).catch(() => {});
+          await prisma.message
+            .create({
+              data: {
+                conversationId: conversation.id,
+                sender: "ASSISTANT",
+                content: qrText,
+                mediaType: "text",
+                providerModel: "tool/fidelidad-qr",
+              },
+            })
+            .catch(() => {});
+        }
+
+        // 8. Foto del QR de pago configurado
+        const paymentQrCall = aiResponse.toolCalls?.find(
+          (call) => call.tool === "enviar_qr_pago"
+        );
+        if (paymentQrCall?.result?.enviarQrPago && paymentQrCall.result.url) {
+          const methodName = paymentQrCall.result?.metodo?.nombre || "QR de pago";
+          const caption = `📱 *${methodName}*\nEscanea el QR y envía tu comprobante.`;
+          await metaAdapter
+            .sendImage(customerPhone, paymentQrCall.result.url, caption)
+            .then(async () => {
+              await prisma.message
+                .create({
+                  data: {
+                    conversationId: conversation.id,
+                    sender: "ASSISTANT",
+                    content: caption,
+                    mediaType: "image",
+                    mediaUrl: paymentQrCall.result.url,
+                    providerModel: "tool/pago-qr",
+                  },
+                })
+                .catch(() => {});
+            })
+            .catch((err) => {
+              console.warn("[Meta Webhook] No se pudo enviar el QR de pago:", err.message);
+            });
         }
 
         // Guardar mensaje saliente del asistente con su wamid, herramientas usadas y estado inicial SENT

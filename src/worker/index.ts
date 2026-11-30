@@ -21,7 +21,7 @@ import { BaileysAdapter } from "../lib/whatsapp/baileys-adapter";
 import { MediaDownloader } from "../lib/whatsapp/media-downloader";
 import { isSafeExplicitConfirmation } from "../lib/orders/confirmation";
 import { confirmAndCreateOrder } from "../lib/orders/order-service";
-import { sanitizeAssistantReply } from "../lib/ai/response-format";
+import { sanitizeAssistantReply, ensureEmoji } from "../lib/ai/response-format";
 import QRCode from "qrcode";
 import fs from "fs";
 import path from "path";
@@ -81,6 +81,9 @@ let backgroundJobsStarted = false;
 let reconnectTimer: NodeJS.Timeout | null = null;
 let connectInProgress = false;
 let activeSock: any = null;
+// Se guarda el módulo de Baileys al conectar para poder generar mensajes
+// interactivos (botones nativos) sin volver a importarlo.
+let baileysLib: any = null;
 
 function scheduleReconnect(delayMs = 5000) {
   if (reconnectTimer) return;
@@ -349,8 +352,13 @@ function resolveWhatsAppImagePayload(
         return null;
       }
     }
-    const appUrl = (process.env.APP_URL || "https://tropigo-ai.vercel.app").replace(/\/+$/, "");
-    return { url: `${appUrl}${value}` };
+    // Rutas dinámicas servidas por una API de Next (no son archivos en public).
+    if (/^\/(api|uploads)\//i.test(value)) {
+      const appUrl = (process.env.APP_URL || "https://tropigo-ai.vercel.app").replace(/\/+$/, "");
+      return { url: `${appUrl}${value}` };
+    }
+    // Archivo local inexistente: no se envía una imagen rota.
+    return null;
   }
 
   if (/^https?:\/\//i.test(value)) {
@@ -358,6 +366,129 @@ function resolveWhatsAppImagePayload(
   }
 
   return null;
+}
+
+function buildNumberedButtonsText(
+  text: string,
+  buttons: Array<{ id: string; title: string }>
+): string {
+  const lines = buttons
+    .slice(0, 3)
+    .map((button, index) => `👉 *${index + 1}.* ${button.title}`);
+  return `${text}\n\n${lines.join("\n")}\n\n_Responde con el número (1-${Math.max(
+    1,
+    Math.min(3, buttons.length)
+  )}) o escribe tu pedido._`;
+}
+
+/**
+ * Envía 3 botones nativos de WhatsApp. Si la versión de Baileys o el cliente
+ * no los soportan, cae automáticamente a un menú numerado (nunca deja al
+ * cliente sin respuesta).
+ */
+async function sendButtonsOrText(
+  sock: any,
+  jid: string,
+  text: string,
+  buttons: Array<{ id: string; title: string }>,
+  fallbackText?: string
+): Promise<void> {
+  const safeButtons = (buttons || [])
+    .filter((button) => button && button.title?.trim())
+    .slice(0, 3);
+
+  if (safeButtons.length === 0) {
+    await sock.sendMessage(jid, { text });
+    return;
+  }
+
+  try {
+    const lib = baileysLib;
+    const userJid = sock?.user?.id;
+    if (lib?.generateWAMessageFromContent && userJid) {
+      const interactiveMessage = {
+        body: { text },
+        footer: { text: "TropiGO 🌴" },
+        header: { title: "TropiGO", hasMediaAttachment: false },
+        nativeFlowMessage: {
+          buttons: safeButtons.map((button) => ({
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: button.title.trim().slice(0, 20),
+              id: button.id,
+            }),
+          })),
+          messageParamsJson: "{}",
+          messageVersion: 1,
+        },
+      };
+
+      const fullMessage = lib.generateWAMessageFromContent(
+        jid,
+        {
+          viewOnceMessage: {
+            message: {
+              messageContextInfo: {
+                deviceListMetadata: {},
+                deviceListMetadataVersion: 2,
+              },
+              interactiveMessage,
+            },
+          },
+        },
+        { userJid }
+      );
+
+      await sock.relayMessage(jid, fullMessage.message, {
+        messageId: fullMessage.key.id,
+      });
+      return;
+    }
+  } catch (error: any) {
+    console.warn(
+      "[Worker] Botones nativos no disponibles; se usa el menú numerado:",
+      error?.message || error
+    );
+  }
+
+  await sock.sendMessage(jid, {
+    text: fallbackText || buildNumberedButtonsText(text, safeButtons),
+  });
+}
+
+async function saveOutboundMediaMessage(params: {
+  conversationId: string;
+  content: string;
+  mediaType: "image" | "location";
+  mediaUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  providerModel: string;
+}): Promise<void> {
+  try {
+    await prisma.message.create({
+      data: {
+        conversationId: params.conversationId,
+        sender: "ASSISTANT",
+        content: params.content,
+        mediaType: params.mediaType,
+        mediaUrl: params.mediaUrl || null,
+        latitude: params.latitude ?? null,
+        longitude: params.longitude ?? null,
+        providerModel: params.providerModel,
+        latencyMs: 0,
+      },
+    });
+    await prisma.conversation.update({
+      where: { id: params.conversationId },
+      data: { lastMessageAt: new Date() },
+    });
+  } catch (error: any) {
+    console.warn(
+      "[Worker] No se pudo guardar el multimedia en el CRM:",
+      error?.message || error
+    );
+  }
 }
 
 async function sendVisualCatalogItems(
@@ -369,7 +500,8 @@ async function sendVisualCatalogItems(
     descripcion?: string;
     comercio?: string;
     fotoUrl?: string | null;
-  }>
+  }>,
+  conversationId?: string
 ): Promise<number> {
   let sentPhotos = 0;
   for (const item of items.slice(0, 4)) {
@@ -384,6 +516,15 @@ async function sendVisualCatalogItems(
     try {
       await sock.sendMessage(jid, { image: imagePayload, caption: caption.trim() });
       sentPhotos++;
+      if (conversationId) {
+        await saveOutboundMediaMessage({
+          conversationId,
+          content: caption.trim(),
+          mediaType: "image",
+          mediaUrl: item.fotoUrl,
+          providerModel: "tool/catalogo-visual",
+        });
+      }
     } catch (err: any) {
       console.warn("[Worker] No se pudo enviar foto de producto:", err?.message || err);
     }
@@ -391,7 +532,109 @@ async function sendVisualCatalogItems(
   return sentPhotos;
 }
 
-async function sendLiveCatalogToWhatsApp(sock: any, jid: string): Promise<string> {
+async function sendLocationToChat(
+  sock: any,
+  jid: string,
+  conversationId: string,
+  ubicacion: any
+): Promise<boolean> {
+  const latitude = Number(ubicacion?.latitude);
+  const longitude = Number(ubicacion?.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
+
+  const nombre = String(ubicacion?.nombre || "TropiGO Ivirgarzama");
+  const direccion = String(ubicacion?.direccion || "");
+
+  try {
+    await sock.sendMessage(jid, {
+      location: {
+        degreesLatitude: latitude,
+        degreesLongitude: longitude,
+        name: nombre,
+        address: direccion,
+      },
+    });
+    await saveOutboundMediaMessage({
+      conversationId,
+      content: direccion || nombre,
+      mediaType: "location",
+      latitude,
+      longitude,
+      providerModel: "tool/ubicacion",
+    });
+    return true;
+  } catch (error: any) {
+    console.warn("[Worker] No se pudo enviar la ubicación:", error?.message || error);
+    return false;
+  }
+}
+
+async function sendLoyaltyQrToChat(
+  sock: any,
+  jid: string,
+  conversationId: string,
+  data: any
+): Promise<boolean> {
+  const url = String(data?.url || "").trim();
+  if (!url) return false;
+
+  const caption =
+    `🎁 *Tu QR de fidelidad*\n` +
+    `${data?.codigo || ""} · ${Number(data?.sellos || 0)}/${Number(
+      data?.sellosParaPremio || 0
+    )} sellos\n` +
+    `Muéstralo en caja para sumar.`;
+
+  try {
+    const buffer = await QRCode.toBuffer(url, { width: 640, margin: 2 });
+    const dataUrl = await QRCode.toDataURL(url, { width: 320, margin: 1 });
+    await sock.sendMessage(jid, { image: buffer, caption });
+    await saveOutboundMediaMessage({
+      conversationId,
+      content: caption,
+      mediaType: "image",
+      mediaUrl: dataUrl,
+      providerModel: "tool/fidelidad-qr",
+    });
+    return true;
+  } catch (error: any) {
+    console.warn("[Worker] No se pudo enviar el QR de fidelidad:", error?.message || error);
+    return false;
+  }
+}
+
+async function sendImageToChat(
+  sock: any,
+  jid: string,
+  conversationId: string,
+  imageUrl: string,
+  caption: string,
+  providerModel: string
+): Promise<boolean> {
+  const payload = resolveWhatsAppImagePayload(imageUrl);
+  if (!payload) return false;
+
+  try {
+    await sock.sendMessage(jid, { image: payload, caption });
+    await saveOutboundMediaMessage({
+      conversationId,
+      content: caption,
+      mediaType: "image",
+      mediaUrl: imageUrl,
+      providerModel,
+    });
+    return true;
+  } catch (error: any) {
+    console.warn("[Worker] No se pudo enviar la imagen:", error?.message || error);
+    return false;
+  }
+}
+
+async function sendLiveCatalogToWhatsApp(
+  sock: any,
+  jid: string,
+  conversationId?: string
+): Promise<string> {
   const products = await prisma.product.findMany({
     where: {
       isAvailable: true,
@@ -414,7 +657,12 @@ async function sendLiveCatalogToWhatsApp(sock: any, jid: string): Promise<string
       fotoUrl: p.images[0]?.imageUrl || p.imageUrl || null,
     }));
 
-  const photosSent = await sendVisualCatalogItems(sock, jid, visualItems);
+  const photosSent = await sendVisualCatalogItems(
+    sock,
+    jid,
+    visualItems,
+    conversationId
+  );
 
   const listLines = visualItems
     .slice(0, 5)
@@ -957,6 +1205,12 @@ async function processBatch(
     const normQuick = normalizeIntentText(customerText).replace(/^(opcion|el|la|numero|nro)\s+/, "").trim();
     let matchedQuickButton =
       /^[1-3]$/.test(normQuick) ? activeQuickReplies[Number(normQuick) - 1] : undefined;
+    // Los botones nativos devuelven su id (quick_0, quick_1, quick_2) o el
+    // texto visible. Se aceptan ambos formatos.
+    if (!matchedQuickButton && /^quick\s*[0-2]$/.test(normQuick)) {
+      const index = Number(normQuick.replace(/\D/g, ""));
+      matchedQuickButton = activeQuickReplies[index];
+    }
     if (!matchedQuickButton && normQuick) {
       matchedQuickButton = activeQuickReplies.find(
         (q) => normalizeIntentText(q.label) === normQuick
@@ -972,7 +1226,11 @@ async function processBatch(
         )) ||
       (!matchedQuickButton && intent === "menu")
     ) {
-      const catalogReply = await sendLiveCatalogToWhatsApp(sock, jid);
+      const catalogReply = await sendLiveCatalogToWhatsApp(
+        sock,
+        jid,
+        conversation.id
+      );
       await prisma.message.create({
         data: {
           conversationId: conversation.id,
@@ -1025,9 +1283,23 @@ async function processBatch(
     }
 
     // Saludo simple: menú dinámico desde quickReplies del CRM (0 tokens).
+    // Se envían 3 botones nativos; si el cliente no los soporta, cae al menú
+    // numerado de siempre.
     if (isPureGreeting(customerText)) {
       const menu = buildQuickMenu(assistantConfig.quickReplies);
-      await sock.sendMessage(jid, { text: menu });
+      const menuButtons = activeQuickReplies.map((q, index) => ({
+        id: `quick_${index}`,
+        title: q.label.trim().slice(0, 20),
+      }));
+
+      await sendButtonsOrText(
+        sock,
+        jid,
+        "🌴 *TropiGO* — ¿Qué deseas hoy?",
+        menuButtons,
+        menu
+      );
+
       await prisma.message.create({
         data: {
           conversationId: conversation.id,
@@ -1156,14 +1428,17 @@ async function processBatch(
       aiResponse.content?.trim() ||
       "¿En qué te ayudo? Escribe *menú* para ver las opciones.";
 
-    // Respuesta breve y sin líneas repetidas. Los resúmenes de pedido se
-    // conservan completos; las conversaciones normales se recortan.
-    const reply =
-      sanitizeAssistantReply(rawReply) || buildQuickMenu(assistantConfig.quickReplies);
+    // Respuesta breve, con emojis y sin líneas repetidas. Los resúmenes de
+    // pedido se conservan completos; las conversaciones normales se recortan.
+    const reply = ensureEmoji(
+      sanitizeAssistantReply(rawReply) ||
+        buildQuickMenu(assistantConfig.quickReplies)
+    );
 
     await sock.sendMessage(jid, { text: reply });
 
-    // Si la IA ejecutó 'mostrar_catalogo_visual', enviar las fotos y precios reales al chat
+    // Si la IA ejecutó 'mostrar_catalogo_visual', enviar las fotos y precios
+    // reales al chat (y guardarlas en el CRM).
     const visualCatalogCall = aiResponse.toolCalls?.find(
       (call) => call.tool === "mostrar_catalogo_visual"
     );
@@ -1177,7 +1452,51 @@ async function processBatch(
           descripcion: item.descripcion,
           comercio: visualCatalogCall.result.comercio,
           fotoUrl: item.fotoUrl,
-        }))
+        })),
+        conversation.id
+      );
+    }
+
+    // Mapa real de WhatsApp (negocio, plaza o comercio).
+    const locationCall = aiResponse.toolCalls?.find(
+      (call) => call.tool === "enviar_ubicacion"
+    );
+    if (locationCall?.result?.enviarUbicacion && locationCall.result.ubicacion) {
+      await sendLocationToChat(
+        sock,
+        jid,
+        conversation.id,
+        locationCall.result.ubicacion
+      );
+    }
+
+    // Foto del QR personal de fidelidad.
+    const loyaltyQrCall = aiResponse.toolCalls?.find(
+      (call) => call.tool === "enviar_qr_fidelidad"
+    );
+    if (loyaltyQrCall?.result?.enviarQrFidelidad) {
+      await sendLoyaltyQrToChat(
+        sock,
+        jid,
+        conversation.id,
+        loyaltyQrCall.result
+      );
+    }
+
+    // Foto del QR de pago configurado (QR Simple, Tigo Money, Yape, etc.).
+    const paymentQrCall = aiResponse.toolCalls?.find(
+      (call) => call.tool === "enviar_qr_pago"
+    );
+    if (paymentQrCall?.result?.enviarQrPago && paymentQrCall.result.url) {
+      const methodName =
+        paymentQrCall.result?.metodo?.nombre || "QR de pago";
+      await sendImageToChat(
+        sock,
+        jid,
+        conversation.id,
+        paymentQrCall.result.url,
+        `📱 *${methodName}*\nEscanea el QR y envía tu comprobante.`,
+        "tool/pago-qr"
       );
     }
 
@@ -1683,12 +2002,16 @@ function startHealthServer() {
           const jid = clean.includes("@s.whatsapp.net") ? clean : `${clean}@s.whatsapp.net`;
           let sent: any;
           if (buttons && Array.isArray(buttons) && buttons.length > 0) {
-            let formattedText = `${text}\n\n`;
-            buttons.forEach((btn: any, index: number) => {
-              formattedText += `👉 *${index + 1}.* ${btn.title}\n`;
-            });
-            formattedText += `\n_(Responde con el número de tu opción)_`;
-            sent = await activeSock.sendMessage(jid, { text: formattedText });
+            await sendButtonsOrText(
+              activeSock,
+              jid,
+              text || "",
+              buttons.map((btn: any, index: number) => ({
+                id: String(btn?.id || `option_${index}`),
+                title: String(btn?.title || btn?.text || `Opción ${index + 1}`),
+              }))
+            );
+            sent = { key: { id: "baileys_sent" } };
           } else {
             sent = await activeSock.sendMessage(jid, { text: text || "" });
           }
@@ -1746,6 +2069,7 @@ async function connectBaileys() {
   connectInProgress = true;
 
   const baileys: any = await import("@whiskeysockets/baileys");
+  baileysLib = baileys;
   const makeWASocket = baileys.default || baileys.makeWASocket;
   const { useMultiFileAuthState, DisconnectReason } = baileys;
 

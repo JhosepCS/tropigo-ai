@@ -201,6 +201,31 @@ export class MetaCloudApiAdapter implements IWhatsAppProvider {
     return response.messages?.[0]?.id || "meta_sent";
   }
 
+  async sendLocation(
+    to: string,
+    location: {
+      latitude: number;
+      longitude: number;
+      name?: string;
+      address?: string;
+    }
+  ): Promise<string> {
+    const recipient = this.cleanPhone(to);
+    const response = await this.request("messages", {
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: recipient,
+      type: "location",
+      location: {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        ...(location.name ? { name: location.name } : {}),
+        ...(location.address ? { address: location.address } : {}),
+      },
+    });
+    return response.messages?.[0]?.id || "meta_sent";
+  }
+
   /**
    * Valida la firma criptográfica HMAC-SHA256 del Webhook de Meta
    */

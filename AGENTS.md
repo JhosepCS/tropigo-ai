@@ -80,8 +80,16 @@ con QR personal.
 - Auto-reanudación: si un operador toma el control y no responde en
   `AI_AUTO_RESUME_SECONDS` (17 s por defecto), TropiBot retoma el chat. También
   hay un barrido cada 5 s que recupera chats abandonados tras un reinicio.
-- Respuestas breves: máximo ~650 caracteres y 8 líneas, sin líneas repetidas;
-  los resúmenes de pedido y las URLs se conservan completos.
+- Respuestas breves y premium: máximo ~320 caracteres y 4 líneas, con 1–3
+  emojis y sin líneas repetidas; los resúmenes de pedido y las URLs se
+  conservan completos. Se normaliza el Markdown de dos asteriscos al formato de
+  WhatsApp (`*negrita*`).
+- Menú de bienvenida con **3 botones nativos** de WhatsApp (Baileys) y respaldo
+  automático en texto numerado si el cliente no los renderiza.
+- La IA puede enviar dentro del chat: fotos del catálogo, ubicación en mapa
+  (`enviar_ubicacion`), QR personal de fidelidad (`enviar_qr_fidelidad`) y QR de
+  pago (`enviar_qr_pago`). Todo lo enviado se guarda como `Message` con
+  `mediaUrl` para que el CRM lo muestre.
 - Keep-alive gratuito del worker: `.github/workflows/keep-worker-awake.yml`
   hace ping a `/health` cada 5 minutos para que Render free no duerma. Se
   recomienda además un monitor externo gratuito (cron-job.org) cada 5 min,
@@ -142,6 +150,10 @@ src/lib/ai/tools/loyalty-code-tool.ts           consultar_fidelidad_por_codigo
 src/lib/ai/tools/payments-tool.ts               consultar_metodos_pago
 src/lib/ai/tools/payment-status-tool.ts         consultar_mis_pagos
 src/lib/ai/tools/location-request-tool.ts       solicitar_ubicacion
+src/lib/ai/tools/send-location-tool.ts          enviar_ubicacion (mapa en WhatsApp)
+src/lib/ai/tools/catalog-visual-tool.ts         mostrar_catalogo_visual (fotos)
+src/lib/ai/tools/loyalty-qr-tool.ts             enviar_qr_fidelidad
+src/lib/ai/tools/payment-qr-tool.ts             enviar_qr_pago
 src/lib/payments/types.ts                       Métodos de pago y normalización
 src/lib/payments/service.ts                     Lectura/guardado de métodos
 src/lib/payments/rider.ts                       QR personal de cobro del rider

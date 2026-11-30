@@ -49,6 +49,19 @@ function removeRepeatedLines(text: string): string {
   return result.join("\n");
 }
 
+/**
+ * WhatsApp usa *negrita* y _cursiva_ con un solo carácter. Los modelos a veces
+ * devuelven Markdown de dos asteriscos; se normaliza para que el cliente vea
+ * el formato correcto en lugar de asteriscos literales.
+ */
+function normalizeWhatsAppMarkdown(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "*$1*")
+    .replace(/__(.+?)__/g, "_$1_")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ");
+}
+
 /** Evita cortar una URL cuando se recorta el texto. */
 function safeCut(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text;
@@ -95,6 +108,7 @@ export function sanitizeAssistantReply(
   const allowLong = options.allowLong ?? isOrderSummary(text);
 
   text = collapseBlankLines(text);
+  text = normalizeWhatsAppMarkdown(text);
 
   if (allowLong) {
     // Los resúmenes de pedido se envían tal cual: pueden tener productos
@@ -106,11 +120,22 @@ export function sanitizeAssistantReply(
   text = removeRepeatedLines(text);
   text = collapseBlankLines(text);
 
-  const maxLines = options.maxLines ?? 5;
-  const maxChars = options.maxChars ?? 380;
+  const maxLines = options.maxLines ?? 4;
+  const maxChars = options.maxChars ?? 320;
 
   text = limitLines(text, maxLines);
   text = safeCut(text, maxChars);
 
   return collapseBlankLines(text);
+}
+
+/**
+ * Garantiza que una respuesta conversacional tenga al menos un emoji.
+ * No toca los resúmenes oficiales de pedido (deben llegar tal cual).
+ */
+export function ensureEmoji(text: string): string {
+  const clean = String(text || "").trim();
+  if (!clean || isOrderSummary(clean)) return clean;
+  if (/\p{Extended_Pictographic}/u.test(clean)) return clean;
+  return `${clean} 🌴`;
 }

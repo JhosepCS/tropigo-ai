@@ -46,7 +46,7 @@ function buildToolResultsMessage(calls: ToolCallResult[]): string {
   return (
     "[RESULTADOS DE HERRAMIENTAS]\n" +
     blocks.join("\n") +
-    "\nUsa solo estos datos. Responde al cliente en máximo 3-4 líneas cortas (salvo resumen oficial de pedido) y haz una sola pregunta si falta algún dato."
+    "\nUsa solo estos datos. Responde al cliente en máximo 2-3 líneas cortas con 1-3 emojis (salvo resumen oficial de pedido) y haz una sola pregunta si falta algún dato."
   );
 }
 

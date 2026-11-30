@@ -29,7 +29,10 @@ interface MessageItem {
   audioDuration?: string;
   audioTranscript?: string;
   imageUrl?: string;
+  mediaUrl?: string;
   imageCaption?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   locationData?: { name: string; address: string; zone: string };
   toolCallsJson?: string;
   deliveryStatus?: "SENT" | "DELIVERED" | "READ" | "FAILED" | string;
@@ -1260,15 +1263,44 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                                   {m.locationData?.address || m.content}
                                 </span>
                               </div>
+                              {m.latitude != null && m.longitude != null && (
+                                <a
+                                  href={`https://www.google.com/maps?q=${m.latitude},${m.longitude}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 underline"
+                                >
+                                  Ver en el mapa
+                                </a>
+                              )}
                             </div>
                           )}
 
                           {(m.type === "image" || m.mediaType === "image") && (
-                            <div className="mb-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 p-2">
-                              <ImageIcon className="h-4 w-4 shrink-0 text-emerald-600" />
-                              <span className="text-[11px] font-semibold text-slate-700">
-                                Foto recibida
-                              </span>
+                            <div className="mb-1">
+                              {m.imageUrl || m.mediaUrl ? (
+                                <a
+                                  href={m.imageUrl || m.mediaUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                                  title="Abrir imagen"
+                                >
+                                  <img
+                                    src={m.imageUrl || m.mediaUrl}
+                                    alt={m.imageCaption || "Imagen del chat"}
+                                    loading="lazy"
+                                    className="max-h-56 w-full object-cover"
+                                  />
+                                </a>
+                              ) : (
+                                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 p-2">
+                                  <ImageIcon className="h-4 w-4 shrink-0 text-emerald-600" />
+                                  <span className="text-[11px] font-semibold text-slate-700">
+                                    Foto recibida
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           )}
 

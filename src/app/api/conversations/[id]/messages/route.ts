@@ -86,6 +86,8 @@ export async function GET(
         content: m.content,
         type: m.mediaType || "text",
         mediaType: m.mediaType || "text",
+        mediaUrl: m.mediaUrl || null,
+        imageUrl: m.mediaType === "image" ? m.mediaUrl || null : null,
         latitude: m.latitude,
         longitude: m.longitude,
         ...(m.latitude != null && m.longitude != null

@@ -161,7 +161,9 @@ Debe devolver `"baileysConnected": true`. En el CRM, el banner superior muestra
 
 ## 5. Reglas de respuesta
 
-- La IA responde en máximo ~650 caracteres y 8 líneas.
+- La IA responde en máximo ~320 caracteres y 4 líneas, con 1–3 emojis.
+- El menú de bienvenida usa 3 botones nativos; si el cliente no los ve, el
+  worker envía el mismo menú como texto numerado (1, 2, 3).
 - Los resúmenes de pedido se envían completos.
 - Nunca se corta una URL a la mitad.
 - Los atajos de menú, market, taxi, GPS y operador son instantáneos (0 tokens).
