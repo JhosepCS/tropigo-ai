@@ -1644,8 +1644,8 @@ async function processBatch(
     }
 
     // Saludo simple: menú dinámico desde quickReplies del CRM (0 tokens).
-    // Se envían 3 botones nativos con el menú numerado como cuerpo; si el
-    // cliente no los soporta, el respaldo de texto ya trae las opciones.
+    // Se envían 3 botones nativos (native flow) y, si no hay acuse o el relay
+    // falla, se manda el menú numerado como respaldo.
     if (isPureGreeting(customerText)) {
       const menu = buildQuickMenu(assistantConfig.quickReplies);
       const menuButtons =
