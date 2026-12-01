@@ -1660,14 +1660,21 @@ async function processBatch(
               { id: "quick_2", title: "🎁 Mi tarjeta" },
             ];
 
-      // 1) Texto garantizado: el menú numerado siempre llega, incluso si el
-      // cliente no soporta botones nativos.
-      await sock.sendMessage(jid, { text: menu });
-      lastOutboundAt = new Date().toISOString();
-
-      // 2) Intento de botones táctiles (opcional). Si no se renderizan, el
-      // menú de texto de arriba ya dejó al cliente con las opciones.
-      await trySendNativeButtons(sock, jid, "👇 Elige una opción", menuButtons);
+      // 1) Menú táctil nativo (formato A confirmado en WhatsApp). Si el relay
+      // falla o no hay acuse, se envía el menú numerado como respaldo.
+      const greetingBody = "👋 *TropiGO* · ¿Qué deseas hoy?";
+      const greetingId = await trySendNativeButtons(
+        sock,
+        jid,
+        greetingBody,
+        menuButtons
+      );
+      if (greetingId) {
+        scheduleButtonFallback(sock, greetingId, jid, menu);
+      } else {
+        await sock.sendMessage(jid, { text: menu });
+        lastOutboundAt = new Date().toISOString();
+      }
 
       await prisma.message.create({
         data: {
