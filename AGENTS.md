@@ -162,6 +162,7 @@ src/lib/ai/tools/location-request-tool.ts       solicitar_ubicacion
 src/lib/ai/tools/send-location-tool.ts          enviar_ubicacion (mapa en WhatsApp)
 src/lib/ai/tools/catalog-visual-tool.ts         mostrar_catalogo_visual (fotos)
 src/lib/ai/tools/loyalty-qr-tool.ts             enviar_qr_fidelidad
+src/lib/ai/tools/loyalty-name-tool.ts           registrar_nombre_fidelidad
 src/lib/ai/tools/payment-qr-tool.ts             enviar_qr_pago
 src/lib/payments/types.ts                       Métodos de pago y normalización
 src/lib/payments/service.ts                     Lectura/guardado de métodos
@@ -226,7 +227,9 @@ docs/CONFIGURAR-META.md                         Guía de Meta
 - El premio se reserva al confirmar el pedido (`reserveLoyaltyReward`) y se
   aplica en `getLoyaltyDiscountForQuote`. Si el pedido se cancela, se restauran
   los sellos (`restoreLoyaltyOnCancellation`).
-- El QR codifica `https://TU_DOMINIO/fidelidad/TGO-XXXXXXXX`.
+- El QR que se envía por WhatsApp codifica solo el código `TGO-XXXXXXXX`
+  (se escanea en caja y nunca expone enlaces). El QR de la web/dashboard usa
+  `https://TU_DOMINIO/fidelidad/TGO-XXXXXXXX`.
 - El nombre en la tarjeta pública y en la consulta por código va enmascarado.
 - Si `loyaltyDoubleStampsUntil` está vigente, cada pedido/carrera suma 2 sellos
   (`stampsPerEvent = 2`), con tope en `stampsNeeded`.

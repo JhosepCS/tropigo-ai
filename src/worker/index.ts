@@ -1034,7 +1034,7 @@ async function sendLiveCatalogToWhatsApp(
       : cardSent
         ? "🖼️ Te envié el menú en imagen.\n"
         : `🍔 *Menú disponible hoy:*\n${listLines}\n`) +
-    `\n🛒 Catálogo completo: https://tropigo-ai.vercel.app/pedir\n` +
+    `\n🛒 Te envío el catálogo con fotos por aquí.\n` +
     `¿Qué plato te gustaría pedir?`;
 
   await sock.sendMessage(jid, { text: summaryMsg });
@@ -1055,7 +1055,7 @@ function buildQuickReply(intent: QuickIntent): {
           "• Hamburguesa 25 Bs\n" +
           "• Silpancho 20 Bs\n" +
           "• Pique macho 45 Bs\n\n" +
-          "¿Cuál quieres? Fotos: https://tropigo-ai.vercel.app/pedir",
+          "¿Cuál quieres? Te envío las fotos por aquí.",
       };
     case "market":
       return {
@@ -1063,7 +1063,7 @@ function buildQuickReply(intent: QuickIntent): {
         text:
           "🛒 *TropiGO Market*\n" +
           "Abarrotes, bebidas, lácteos y carnes frescas.\n" +
-          "Catálogo: https://tropigo-ai.vercel.app/pedir\n\n" +
+          "Te envío el catálogo por aquí.\n\n" +
           "¿Qué necesitas?",
       };
     case "taxi":
