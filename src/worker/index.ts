@@ -2408,7 +2408,22 @@ function startHealthServer() {
       return;
     }
 
-    if (req.url === "/qr" || req.url === "/qr/") {
+    if (req.url === "/qr" || req.url === "/qr/" || req.url?.startsWith("/qr?")) {
+      // El QR permite vincular un WhatsApp a este worker. No debe quedar
+      // público: en producción exige el mismo secreto que /send-message.
+      const workerSecret = process.env.WORKER_SECRET;
+      if (workerSecret || process.env.NODE_ENV === "production") {
+        let provided: string | null = null;
+        try {
+          provided = new URL(req.url, "http://localhost").searchParams.get("key");
+        } catch {}
+        if (!workerSecret || provided !== workerSecret) {
+          res.writeHead(401, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("No autorizado. Abre el QR desde el CRM (Canales).");
+          return;
+        }
+      }
+
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
