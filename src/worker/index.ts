@@ -2591,6 +2591,20 @@ async function connectBaileys() {
       }
 
       if (shouldReconnect) {
+        // Si la conexión se cierra varias veces sin llegar a abrir, la sesión
+        // guardada probablemente está corrupta. Se borra para que la próxima
+        // conexión genere un QR nuevo en lugar de quedarse en bucle.
+        if (reconnectAttempts >= 4) {
+          console.warn(
+            "[Worker] Varios cierres sin conectar. Se regenerará la sesión para pedir un QR nuevo."
+          );
+          lastConnectionNote = "session_reset_after_retries";
+          try {
+            fs.rmSync(sessionDir, { recursive: true, force: true });
+          } catch {}
+          await clearPersistedBaileysSession();
+          reconnectAttempts = 0;
+        }
         scheduleReconnect(5_000);
       }
     }
