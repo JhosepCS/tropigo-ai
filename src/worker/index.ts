@@ -431,7 +431,7 @@ function buildQuickMenu(
       : [
           "1️⃣ 🍕 Pedir comida",
           "2️⃣ 🛵 Mototaxi",
-          "3️⃣ 🎁 Mi Fidelidad",
+          "3️⃣ 🎁 Mi tarjeta",
         ];
 
   return (
@@ -882,19 +882,25 @@ async function sendLoyaltyQrToChat(
   conversationId: string,
   data: any
 ): Promise<boolean> {
+  const code = String(data?.codigo || "").trim();
   const url = String(data?.url || "").trim();
-  if (!url) return false;
+  // El QR lleva solo el código TGO: se escanea en caja y nunca expone enlaces.
+  const payload = code || url;
+  if (!payload) return false;
+
+  const name = String(data?.nombre || "").trim();
+  const isGenericName = !name || /^Cliente WhatsApp/i.test(name);
+  const stamps = Number(data?.sellos || 0);
+  const needed = Number(data?.sellosParaPremio || 0);
 
   const caption =
-    `🎁 *Tu QR de fidelidad*\n` +
-    `${data?.codigo || ""} · ${Number(data?.sellos || 0)}/${Number(
-      data?.sellosParaPremio || 0
-    )} sellos\n` +
-    `Muéstralo en caja para sumar.`;
+    `🎁 *${isGenericName ? "Tu tarjeta TropiGO" : `Tarjeta de ${name}`}*\n` +
+    `Código ${code || "-"} · ${stamps}/${needed} sellos\n` +
+    `Sellos digitales: cada pedido entregado suma 1. Muestra este QR en caja.`;
 
   try {
-    const buffer = await QRCode.toBuffer(url, { width: 640, margin: 2 });
-    const dataUrl = await QRCode.toDataURL(url, { width: 320, margin: 1 });
+    const buffer = await QRCode.toBuffer(payload, { width: 640, margin: 2 });
+    const dataUrl = await QRCode.toDataURL(payload, { width: 320, margin: 1 });
     await sock.sendMessage(jid, { image: buffer, caption });
     await saveOutboundMediaMessage({
       conversationId,
@@ -1651,7 +1657,7 @@ async function processBatch(
           : [
               { id: "quick_0", title: "🍕 Pedir comida" },
               { id: "quick_1", title: "🛵 Mototaxi" },
-              { id: "quick_2", title: "🎁 Mi Fidelidad" },
+              { id: "quick_2", title: "🎁 Mi tarjeta" },
             ];
 
       // 1) Texto garantizado: el menú numerado siempre llega, incluso si el
@@ -1844,9 +1850,13 @@ async function processBatch(
       );
     }
 
-    // Foto del QR personal de fidelidad.
+    // Foto del QR personal de fidelidad (también cuando se acaba de registrar
+    // el nombre o alias de la tarjeta).
     const loyaltyQrCall = aiResponse.toolCalls?.find(
-      (call) => call.tool === "enviar_qr_fidelidad"
+      (call) =>
+        (call.tool === "enviar_qr_fidelidad" ||
+          call.tool === "registrar_nombre_fidelidad") &&
+        call.result?.enviarQrFidelidad
     );
     if (loyaltyQrCall?.result?.enviarQrFidelidad) {
       await sendLoyaltyQrToChat(
@@ -2745,7 +2755,7 @@ async function connectBaileys() {
             : [
                 { id: "quick_0", title: "🍕 Pedir comida" },
                 { id: "quick_1", title: "🛵 Mototaxi" },
-                { id: "quick_2", title: "🎁 Mi Fidelidad" },
+                { id: "quick_2", title: "🎁 Mi tarjeta" },
               ];
         await sendButtonDiagnostics(sock, jid, demoButtons);
         continue;

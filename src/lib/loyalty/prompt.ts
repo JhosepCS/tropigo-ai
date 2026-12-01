@@ -40,7 +40,7 @@ export async function buildLoyaltyCardPrompt(
       card.doubleStampsActive ? " (promoción de sellos dobles activa)" : ""
     }`,
     `Próximo premio en el número: ${card.nextRewardAtNumber}`,
-    "Instrucción: explica estos datos exactos al cliente. No inventes sellos ni premios. Si el premio está disponible, dile que puede reclamarlo en su próximo pedido.",
+    "Instrucción: explica estos datos exactos al cliente. No inventes sellos ni premios. Si el premio está disponible, dile que puede reclamarlo en su próximo pedido. La tarjeta es digital: los sellos se ven al escanear el QR en caja. Si pide su QR usa enviar_qr_fidelidad (llega como imagen). Nunca envíes enlaces ni URLs.",
   ].join("\n");
 }
 
@@ -88,7 +88,11 @@ export async function buildCustomerLoyaltyPrompt(
       );
     }
 
-    lines.push("No inventes sellos, niveles ni premios distintos a estos datos.");
+    lines.push(
+      "No inventes sellos, niveles ni premios distintos a estos datos.",
+      "La tarjeta es digital: cada pedido entregado suma 1 sello y se muestran al escanear su QR personal en caja. Si pide su tarjeta o QR usa enviar_qr_fidelidad (imagen); nunca envíes enlaces ni URLs.",
+      "Si aún no tiene nombre en la tarjeta, ofrécele personalizarla una sola vez con registrar_nombre_fidelidad."
+    );
 
     return lines.join("\n");
   } catch (error) {

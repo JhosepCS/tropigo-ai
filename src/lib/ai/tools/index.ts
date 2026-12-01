@@ -19,6 +19,7 @@ import { paymentStatusTool } from "./payment-status-tool";
 import { locationRequestTool } from "./location-request-tool";
 import { sendLocationTool } from "./send-location-tool";
 import { loyaltyQrTool } from "./loyalty-qr-tool";
+import { loyaltyNameTool } from "./loyalty-name-tool";
 import { paymentQrTool } from "./payment-qr-tool";
 import { recommendationTool } from "./recommendation-tool";
 import { promotionsTool } from "./promotions-tool";
@@ -46,6 +47,7 @@ export * from "./payment-status-tool";
 export * from "./location-request-tool";
 export * from "./send-location-tool";
 export * from "./loyalty-qr-tool";
+export * from "./loyalty-name-tool";
 export * from "./payment-qr-tool";
 export * from "./recommendation-tool";
 export * from "./promotions-tool";
@@ -74,6 +76,7 @@ export const TROPIGO_TOOLS: IAssistantTool[] = [
   locationRequestTool,
   sendLocationTool,
   loyaltyQrTool,
+  loyaltyNameTool,
   paymentQrTool,
   recommendationTool,
   promotionsTool,
@@ -143,6 +146,7 @@ export function selectToolDefinitionsForContext(
     selected.add("consultar_mi_fidelidad");
     selected.add("consultar_fidelidad_por_codigo");
     selected.add("enviar_qr_fidelidad");
+    selected.add("registrar_nombre_fidelidad");
   }
 
   // "QR" solo no basta para decidir: si habla de fidelidad se envía el QR

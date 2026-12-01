@@ -30,9 +30,9 @@ export const loyaltyQrTool: IAssistantTool = {
       return {
         enviarQrFidelidad: true,
         codigo: summary.code,
-        url: summary.qrUrl,
         imageUrl: `/api/public/loyalty-qr/${summary.code}`,
         nombre: summary.customerName,
+        necesitaNombre: /^Cliente WhatsApp/i.test(summary.customerName),
         sellos: summary.stamps,
         sellosParaPremio: summary.stampsNeeded,
         premioDisponible: summary.rewardAvailable,
@@ -42,7 +42,8 @@ export const loyaltyQrTool: IAssistantTool = {
           ? `🎁 *Tu QR de fidelidad*\n${summary.code} · ${summary.stamps}/${summary.stampsNeeded} sellos\nMuéstralo en caja para sumar.`
           : "🎁 El programa de fidelidad está pausado; tus sellos se conservan.",
         instruccionParaAsistente:
-          "El canal enviará la imagen del QR. Confirma en una línea que ese es su QR personal y recuérdale que cada pedido entregado suma un sello. No inventes sellos ni premios.",
+          "El canal enviará la imagen del QR. Confirma en una línea que ese es su QR personal y recuérdale que cada pedido entregado suma un sello digital que se ve al escanearlo en caja. " +
+          "No envíes enlaces ni URLs. Si necesitaNombre es true, ofrécele poner su nombre o alias en la tarjeta con registrar_nombre_fidelidad. No inventes sellos ni premios.",
       };
     } catch (error: any) {
       console.error("[Tool: enviar_qr_fidelidad] Error:", error);

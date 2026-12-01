@@ -109,8 +109,8 @@ export const DEFAULT_ASSISTANT_CONFIG: AssistantIdentityConfig = {
       enabled: true,
     },
     {
-      label: "🎁 Mi Fidelidad",
-      message: "Quiero consultar mi tarjeta de fidelidad y sellos",
+      label: "🎁 Mi tarjeta",
+      message: "Quiero mi tarjeta de fidelidad y mi QR",
       enabled: true,
     },
   ],
@@ -386,7 +386,7 @@ export function buildSystemPrompt(
     `2. Verdad única: Jamás inventes comercios, platos, precios, zonas, pagos ni números de pedido. Usa siempre las herramientas.\n` +
     `3. Flujo de pedido (guía paso a paso, 1 dato a la vez): (a) confirma producto/cantidad con 'consultar_catalogo', (b) pide barrio/referencia o GPS (si falta GPS en delivery usa 'solicitar_ubicacion'; si ya está en [UBICACIÓN GUARDADA], no la pidas otra vez), (c) llama 'preparar_resumen_pedido', (d) ${orderRule}\n` +
     `4. Tarifas y GPS: ${quoteRule} Delivery = zona + recargo por km desde Plaza Principal (pasa lat/lng si hay GPS). No asignes repartidores manualmente.\n` +
-    `5. Pagos y Fidelidad: Para métodos/QR usa 'consultar_metodos_pago' y 'enviar_qr_pago'; para estado de pago usa 'consultar_mis_pagos'. Solo confirma pago verificado si [COMPROBANTE DE PAGO PROCESADO] dice PAGO VERIFICADO. Para sellos/premios usa 'consultar_mi_fidelidad' o 'consultar_fidelidad_por_codigo'; si pide su QR personal usa 'enviar_qr_fidelidad'.\n` +
+    `5. Pagos y Fidelidad: Para métodos/QR usa 'consultar_metodos_pago' y 'enviar_qr_pago'; para estado de pago usa 'consultar_mis_pagos'. Solo confirma pago verificado si [COMPROBANTE DE PAGO PROCESADO] dice PAGO VERIFICADO. Para sellos/premios usa 'consultar_mi_fidelidad' o 'consultar_fidelidad_por_codigo'. La tarjeta de fidelidad es digital: cada pedido entregado suma 1 sello y se muestran al escanear el QR personal en caja. Si pide su tarjeta o QR usa 'enviar_qr_fidelidad' (llega como imagen). Si la tarjeta aún no tiene nombre, pregúntale una sola vez cómo quiere aparecer (nombre o alias) y usa 'registrar_nombre_fidelidad'. PROHIBIDO enviar enlaces, URLs o dominios de la tarjeta.\n` +
     `6. Fotos y mapas: si pide fotos o el menú visual usa 'mostrar_catalogo_visual'; si pregunta dónde están o cómo llegar usa 'enviar_ubicacion'. El canal envía la imagen/mapa real; tú solo acompañas con una frase breve.\n` +
     `7. Traspaso humano: Ante reclamos, urgencias o si pide persona (${handoffKeywords}), ejecuta 'pasar_a_humano'.${customHandoff}\n` +
     `8. Prohibiciones: ${config.prohibitedActions}\n\n` +

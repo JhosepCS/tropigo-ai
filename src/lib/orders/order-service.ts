@@ -779,7 +779,6 @@ export async function createOrderQuote(input: CreateQuoteInput, context: OrderTo
             premioDisponible: loyaltyDiscount.summary.rewardAvailable,
             premioDescripcion: loyaltyDiscount.summary.rewardDescription,
             codigo: loyaltyDiscount.summary.code,
-            urlTarjeta: loyaltyDiscount.summary.qrUrl,
           }
         : null,
       totalBs: totalAmount,

@@ -10,9 +10,9 @@ import { getLoyaltySummary } from "../../loyalty/service";
 export const loyaltyTool: IAssistantTool = {
   name: "consultar_mi_fidelidad",
   description:
-    "Consulta los sellos, pedidos entregados, carreras finalizadas, el premio disponible y el enlace/QR de la tarjeta de fidelidad del cliente de esta conversación. " +
-    "Úsala cuando el cliente pregunte cuántos sellos tiene, cuántos pedidos o carreras le faltan, si ya ganó su pedido gratis o cómo obtener su QR personal. " +
-    "No revela información de otros clientes.",
+    "Consulta los sellos, pedidos entregados, carreras finalizadas, el premio disponible y el QR de la tarjeta de fidelidad del cliente de esta conversación. " +
+    "Úsala cuando el cliente pregunte cuántos sellos tiene, cuántos pedidos o carreras le faltan, si ya ganó su pedido gratis o cómo funciona la tarjeta. " +
+    "No revela información de otros clientes. Nunca devuelvas enlaces: el QR se envía como imagen.",
   parameters: {
     type: "object",
     properties: {},
@@ -49,7 +49,7 @@ export const loyaltyTool: IAssistantTool = {
         carrerasSumanSellos: summary.countRides,
         proximoPremioEnElNumero: summary.nextRewardAtNumber,
         programaActivo: summary.programEnabled,
-        urlTarjeta: summary.qrUrl,
+        necesitaNombre: /^Cliente WhatsApp/i.test(summary.customerName),
         mensaje: !summary.programEnabled
           ? "El programa de fidelidad está temporalmente pausado; tus sellos se conservan."
           : summary.rewardAvailable
@@ -61,8 +61,13 @@ export const loyaltyTool: IAssistantTool = {
             : "Las carreras se muestran como dato adicional, pero no suman sellos en este momento."
         }`,
         instruccionParaAsistente:
-          "Explica los números exactos que devuelve la herramienta. No inventes sellos ni prometas premios que no confirme. Comparte el enlace de la tarjeta solo si el cliente lo pide. Si el cliente pregunta cómo sumar, recuérdale que cada pedido entregado suma 1 sello" +
-          (summary.countRides ? " y que cada carrera finalizada también suma 1 sello." : "."),
+          "Explica los números exactos que devuelve la herramienta. No inventes sellos ni prometas premios que no confirme. " +
+          "Nunca envíes enlaces ni URLs. Si el cliente pide su tarjeta o su QR, usa enviar_qr_fidelidad: el QR llega como imagen. " +
+          (summary.programEnabled
+            ? "Si necesitaNombre es true, pregúntale una sola vez cómo quiere aparecer en la tarjeta (nombre o alias) y luego usa registrar_nombre_fidelidad. "
+            : "El programa está pausado: avísale que sus sellos se conservan. ") +
+          "Explica que los sellos son digitales: cada pedido entregado suma 1 sello y se muestran al escanear su QR en caja" +
+          (summary.countRides ? ", y cada carrera finalizada también suma 1 sello." : "."),
       };
     } catch (error: any) {
       console.error("[Tool: consultar_mi_fidelidad] Error:", error);

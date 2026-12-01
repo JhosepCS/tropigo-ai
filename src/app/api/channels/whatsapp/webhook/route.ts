@@ -916,13 +916,25 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // 7. QR personal de fidelidad como foto (con respaldo en enlace)
+        // 7. QR personal de fidelidad como foto. El QR lleva solo el código
+        // TGO y nunca se envía un enlace.
         const loyaltyQrCall = aiResponse.toolCalls?.find(
-          (call) => call.tool === "enviar_qr_fidelidad"
+          (call) =>
+            (call.tool === "enviar_qr_fidelidad" ||
+              call.tool === "registrar_nombre_fidelidad") &&
+            call.result?.enviarQrFidelidad
         );
         if (loyaltyQrCall?.result?.enviarQrFidelidad) {
-          const qrImageUrl = toAbsoluteImageUrl(loyaltyQrCall.result.imageUrl);
-          const qrCaption = `🎁 *Tu QR de fidelidad*\n${loyaltyQrCall.result.codigo || ""} · ${Number(loyaltyQrCall.result.sellos || 0)}/${Number(loyaltyQrCall.result.sellosParaPremio || 0)} sellos\nMuéstralo en caja para sumar.`;
+          const qrResult = loyaltyQrCall.result;
+          const qrImageUrl = toAbsoluteImageUrl(qrResult.imageUrl);
+          const qrName = String(qrResult.nombre || "").trim();
+          const qrGeneric = !qrName || /^Cliente WhatsApp/i.test(qrName);
+          const qrCaption =
+            `🎁 *${qrGeneric ? "Tu tarjeta TropiGO" : `Tarjeta de ${qrName}`}*\n` +
+            `Código ${qrResult.codigo || "-"} · ${Number(qrResult.sellos || 0)}/${Number(
+              qrResult.sellosParaPremio || 0
+            )} sellos\n` +
+            `Sellos digitales: cada pedido entregado suma 1. Muestra este QR en caja.`;
           if (qrImageUrl) {
             await metaAdapter
               .sendImage(customerPhone, qrImageUrl, qrCaption)
@@ -941,12 +953,11 @@ export async function POST(req: NextRequest) {
                   .catch(() => {});
               })
               .catch(async () => {
-                await metaAdapter
-                  .sendMessage(customerPhone, `🎁 Tu QR personal de fidelidad: ${loyaltyQrCall.result.url}`)
-                  .catch(() => {});
+                const fallback = `🎁 Tu tarjeta TropiGO · código ${qrResult.codigo || "-"}. Muestra ese código en caja para sumar tus sellos.`;
+                await metaAdapter.sendMessage(customerPhone, fallback).catch(() => {});
               });
-          } else if (loyaltyQrCall.result.url) {
-            const qrText = `🎁 Tu QR personal de fidelidad: ${loyaltyQrCall.result.url}`;
+          } else {
+            const qrText = `🎁 Tu tarjeta TropiGO · código ${qrResult.codigo || "-"}. Muestra ese código en caja para sumar tus sellos.`;
             await metaAdapter.sendMessage(customerPhone, qrText).catch(() => {});
             await prisma.message
               .create({
