@@ -81,6 +81,8 @@ let lastButtonFormat: string | null = null;
 let lastDisconnectCode: number | null = null;
 let reconnectAttempts = 0;
 let lastConnectionNote: string | null = null;
+let currentQrDataUrl: string | null = null;
+let currentQrAt: string | null = null;
 
 function markButtonDelivered(id: string): void {
   const entry = pendingButtonFallbacks.get(id);
@@ -2332,6 +2334,10 @@ function startBackgroundJobs() {
   setInterval(cleanupProcessedIds, 10 * 60 * 1000);
 }
 
+function renderQrPage(qrDataUrl: string): string {
+  return `<!DOCTYPE html><html><head><title>Vincular WhatsApp TropiGO</title><meta charset="utf-8"><meta http-equiv="refresh" content="8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;background:#180A2B;color:white;margin:0;padding:20px;box-sizing:border-box;"><div style="background:#240E3E;padding:30px;border-radius:28px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);max-width:480px;"><h1 style="color:#10B981;margin:0 0 10px 0;font-size:24px;">Vincular TropiBot AI</h1><p style="color:#E2E8F0;font-size:14px;line-height:1.5;margin:0 0 20px 0;">1. Abre WhatsApp en tu celular con el n&uacute;mero <strong>57770679</strong><br>2. Toca los 3 puntitos &gt; <strong>Dispositivos vinculados</strong><br>3. Toca <strong>Vincular un dispositivo</strong> y apunta tu c&aacute;mara aqu&iacute;:</p><img src="${qrDataUrl}" alt="QR de WhatsApp" style="border:10px solid white;border-radius:20px;max-width:320px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,0.4);" /><p style="color:#A7F3D0;font-size:12px;margin:20px 0 0 0;font-weight:bold;">La página se actualiza sola cada 8 segundos</p></div></body></html>`;
+}
+
 function startHealthServer() {
   const port = Number(
     process.env.WORKER_PORT ||
@@ -2402,13 +2408,28 @@ function startHealthServer() {
       return;
     }
 
+    if (req.url === "/qr" || req.url === "/qr/") {
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      if (currentQrDataUrl) {
+        res.end(renderQrPage(currentQrDataUrl));
+      } else {
+        res.end(
+          `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="5"><title>QR TropiGO</title></head><body style="font-family:system-ui,sans-serif;background:#180A2B;color:white;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center"><div><h1>Sin QR por ahora</h1><p>WhatsApp está conectado o el worker está reconectando.</p><p>Estado: ${activeSock ? "conectado" : "desconectado"}</p><p>Esta página se actualiza sola.</p></div></body></html>`
+        );
+      }
+      return;
+    }
+
     if (req.url === "/health" || req.url === "/" || req.url === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(
         JSON.stringify({
           status: "ok",
           service: "tropigo-whatsapp-worker",
-          version: "2026-12-botones-imagen",
+          version: "2026-12-qr-version",
           commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
           socketState: activeSock?.ws?.readyState ?? null,
@@ -2418,6 +2439,8 @@ function startHealthServer() {
           lastConnectionNote,
           queuedChats: Object.keys(messageBuffer).length,
           pendingButtonFallbacks: pendingButtonFallbacks.size,
+          hasQr: Boolean(currentQrDataUrl),
+          qrGeneratedAt: currentQrAt,
           lastInboundAt,
           lastOutboundAt,
           lastAckAt,
@@ -2465,11 +2488,43 @@ async function connectBaileys() {
 
   const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
 
+  // WhatsApp rechaza (código 405) las conexiones que usan una versión de
+  // WhatsApp Web vieja. Se consulta la versión más reciente y, si falla la
+  // consulta, Baileys usa la que trae por defecto.
+  let waVersion: [number, number, number] | undefined;
+  try {
+    let latest: any = null;
+    if (typeof baileys.fetchLatestWaWebVersion === "function") {
+      latest = await baileys.fetchLatestWaWebVersion({ timeout: 12_000 });
+    }
+    if ((!latest || !latest.isLatest) && typeof baileys.fetchLatestBaileysVersion === "function") {
+      const alt = await baileys.fetchLatestBaileysVersion({ timeout: 12_000 });
+      if (Array.isArray(alt?.version)) latest = alt;
+    }
+    if (Array.isArray(latest?.version) && latest.version.length === 3) {
+      waVersion = latest.version as [number, number, number];
+      console.log(
+        `[Worker] Versión de WhatsApp Web: ${waVersion.join(".")} (latest=${latest.isLatest})`
+      );
+    }
+  } catch (error: any) {
+    console.warn(
+      "[Worker] No se pudo consultar la última versión de WhatsApp Web:",
+      error?.message || error
+    );
+  }
+
+  const browser: [string, string, string] =
+    (typeof baileys.Browsers?.ubuntu === "function" &&
+      baileys.Browsers.ubuntu("Chrome")) ||
+    ["TropiGO AI", "Chrome", "1.0.0"];
+
   const sock = makeWASocket({
     auth: state,
+    version: waVersion,
     printQRInTerminal: false,
     logger: pino({ level: "silent" }) as any,
-    browser: ["TropiGO AI", "Chrome", "1.0.0"],
+    browser,
     markOnlineOnConnect: true,
     syncFullHistory: false,
     getMessage: async (key: any) => {
@@ -2486,21 +2541,35 @@ async function connectBaileys() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-      console.log("📲 Nuevo código QR de WhatsApp. Escanéalo desde el panel CRM o Escritorio.");
+      console.log("📲 Nuevo código QR de WhatsApp. Escanéalo desde el panel CRM o /qr.");
+      lastConnectionNote = "waiting_qr";
       try {
         const qrDataUrl = await QRCode.toDataURL(qr, { width: 420, margin: 2 });
+        currentQrDataUrl = qrDataUrl;
+        currentQrAt = new Date().toISOString();
         await prisma.channel.upsert({
           where: { type: "whatsapp" },
           update: { qrCode: qrDataUrl, status: "scanning_qr" },
           create: { type: "whatsapp", qrCode: qrDataUrl, status: "scanning_qr" },
         });
 
+        const page = renderQrPage(qrDataUrl);
         try {
           fs.writeFileSync(
             "C:\\Users\\CARRASCO\\Desktop\\ESCANEAR-WHATSAPP-TROPIGO.html",
-            `<!DOCTYPE html><html><head><title>Escanear WhatsApp TropiGO</title><meta charset="utf-8"><meta http-equiv="refresh" content="10"></head><body style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;background:#180A2B;color:white;margin:0;padding:20px;box-sizing:border-box;"><div style="background:#240E3E;padding:30px;border-radius:28px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);max-width:480px;"><h1 style="color:#10B981;margin:0 0 10px 0;font-size:24px;">Vincula TropiBot AI</h1><p style="color:#E2E8F0;font-size:14px;line-height:1.5;margin:0 0 20px 0;">1. Abre WhatsApp en tu celular con el n&uacute;mero <strong>57770679</strong><br>2. Toca los 3 puntitos &gt; <strong>Dispositivos vinculados</strong><br>3. Toca <strong>Vincular un dispositivo</strong> y apunta tu c&aacute;mara aqu&iacute;:</p><img src="${qrDataUrl}" style="border:10px solid white;border-radius:20px;max-width:320px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,0.4);" /><p style="color:#A7F3D0;font-size:12px;margin:20px 0 0 0;font-weight:bold;">⚡ Actualizado en tiempo real</p></div></body></html>`,
+            page,
             "utf8"
           );
+        } catch {}
+        try {
+          const publicDir = path.join(process.cwd(), "public");
+          if (fs.existsSync(publicDir)) {
+            fs.writeFileSync(
+              path.join(publicDir, "escanear-whatsapp.html"),
+              page,
+              "utf8"
+            );
+          }
         } catch {}
       } catch (error) {
         console.error("[Worker] No se pudo guardar el QR en la base de datos:", error);
@@ -2513,6 +2582,8 @@ async function connectBaileys() {
       reconnectAttempts = 0;
       lastDisconnectCode = null;
       lastConnectionNote = "open";
+      currentQrDataUrl = null;
+      currentQrAt = null;
       if (reconnectTimer) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -2547,6 +2618,8 @@ async function connectBaileys() {
     if (connection === "close") {
       connectInProgress = false;
       activeSock = null;
+      currentQrDataUrl = null;
+      currentQrAt = null;
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       lastDisconnectCode = statusCode ?? null;
       // 401/403/405 significan que la sesión ya no sirve (cerrada desde el
@@ -2586,7 +2659,8 @@ async function connectBaileys() {
         console.error(
           "[Worker] Sesión de WhatsApp cerrada desde el teléfono. Se generará un QR nuevo."
         );
-        scheduleReconnect(3_000);
+        const backoff = Math.min(60_000, 6_000 * Math.max(1, reconnectAttempts));
+        scheduleReconnect(backoff);
         return;
       }
 
