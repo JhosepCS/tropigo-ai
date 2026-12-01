@@ -148,7 +148,7 @@ export const catalogVisualTool: IAssistantTool = {
           `Presenta ${items.length} opciones de ${comercioNombre} con precios en Bs. ` +
           (cantidadConFoto > 0
             ? `El sistema enviará ${cantidadConFoto} foto(s) disponible(s). `
-            : `No hay fotos cargadas en este momento: no prometas imágenes, presenta los platos en texto y ofrece el catálogo completo. `) +
+            : `No hay fotos individuales cargadas: el sistema enviará una tarjeta con el catálogo y precios. `) +
           `Pide al cliente que elija una por su nombre. No repitas todos los precios si ya se enviaron las fotos.`,
       };
     } catch (error: any) {

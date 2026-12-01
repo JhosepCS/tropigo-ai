@@ -90,6 +90,15 @@ con QR personal.
   (`enviar_ubicacion`), QR personal de fidelidad (`enviar_qr_fidelidad`) y QR de
   pago (`enviar_qr_pago`). Todo lo enviado se guarda como `Message` con
   `mediaUrl` para que el CRM lo muestre.
+- Si los productos no tienen fotos cargadas, el worker genera una **tarjeta PNG
+  del catálogo** (`src/lib/catalog/card.ts` y `/api/public/catalog-card`) y la
+  envía igual por WhatsApp. Así el cliente nunca recibe solo texto.
+- Diagnóstico táctil: escribir `#botones` en el chat envía 4 formatos (native
+  flow, botones clásicos, plantilla y encuesta) para confirmar cuál renderiza
+  WhatsApp. `#fotos` envía la tarjeta del catálogo al instante.
+- Los botones nativos no están garantizados en un número personal con Baileys:
+  WhatsApp puede descartarlos en silencio. Para botones 100% garantizados se
+  necesita WhatsApp Business (Cloud API oficial o app Business).
 - Keep-alive gratuito del worker: `.github/workflows/keep-worker-awake.yml`
   hace ping a `/health` cada 5 minutos para que Render free no duerma. Se
   recomienda además un monitor externo gratuito (cron-job.org) cada 5 min,

@@ -169,3 +169,11 @@ Debe devolver `"baileysConnected": true`. En el CRM, el banner superior muestra
 - Los atajos de menú, market, taxi, GPS y operador son instantáneos (0 tokens).
 - Un operador puede escribir `#ia` o `reanudar` en el chat para devolver el
   control a TropiBot.
+- Diagnóstico táctil: `#botones` envía 4 formatos para comprobar cuál renderiza
+  el teléfono del cliente; `#fotos` envía la tarjeta del catálogo al instante.
+- Las fotos reales de productos se cargan en **Dashboard → Catálogo → producto
+  → Foto**. Si un producto no tiene foto, el worker genera y envía una tarjeta
+  PNG con nombre y precio (`/api/public/catalog-card`).
+- En un número personal con Baileys los botones nativos pueden ser descartados
+  por WhatsApp. Para botones garantizados usa WhatsApp Business (Cloud API) o
+  la app WhatsApp Business.

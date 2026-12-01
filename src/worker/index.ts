@@ -22,6 +22,8 @@ import { MediaDownloader } from "../lib/whatsapp/media-downloader";
 import { isSafeExplicitConfirmation } from "../lib/orders/confirmation";
 import { confirmAndCreateOrder } from "../lib/orders/order-service";
 import { sanitizeAssistantReply, ensureEmoji } from "../lib/ai/response-format";
+import { renderCatalogCard } from "../lib/catalog/card";
+import { getAppUrl } from "../lib/app-url";
 import QRCode from "qrcode";
 import fs from "fs";
 import path from "path";
@@ -75,6 +77,7 @@ const pendingButtonFallbacks = new Map<
 let lastInboundAt: string | null = null;
 let lastOutboundAt: string | null = null;
 let lastAckAt: string | null = null;
+let lastButtonFormat: string | null = null;
 
 function markButtonDelivered(id: string): void {
   const entry = pendingButtonFallbacks.get(id);
@@ -442,72 +445,167 @@ function buildNumberedButtonsText(
   )}) o escribe tu pedido._`;
 }
 
-/**
- * Intenta enviar los botones nativos. Devuelve el id del mensaje si WhatsApp
- * aceptó el relay, o null si la versión/cliente no lo soporta.
- */
-async function trySendNativeButtons(
-  sock: any,
-  jid: string,
-  body: string,
-  buttons: Array<{ id: string; title: string }>
-): Promise<string | null> {
-  const safeButtons = (buttons || [])
+type OutgoingButton = { id: string; title: string };
+
+function normalizeOutgoingButtons(buttons: OutgoingButton[]): OutgoingButton[] {
+  return (buttons || [])
     .filter((button) => button && button.title?.trim())
-    .slice(0, 3);
-  if (safeButtons.length === 0) return null;
+    .slice(0, 3)
+    .map((button, index) => ({
+      id: String(button.id || `quick_${index}`),
+      title: button.title.trim().slice(0, 20),
+    }));
+}
 
-  try {
-    const lib = baileysLib;
-    const userJid = sock?.user?.id;
-    if (!lib?.generateWAMessageFromContent || !userJid) return null;
-
-    const interactiveMessage = {
+function nativeFlowContent(body: string, buttons: OutgoingButton[]) {
+  return {
+    interactiveMessage: {
       body: { text: body },
       footer: { text: "TropiGO 🌴" },
       header: { title: "TropiGO", hasMediaAttachment: false },
       nativeFlowMessage: {
-        buttons: safeButtons.map((button) => ({
+        buttons: buttons.map((button) => ({
           name: "quick_reply",
           buttonParamsJson: JSON.stringify({
-            display_text: button.title.trim().slice(0, 20),
+            display_text: button.title,
             id: button.id,
           }),
         })),
         messageParamsJson: "{}",
         messageVersion: 1,
       },
-    };
+    },
+  };
+}
 
-    const fullMessage = lib.generateWAMessageFromContent(
-      jid,
-      {
+function legacyButtonsContent(body: string, buttons: OutgoingButton[]) {
+  return {
+    buttonsMessage: {
+      contentText: body,
+      footerText: "TropiGO",
+      headerType: 1,
+      text: "TropiGO",
+      buttons: buttons.map((button) => ({
+        buttonId: button.id,
+        buttonText: { displayText: button.title },
+        type: 1,
+      })),
+    },
+  };
+}
+
+function templateButtonsContent(body: string, buttons: OutgoingButton[]) {
+  return {
+    templateMessage: {
+      hydratedTemplate: {
+        hydratedTitleText: "TropiGO",
+        hydratedContentText: body,
+        hydratedFooterText: "TropiGO",
+        hydratedButtons: buttons.map((button, index) => ({
+          index: index + 1,
+          quickReplyButton: {
+            displayText: button.title,
+            id: button.id,
+          },
+        })),
+      },
+    },
+  };
+}
+
+/** Genera y envía un mensaje arbitrario de Baileys. Devuelve su id o null. */
+async function relayContent(
+  sock: any,
+  jid: string,
+  content: any
+): Promise<string | null> {
+  const lib = baileysLib;
+  const userJid = sock?.user?.id;
+  if (!lib?.generateWAMessageFromContent || !userJid) return null;
+
+  const fullMessage = lib.generateWAMessageFromContent(jid, content, {
+    userJid,
+  });
+  const messageId = fullMessage?.key?.id;
+  if (!messageId) return null;
+
+  await sock.relayMessage(jid, fullMessage.message, { messageId });
+  lastOutboundAt = new Date().toISOString();
+  return messageId;
+}
+
+/**
+ * Intenta enviar botones táctiles probando los formatos que acepta WhatsApp,
+ * en orden de compatibilidad. Devuelve el id del mensaje relayado o null.
+ *
+ * Nota: en un número personal WhatsApp puede descartar los botones aunque el
+ * relay responda OK. Por eso el menú numerado de texto siempre se envía antes.
+ */
+async function trySendNativeButtons(
+  sock: any,
+  jid: string,
+  body: string,
+  buttons: OutgoingButton[]
+): Promise<string | null> {
+  const safeButtons = normalizeOutgoingButtons(buttons);
+  if (safeButtons.length === 0) return null;
+
+  const contextInfo = {
+    deviceListMetadata: {},
+    deviceListMetadataVersion: 2,
+  };
+
+  const attempts: Array<{
+    name: string;
+    build: () => any;
+  }> = [
+    {
+      name: "nativeFlow",
+      build: () => ({
+        messageContextInfo: contextInfo,
+        ...nativeFlowContent(body, safeButtons),
+      }),
+    },
+    {
+      name: "nativeFlow/viewOnce",
+      build: () => ({
         viewOnceMessage: {
           message: {
-            messageContextInfo: {
-              deviceListMetadata: {},
-              deviceListMetadataVersion: 2,
-            },
-            interactiveMessage,
+            messageContextInfo: contextInfo,
+            ...nativeFlowContent(body, safeButtons),
           },
         },
-      },
-      { userJid }
-    );
+      }),
+    },
+    {
+      name: "buttonsMessage",
+      build: () => legacyButtonsContent(body, safeButtons),
+    },
+    {
+      name: "templateMessage",
+      build: () => templateButtonsContent(body, safeButtons),
+    },
+  ];
 
-    const messageId = fullMessage.key?.id;
-    if (!messageId) throw new Error("WhatsApp no generó el id del mensaje.");
-
-    await sock.relayMessage(jid, fullMessage.message, { messageId });
-    lastOutboundAt = new Date().toISOString();
-    return messageId;
-  } catch (error: any) {
-    console.warn(
-      "[Worker] Botones nativos no disponibles:",
-      error?.message || error
-    );
-    return null;
+  for (const attempt of attempts) {
+    try {
+      const id = await relayContent(sock, jid, attempt.build());
+      if (id) {
+        lastButtonFormat = attempt.name;
+        console.log(
+          `[Worker] Botones enviados con formato "${attempt.name}" (${id}).`
+        );
+        return id;
+      }
+    } catch (error: any) {
+      console.warn(
+        `[Worker] Formato de botones "${attempt.name}" no disponible:`,
+        error?.message || error
+      );
+    }
   }
+
+  return null;
 }
 
 /**
@@ -522,9 +620,7 @@ async function sendButtonsOrText(
   buttons: Array<{ id: string; title: string }>,
   fallbackText?: string
 ): Promise<void> {
-  const safeButtons = (buttons || [])
-    .filter((button) => button && button.title?.trim())
-    .slice(0, 3);
+  const safeButtons = normalizeOutgoingButtons(buttons);
 
   if (safeButtons.length === 0) {
     await sock.sendMessage(jid, { text });
@@ -540,6 +636,78 @@ async function sendButtonsOrText(
   }
 
   await sock.sendMessage(jid, { text: fallback });
+  lastOutboundAt = new Date().toISOString();
+}
+
+/**
+ * Diagnóstico manual: envía cada formato táctil por separado para que el
+ * cliente confirme cuál se renderiza en su WhatsApp. Se activa escribiendo
+ * "#botones" en el chat.
+ */
+async function sendButtonDiagnostics(
+  sock: any,
+  jid: string,
+  buttons: OutgoingButton[]
+): Promise<void> {
+  const safeButtons = normalizeOutgoingButtons(buttons);
+  if (safeButtons.length === 0) return;
+
+  const header =
+    "🧪 *Prueba de botones*\n" +
+    "Te envío 4 formatos. Dime cuál muestra botones táctiles (A, B, C o D).";
+  await sock.sendMessage(jid, { text: header });
+
+  const variants: Array<{ label: string; build: () => any }> = [
+    {
+      label: "A · native flow",
+      build: () => ({
+        messageContextInfo: {
+          deviceListMetadata: {},
+          deviceListMetadataVersion: 2,
+        },
+        ...nativeFlowContent("Opción A: botones modernos", safeButtons),
+      }),
+    },
+    {
+      label: "B · botones clásicos",
+      build: () => legacyButtonsContent("Opción B: botones clásicos", safeButtons),
+    },
+    {
+      label: "C · plantilla",
+      build: () => templateButtonsContent("Opción C: plantilla", safeButtons),
+    },
+  ];
+
+  for (const variant of variants) {
+    try {
+      const id = await relayContent(sock, jid, variant.build());
+      console.log(
+        `[Worker] Diagnóstico ${variant.label}: ${id ? `enviado (${id})` : "sin id"}`
+      );
+    } catch (error: any) {
+      console.warn(
+        `[Worker] Diagnóstico ${variant.label} falló:`,
+        error?.message || error
+      );
+    }
+  }
+
+  try {
+    await sock.sendMessage(jid, {
+      poll: {
+        name: "Opción D · encuesta (táctil)",
+        values: safeButtons.map((button) => button.title),
+        selectableCount: 1,
+      },
+    });
+    console.log("[Worker] Diagnóstico D · encuesta enviada.");
+  } catch (error: any) {
+    console.warn(
+      "[Worker] Diagnóstico D · encuesta falló:",
+      error?.message || error
+    );
+  }
+
   lastOutboundAt = new Date().toISOString();
 }
 
@@ -724,6 +892,44 @@ async function sendImageToChat(
   }
 }
 
+async function sendCatalogCardToChat(
+  sock: any,
+  jid: string,
+  conversationId: string | undefined,
+  items: Array<{ nombre: string; precio: string; comercio?: string | null }>,
+  providerModel = "quick-action/catalog-card"
+): Promise<boolean> {
+  const list = (items || []).filter((item) => item?.nombre?.trim()).slice(0, 8);
+  if (list.length === 0) return false;
+
+  try {
+    const buffer = await renderCatalogCard(list, {
+      businessName: "TropiGO",
+      subtitle: "Catálogo de hoy · precios en Bs.",
+    });
+    const caption =
+      "🛒 *Catálogo de hoy* · precios en Bs.\nEscribe el producto que quieres.";
+    await sock.sendMessage(jid, { image: buffer, caption });
+    lastOutboundAt = new Date().toISOString();
+    if (conversationId) {
+      await saveOutboundMediaMessage({
+        conversationId,
+        content: caption,
+        mediaType: "image",
+        mediaUrl: `${getAppUrl()}/api/public/catalog-card`,
+        providerModel,
+      });
+    }
+    return true;
+  } catch (error: any) {
+    console.warn(
+      "[Worker] No se pudo generar la tarjeta del catálogo:",
+      error?.message || error
+    );
+    return false;
+  }
+}
+
 async function sendLiveCatalogToWhatsApp(
   sock: any,
   jid: string,
@@ -759,6 +965,13 @@ async function sendLiveCatalogToWhatsApp(
     conversationId
   );
 
+  // Si los productos todavía no tienen fotos, se genera una tarjeta PNG del
+  // catálogo para que el cliente reciba una imagen real (no solo texto).
+  const cardSent =
+    photosSent === 0
+      ? await sendCatalogCardToChat(sock, jid, conversationId, visualItems)
+      : false;
+
   const listLines = visualItems
     .slice(0, 5)
     .map((item) => `• *${item.nombre}* (${item.comercio}) — *${item.precio}*`)
@@ -767,7 +980,9 @@ async function sendLiveCatalogToWhatsApp(
   const summaryMsg =
     (photosSent > 0
       ? `📸 Te envié ${photosSent} platos con foto y precio.\n`
-      : `🍔 *Menú disponible hoy:*\n${listLines}\n`) +
+      : cardSent
+        ? "🖼️ Te envié el menú en imagen.\n"
+        : `🍔 *Menú disponible hoy:*\n${listLines}\n`) +
     `\n🛒 Catálogo completo: https://tropigo-ai.vercel.app/pedir\n` +
     `¿Qué plato te gustaría pedir?`;
 
@@ -1546,19 +1761,29 @@ async function processBatch(
       (call) => call.tool === "mostrar_catalogo_visual"
     );
     if (visualCatalogCall?.result?.menu) {
-      await sendVisualCatalogItems(
+      const catalogItems = (visualCatalogCall.result.menu as any[]).map((item) => ({
+        id: item.id,
+        nombre: item.nombre,
+        precio: item.precio,
+        descripcion: item.descripcion,
+        comercio: visualCatalogCall.result.comercio,
+        fotoUrl: item.fotoUrl,
+      }));
+      const photosSent = await sendVisualCatalogItems(
         sock,
         jid,
-        (visualCatalogCall.result.menu as any[]).map((item) => ({
-          id: item.id,
-          nombre: item.nombre,
-          precio: item.precio,
-          descripcion: item.descripcion,
-          comercio: visualCatalogCall.result.comercio,
-          fotoUrl: item.fotoUrl,
-        })),
+        catalogItems,
         conversation.id
       );
+      if (photosSent === 0) {
+        await sendCatalogCardToChat(
+          sock,
+          jid,
+          conversation.id,
+          catalogItems,
+          "tool/catalogo-visual"
+        );
+      }
     }
 
     // Mapa real de WhatsApp (negocio, plaza o comercio).
@@ -2140,7 +2365,7 @@ function startHealthServer() {
         JSON.stringify({
           status: "ok",
           service: "tropigo-whatsapp-worker",
-          version: "2026-11-texto-primero",
+          version: "2026-12-botones-diagnostico",
           commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
           socketState: activeSock?.ws?.readyState ?? null,
@@ -2150,6 +2375,7 @@ function startHealthServer() {
           lastInboundAt,
           lastOutboundAt,
           lastAckAt,
+          lastButtonFormat,
           autoResumeSeconds: AI_AUTO_RESUME_SECONDS,
           uptimeSeconds: Math.round(process.uptime()),
           timestamp: new Date().toISOString(),
@@ -2338,6 +2564,33 @@ async function connectBaileys() {
 
       const parsed = BaileysAdapter.parseBaileysMessage(message);
       if (!parsed) continue;
+
+      // Comandos de diagnóstico (se escriben en el chat de WhatsApp).
+      const command = (parsed.text || "").trim().toLowerCase();
+      if (parsed.type === "text" && /^#?botones$|^#?prueba botones$/.test(command)) {
+        const cfg = await getAssistantConfig();
+        const active = (cfg.quickReplies || [])
+          .filter((q) => q && q.enabled !== false && q.label?.trim())
+          .slice(0, 3);
+        const demoButtons =
+          active.length > 0
+            ? active.map((q, index) => ({
+                id: `quick_${index}`,
+                title: q.label.trim(),
+              }))
+            : [
+                { id: "quick_0", title: "🍕 Pedir comida" },
+                { id: "quick_1", title: "🛵 Mototaxi" },
+                { id: "quick_2", title: "🎁 Mi Fidelidad" },
+              ];
+        await sendButtonDiagnostics(sock, jid, demoButtons);
+        continue;
+      }
+      if (parsed.type === "text" && /^#?fotos$|^#?prueba fotos$/.test(command)) {
+        await sock.sendMessage(jid, { text: "📸 Generando el menú en imagen..." });
+        await sendLiveCatalogToWhatsApp(sock, jid);
+        continue;
+      }
 
       const phone = extractSenderPhone(message);
       const profileName = message.pushName || undefined;
