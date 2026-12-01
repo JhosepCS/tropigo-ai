@@ -78,6 +78,9 @@ let lastInboundAt: string | null = null;
 let lastOutboundAt: string | null = null;
 let lastAckAt: string | null = null;
 let lastButtonFormat: string | null = null;
+let lastDisconnectCode: number | null = null;
+let reconnectAttempts = 0;
+let lastConnectionNote: string | null = null;
 
 function markButtonDelivered(id: string): void {
   const entry = pendingButtonFallbacks.get(id);
@@ -151,6 +154,7 @@ let baileysLib: any = null;
 
 function scheduleReconnect(delayMs = 5000) {
   if (reconnectTimer) return;
+  reconnectAttempts += 1;
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     connectBaileys().catch((error) => {
@@ -282,6 +286,45 @@ function scheduleSessionPersist() {
     persistTimer = null;
     persistBaileysSession().catch(() => {});
   }, 2500);
+}
+
+/**
+ * Borra las credenciales guardadas en Supabase. Se usa cuando WhatsApp cierra
+ * la sesión desde el teléfono: si no se borran, el worker las restaura al
+ * reconectar y queda atrapado en un bucle sin generar un QR nuevo.
+ */
+async function clearPersistedBaileysSession(): Promise<void> {
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  if (!PERSIST_SESSION) return;
+
+  try {
+    const channel = await prisma.channel.findUnique({ where: { type: "whatsapp" } });
+    if (!channel?.settingsJson) return;
+
+    let settings: any = {};
+    try {
+      settings = JSON.parse(channel.settingsJson);
+    } catch {
+      return;
+    }
+    if (!settings?.baileysAuth) return;
+
+    delete settings.baileysAuth;
+    delete settings.baileysAuthUpdatedAt;
+    await prisma.channel.update({
+      where: { type: "whatsapp" },
+      data: { settingsJson: JSON.stringify(settings) },
+    });
+    console.log("[Worker] Credenciales viejas de WhatsApp borradas de Supabase.");
+  } catch (error: any) {
+    console.error(
+      "[Worker] No se pudieron borrar las credenciales viejas:",
+      error?.message || error
+    );
+  }
 }
 
 function extractSenderPhone(message: any): string {
@@ -2365,11 +2408,14 @@ function startHealthServer() {
         JSON.stringify({
           status: "ok",
           service: "tropigo-whatsapp-worker",
-          version: "2026-12-botones-diagnostico",
+          version: "2026-12-botones-imagen",
           commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
           socketState: activeSock?.ws?.readyState ?? null,
           connectedPhone: activeSock?.user?.id?.split(":")[0]?.split("@")[0] || null,
+          reconnectAttempts,
+          lastDisconnectCode,
+          lastConnectionNote,
           queuedChats: Object.keys(messageBuffer).length,
           pendingButtonFallbacks: pendingButtonFallbacks.size,
           lastInboundAt,
@@ -2464,6 +2510,9 @@ async function connectBaileys() {
     if (connection === "open") {
       connectInProgress = false;
       activeSock = sock;
+      reconnectAttempts = 0;
+      lastDisconnectCode = null;
+      lastConnectionNote = "open";
       if (reconnectTimer) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -2499,9 +2548,18 @@ async function connectBaileys() {
       connectInProgress = false;
       activeSock = null;
       const statusCode = lastDisconnect?.error?.output?.statusCode;
-      const loggedOut = statusCode === DisconnectReason.loggedOut;
+      lastDisconnectCode = statusCode ?? null;
+      // 401/403/405 significan que la sesión ya no sirve (cerrada desde el
+      // teléfono o inválida). Hay que borrarla y generar un QR nuevo.
+      const fatalSessionCodes = new Set([401, 403, 405]);
+      const loggedOut =
+        statusCode === DisconnectReason.loggedOut ||
+        fatalSessionCodes.has(Number(statusCode));
       const shouldReconnect = !loggedOut;
 
+      lastConnectionNote = loggedOut
+        ? "session_cleared_waiting_qr"
+        : "reconnecting";
       console.warn(
         `[Worker] Conexión cerrada (código ${statusCode ?? "desconocido"}). Reconectar: ${shouldReconnect}`
       );
@@ -2518,14 +2576,17 @@ async function connectBaileys() {
       } catch {}
 
       if (loggedOut) {
-        // Las credenciales ya no sirven. Se eliminan para que el próximo
-        // arranque genere un QR nuevo y se pueda volver a vincular.
+        // Las credenciales ya no sirven. Se eliminan en disco y en Supabase
+        // para que la reconexión genere un QR nuevo y se pueda volver a
+        // vincular sin reiniciar el servicio a mano.
         try {
           fs.rmSync(sessionDir, { recursive: true, force: true });
         } catch {}
+        await clearPersistedBaileysSession();
         console.error(
-          "[Worker] Sesión de WhatsApp cerrada desde el teléfono. Reinicia el worker para generar un nuevo QR."
+          "[Worker] Sesión de WhatsApp cerrada desde el teléfono. Se generará un QR nuevo."
         );
+        scheduleReconnect(3_000);
         return;
       }
 
