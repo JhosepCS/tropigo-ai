@@ -104,7 +104,9 @@ export function FidelidadClient({
         text:
           kind === "stamp"
             ? "Sello agregado correctamente."
-            : "Premio canjeado. La tarjeta volvió a cero.",
+            : data?.prize
+            ? `Premio asignado: ${data.prize.title} (${data.prize.claimCode}). La tarjeta volvió a cero.`
+            : "Premio asignado. La tarjeta volvió a cero.",
       });
       router.refresh();
     } catch (error: any) {
@@ -158,14 +160,14 @@ export function FidelidadClient({
             Fidelidad & Tarjetas de Sellos
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Un sello por pedido entregado. Al completar la tarjeta, el pedido
-            número {settings.stampsRequired} es gratis. Cada cliente tiene su QR
-            personal.
+            Un sello por pedido entregado. Al completar la tarjeta, el cliente
+            gira la ruleta de premios en su tarjeta digital. Cada cliente tiene
+            su QR personal.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800">
-            {settings.stampsNeeded} sellos = premio
+            {settings.stampsNeeded} sellos = ruleta
           </span>
           <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-600">
             {settings.rewardDescription}
@@ -370,25 +372,25 @@ export function FidelidadClient({
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2.5">
                       <p className="flex items-center gap-1.5 text-[11px] font-black text-amber-800">
                         <Sparkles className="w-3.5 h-3.5" />
-                        ¡Premio disponible!
+                        ¡Tarjeta completa!
                       </p>
                       <p className="mt-0.5 text-[10px] text-amber-700">
-                        El próximo pedido confirmado se aplica como gratis
-                        automáticamente. También puedes canjearlo aquí si la
-                        entrega fue presencial.
+                        El cliente puede abrir su tarjeta digital y girar la
+                        ruleta. Si está en caja, asígnale un premio aquí.
                       </p>
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-3 py-2.5">
                       <p className="text-[11px] font-bold text-emerald-800">
-                        Faltan {selectedCard.missingForReward} sello(s) para el premio.
+                        Faltan {selectedCard.missingForReward} sello(s) para la
+                        ruleta.
                       </p>
                       <p className="mt-0.5 text-[10px] text-emerald-700">
                         Cada pedido entregado suma un sello
                         {selectedCard.countRides
                           ? " y cada carrera finalizada también"
                           : ""}
-                        . Tu premio se activa en el número{" "}
+                        . La ruleta se activa en el número{" "}
                         {selectedCard.nextRewardAtNumber}.
                       </p>
                     </div>
@@ -489,7 +491,7 @@ export function FidelidadClient({
                 ) : (
                   <Gift className="w-3.5 h-3.5" />
                 )}
-                Canjear premio
+                Asignar premio
               </button>
 
               <button
@@ -529,7 +531,7 @@ export function FidelidadClient({
             </p>
             <p className="mt-1 max-w-sm text-[11px] text-slate-500">
               Busca por nombre, teléfono o código para ver su tarjeta de sellos,
-              su QR personal y canjear premios.
+              su QR personal y asignar premios de la ruleta.
             </p>
           </div>
         )}

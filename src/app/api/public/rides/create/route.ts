@@ -6,7 +6,12 @@ import {
   getRideFareConfig,
   normalizeVehicleType,
 } from "@/lib/rides/fare";
+import { consumeRidePrizeClaim } from "@/lib/loyalty/service";
 import { getAppUrl } from "@/lib/app-url";
+
+function round2(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -68,22 +73,52 @@ export async function POST(req: NextRequest) {
     const count = await prisma.rideTrip.count();
     const tripNumber = `VIAJE-${2000 + count + 1}`;
 
-    // 3. Crear carrera en base de datos
-    const trip = await prisma.rideTrip.create({
-      data: {
-        tripNumber,
+    // 3. Crear carrera en base de datos y aplicar el premio pendiente.
+    const { trip, prize } = await prisma.$transaction(async (tx) => {
+      const created = await tx.rideTrip.create({
+        data: {
+          tripNumber,
+          customerId: customer.id,
+          cityId: destinationZone.zone?.cityId || originZone.zone?.cityId || null,
+          originZoneId: originZone.zone?.id || null,
+          destZoneId: destinationZone.zone?.id || null,
+          vehicleType: normalizedVehicle,
+          originAddress,
+          destinationAddress,
+          fareAmount: fareBreakdown.fare,
+          status: "SOLICITADO",
+          paymentMethod: "EFECTIVO",
+          paymentStatus: "PENDIENTE",
+        },
+      });
+
+      const consumption = await consumeRidePrizeClaim(tx, {
         customerId: customer.id,
-        cityId: destinationZone.zone?.cityId || originZone.zone?.cityId || null,
-        originZoneId: originZone.zone?.id || null,
-        destZoneId: destinationZone.zone?.id || null,
-        vehicleType: normalizedVehicle,
-        originAddress,
-        destinationAddress,
+        rideId: created.id,
+        tripNumber,
         fareAmount: fareBreakdown.fare,
-        status: "SOLICITADO",
-        paymentMethod: "EFECTIVO",
-        paymentStatus: "PENDIENTE",
-      },
+      });
+
+      if (!consumption.consumed) {
+        return { trip: created, prize: null };
+      }
+
+      const finalFare = round2(
+        Math.max(0, fareBreakdown.fare - consumption.discountAmount)
+      );
+      const updated = await tx.rideTrip.update({
+        where: { id: created.id },
+        data: {
+          fareAmount: finalFare,
+          discountAmount: consumption.discountAmount,
+          loyaltyPrizeApplied: true,
+          passengerNotes: consumption.priority
+            ? "PRIORIDAD: carrera rápida ganada en la ruleta TropiGO"
+            : created.passengerNotes,
+        },
+      });
+
+      return { trip: updated, prize: consumption };
     });
 
     // 4. Registrar en ActivityLog
@@ -99,6 +134,9 @@ export async function POST(req: NextRequest) {
           origen: originAddress,
           destino: destinationAddress,
           tarifa: fareBreakdown.fare,
+          tarifaFinal: trip.fareAmount,
+          descuentoPremio: trip.discountAmount,
+          premioFidelidad: prize?.claim?.title || null,
           tarifaMinima: fareBreakdown.minimumFare,
           minimoAplicado: fareBreakdown.minimumApplied,
           zonaDestino: destinationZone.zone?.name || null,
@@ -112,6 +150,9 @@ export async function POST(req: NextRequest) {
       tripId: trip.id,
       fareAmount: trip.fareAmount,
       fareFormatted: `${trip.fareAmount.toFixed(2)} Bs.`,
+      discountAmount: trip.discountAmount,
+      prizeApplied: prize?.claim?.title || null,
+      prizePriority: prize?.priority || false,
       vehicleType: normalizedVehicle,
       destinationZone: destinationZone.zone?.name || null,
       urlSeguimiento: `${getAppUrl()}/seguimiento/${trip.id}`,

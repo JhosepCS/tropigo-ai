@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { getLoyaltyCardByCode } from "@/lib/loyalty/service";
+import { getAppUrl } from "@/lib/app-url";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +24,9 @@ export async function GET(
       );
     }
 
-    // El QR lleva solo el código TGO: se escanea en caja y nunca expone enlaces.
-    const buffer = await QRCode.toBuffer(card.code, { width: 640, margin: 2 });
+    // El QR abre la tarjeta digital en el navegador (no solo el código).
+    const qrUrl = `${getAppUrl()}/fidelidad/${encodeURIComponent(card.code)}`;
+    const buffer = await QRCode.toBuffer(qrUrl, { width: 640, margin: 2 });
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {

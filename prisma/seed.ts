@@ -731,7 +731,7 @@ async function main() {
       loyaltyEnabled: true,
       loyaltyStampsRequired: 10,
       loyaltyRewardFreeDelivery: false,
-      loyaltyRewardDescription: "10mo pedido gratis",
+      loyaltyRewardDescription: "Ruleta de premios TropiGO",
       assistantEnabled: true,
     },
   });

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { awardLoyaltyOnRideCompletionById } from "@/lib/loyalty/service";
+import { awardLoyaltyOnRideCompletionById, restoreRidePrizeOnCancellation } from "@/lib/loyalty/service";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,13 +19,14 @@ export async function POST(req: NextRequest) {
       include: { assignedRider: true, customer: true },
     });
 
-    // Si finalizó la carrera, liberar al conductor
+    // Si finalizó la carrera, liberar al conductor. El negocio absorbe el
+    // descuento del premio: el rider cobra la tarifa completa.
     if (status === "FINALIZADO" && trip.assignedRiderId) {
       await prisma.rider.update({
         where: { id: trip.assignedRiderId },
         data: {
           isAvailable: true,
-          earnedBalance: { increment: trip.fareAmount },
+          earnedBalance: { increment: trip.fareAmount + trip.discountAmount },
         },
       });
     }
@@ -37,6 +38,18 @@ export async function POST(req: NextRequest) {
       } catch (loyaltyError) {
         console.error(
           "[Rides] No se pudo sumar el sello de fidelidad de la carrera:",
+          loyaltyError
+        );
+      }
+    }
+
+    // Si se cancela, el premio de carrera vuelve a quedar pendiente.
+    if (status === "CANCELADO") {
+      try {
+        await restoreRidePrizeOnCancellation(trip.id);
+      } catch (loyaltyError) {
+        console.error(
+          "[Rides] No se pudo devolver el premio de la carrera:",
           loyaltyError
         );
       }

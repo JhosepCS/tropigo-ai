@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertRiderTripAccess, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
-import { awardLoyaltyOnRideCompletionById } from "@/lib/loyalty/service";
+import { awardLoyaltyOnRideCompletionById, restoreRidePrizeOnCancellation } from "@/lib/loyalty/service";
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,6 +36,17 @@ export async function POST(req: NextRequest) {
       } catch (loyaltyError) {
         console.error(
           "[Repartidor] No se pudo sumar el sello de fidelidad de la carrera:",
+          loyaltyError
+        );
+      }
+    }
+
+    if (status === "CANCELADO") {
+      try {
+        await restoreRidePrizeOnCancellation(ride.id);
+      } catch (loyaltyError) {
+        console.error(
+          "[Repartidor] No se pudo devolver el premio de la carrera:",
           loyaltyError
         );
       }

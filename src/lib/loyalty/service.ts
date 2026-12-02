@@ -4,10 +4,22 @@ import QRCode from "qrcode";
 import { prisma } from "../prisma";
 import { normalizeLoyaltyCode } from "./code";
 import { getAppUrl } from "../app-url";
+import {
+  calculatePrizeDiscount,
+  findLoyaltyPrize,
+  isOrderPrize,
+  isRidePrize,
+  LOYALTY_PRIZES,
+  LoyaltyPrize,
+  pickWeightedPrize,
+} from "./prizes";
 
 export const DEFAULT_STAMPS_REQUIRED = 10;
 export const MIN_STAMPS_REQUIRED = 2;
 export const MAX_STAMPS_REQUIRED = 50;
+/** La tarjeta completa desbloquea la ruleta de premios. */
+export const LOYALTY_WHEEL_ENABLED = true;
+export const PRIZE_CLAIM_TTL_DAYS = 30;
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -77,6 +89,40 @@ export interface LoyaltyDiscount {
   rewardDescription: string;
   summary: LoyaltySummary | null;
   settings: LoyaltySettings;
+  /** Premio pendiente que se aplicará al confirmar el pedido. */
+  claim: LoyaltyPrizeClaimView | null;
+}
+
+export interface LoyaltyPrizeClaimView {
+  id: string;
+  prizeId: string;
+  title: string;
+  description: string;
+  emoji: string;
+  color: string;
+  kind: string;
+  value: number;
+  claimCode: string;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+  isOrder: boolean;
+  isRide: boolean;
+}
+
+export interface LoyaltyPrizeState {
+  canSpin: boolean;
+  stamps: number;
+  stampsNeeded: number;
+  missingForReward: number;
+  claims: LoyaltyPrizeClaimView[];
+  prizes: Array<{
+    id: string;
+    title: string;
+    description: string;
+    emoji: string;
+    color: string;
+  }>;
 }
 
 type LoyaltyDb = Prisma.TransactionClient | typeof prisma;
@@ -176,7 +222,7 @@ export async function getLoyaltySettings(
     rewardFreeDelivery: business?.loyaltyRewardFreeDelivery ?? false,
     rewardDescription:
       business?.loyaltyRewardDescription ||
-      `${stampsRequired}mo pedido gratis`,
+      `Ruleta de premios TropiGO`,
     businessName: business?.name || "TropiGO Ivirgarzama",
     businessPhone: business?.phone || "",
     businessAddress: business?.address || "",
@@ -299,9 +345,120 @@ export async function getLoyaltySummary(
   };
 }
 
+function decoratePrizeClaim(claim: {
+  id: string;
+  prizeId: string;
+  title: string;
+  kind: string;
+  value: number;
+  claimCode: string;
+  status: string;
+  expiresAt: Date;
+  createdAt: Date;
+}): LoyaltyPrizeClaimView {
+  const prize = findLoyaltyPrize(claim.prizeId);
+  return {
+    id: claim.id,
+    prizeId: claim.prizeId,
+    title: claim.title,
+    description: prize?.description || claim.title,
+    emoji: prize?.emoji || "🎁",
+    color: prize?.color || "#059669",
+    kind: claim.kind,
+    value: claim.value,
+    claimCode: claim.claimCode,
+    status: claim.status,
+    expiresAt: claim.expiresAt.toISOString(),
+    createdAt: claim.createdAt.toISOString(),
+    isOrder: isOrderPrize(claim.kind),
+    isRide: isRidePrize(claim.kind),
+  };
+}
+
+const ORDER_PRIZE_KINDS = ["ORDER_PERCENT", "ORDER_FIXED", "DELIVERY_FREE"];
+const RIDE_PRIZE_KINDS = ["RIDE_PERCENT", "RIDE_FIXED", "RIDE_PRIORITY"];
+
+export async function getPendingOrderPrize(
+  customerId: string,
+  db: LoyaltyDb = prisma
+) {
+  return db.loyaltyPrizeClaim.findFirst({
+    where: {
+      customerId,
+      status: "PENDIENTE",
+      kind: { in: ORDER_PRIZE_KINDS },
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+export async function getPendingRidePrize(
+  customerId: string,
+  db: LoyaltyDb = prisma
+) {
+  return db.loyaltyPrizeClaim.findFirst({
+    where: {
+      customerId,
+      status: "PENDIENTE",
+      kind: { in: RIDE_PRIZE_KINDS },
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+export async function getPendingPrizeClaims(
+  customerId: string,
+  db: LoyaltyDb = prisma
+): Promise<LoyaltyPrizeClaimView[]> {
+  const claims = await db.loyaltyPrizeClaim.findMany({
+    where: {
+      customerId,
+      status: "PENDIENTE",
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  return claims.map(decoratePrizeClaim);
+}
+
+export async function getLoyaltyPrizeState(
+  customerId: string,
+  db: LoyaltyDb = prisma
+): Promise<LoyaltyPrizeState> {
+  const [settings, customer, claims] = await Promise.all([
+    getLoyaltySettings(db),
+    db.customer.findUnique({
+      where: { id: customerId },
+      select: { loyaltyStamps: true },
+    }),
+    getPendingPrizeClaims(customerId, db),
+  ]);
+
+  const stamps = Math.max(0, customer?.loyaltyStamps || 0);
+  const missingForReward = Math.max(0, settings.stampsNeeded - stamps);
+
+  return {
+    canSpin: settings.enabled && stamps >= settings.stampsNeeded,
+    stamps,
+    stampsNeeded: settings.stampsNeeded,
+    missingForReward,
+    claims,
+    prizes: LOYALTY_PRIZES.map((prize) => ({
+      id: prize.id,
+      title: prize.title,
+      description: prize.description,
+      emoji: prize.emoji,
+      color: prize.color,
+    })),
+  };
+}
+
 /**
- * Calcula el descuento de fidelidad que corresponde a una cotización.
- * El premio se aplica a los productos y, si está configurado, también al envío.
+ * Calcula el descuento del premio pendiente que corresponde a una cotización.
+ * La tarjeta completa ya no regala un pedido automáticamente: el cliente gira
+ * la ruleta y el premio obtenido se aplica en su próximo pedido compatible.
  */
 export async function getLoyaltyDiscountForQuote(
   customerId: string,
@@ -310,29 +467,405 @@ export async function getLoyaltyDiscountForQuote(
 ): Promise<LoyaltyDiscount> {
   const settings = await getLoyaltySettings();
   const summary = await getLoyaltySummary(customerId);
+  const pendingClaim = await getPendingOrderPrize(customerId);
 
-  if (!settings.enabled || !summary.rewardAvailable) {
+  if (!settings.enabled || !pendingClaim) {
     return {
       applied: false,
       discountAmount: 0,
       rewardDescription: settings.rewardDescription,
       summary,
       settings,
+      claim: pendingClaim ? decoratePrizeClaim(pendingClaim) : null,
     };
   }
 
+  const prize = findLoyaltyPrize(pendingClaim.prizeId);
+  const discountAmount = prize
+    ? calculatePrizeDiscount(prize, subtotal, deliveryFee)
+    : 0;
   const maximumDiscount = round2(Math.max(0, subtotal) + Math.max(0, deliveryFee));
-  const rawDiscount = round2(
-    Math.max(0, subtotal) + (settings.rewardFreeDelivery ? Math.max(0, deliveryFee) : 0)
-  );
 
   return {
-    applied: rawDiscount > 0,
-    discountAmount: Math.min(maximumDiscount, rawDiscount),
-    rewardDescription: settings.rewardDescription,
+    applied: discountAmount > 0,
+    discountAmount: Math.min(maximumDiscount, discountAmount),
+    rewardDescription: prize?.title || settings.rewardDescription,
     summary,
     settings,
+    claim: decoratePrizeClaim(pendingClaim),
   };
+}
+
+function generatePrizeClaimCode(): string {
+  const bytes = crypto.randomBytes(6);
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  }
+  return `TGO-P-${code}`;
+}
+
+async function createUniquePrizeClaim(
+  tx: Prisma.TransactionClient,
+  data: {
+    customerId: string;
+    prize: LoyaltyPrize;
+    expiresAt: Date;
+  }
+) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const claimCode = generatePrizeClaimCode();
+    try {
+      return await tx.loyaltyPrizeClaim.create({
+        data: {
+          customerId: data.customerId,
+          prizeId: data.prize.id,
+          title: data.prize.title,
+          kind: data.prize.kind,
+          value: data.prize.value,
+          claimCode,
+          status: "PENDIENTE",
+          expiresAt: data.expiresAt,
+        },
+      });
+    } catch (error: any) {
+      if (error?.code !== "P2002") throw error;
+    }
+  }
+  throw new Error("No se pudo generar el código del premio.");
+}
+
+/**
+ * Gira la ruleta de la tarjeta completa. Reinicia los sellos y crea un premio
+ * pendiente con código único. Es idempotente por tarjeta: si otra petición ya
+ * la giró, la actualización condicional falla y no se entrega otro premio.
+ */
+export async function spinLoyaltyPrize(
+  code: string
+): Promise<
+  | { ok: true; claim: LoyaltyPrizeClaimView; prize: LoyaltyPrize }
+  | { ok: false; error: string }
+> {
+  const normalized = normalizeLoyaltyCode(code);
+  if (!normalized) {
+    return { ok: false, error: "El código de la tarjeta no es válido." };
+  }
+
+  const settings = await getLoyaltySettings();
+  if (!settings.enabled) {
+    return { ok: false, error: "El programa de fidelidad está pausado." };
+  }
+
+  const customer = await prisma.customer.findUnique({
+    where: { loyaltyCode: normalized },
+    select: { id: true, loyaltyStamps: true },
+  });
+  if (!customer) {
+    return { ok: false, error: "No encontramos tu tarjeta de fidelidad." };
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const current = await tx.customer.findUnique({
+        where: { id: customer.id },
+        select: { loyaltyStamps: true },
+      });
+      if (!current || current.loyaltyStamps < settings.stampsNeeded) {
+        return {
+          ok: false as const,
+          error: "Tu tarjeta aún no está completa. Sigue sumando sellos.",
+        };
+      }
+
+      const claimed = await tx.customer.updateMany({
+        where: {
+          id: customer.id,
+          loyaltyStamps: { gte: settings.stampsNeeded },
+        },
+        data: {
+          loyaltyStamps: 0,
+          loyaltyRewardsRedeemed: { increment: 1 },
+        },
+      });
+
+      if (claimed.count !== 1) {
+        return {
+          ok: false as const,
+          error: "La ruleta ya fue girada para esta tarjeta.",
+        };
+      }
+
+      const prize = pickWeightedPrize();
+      const expiresAt = new Date(
+        Date.now() + PRIZE_CLAIM_TTL_DAYS * 24 * 60 * 60 * 1000
+      );
+      const claim = await createUniquePrizeClaim(tx, {
+        customerId: customer.id,
+        prize,
+        expiresAt,
+      });
+
+      await tx.loyaltyEvent.create({
+        data: {
+          customerId: customer.id,
+          type: "PRIZE_WON",
+          stampsDelta: -current.loyaltyStamps,
+          stampsAfter: 0,
+          description: `Ruleta girada: ${prize.title} (${claim.claimCode})`,
+        },
+      });
+
+      return { ok: true as const, claim, prize };
+    }, { timeout: 15000, maxWait: 10000 });
+
+    if (!result.ok) return result;
+    return {
+      ok: true,
+      claim: decoratePrizeClaim(result.claim),
+      prize: result.prize,
+    };
+  } catch (error: any) {
+    console.error("[Loyalty] Error al girar la ruleta:", error);
+    return { ok: false, error: error.message || "No se pudo girar la ruleta." };
+  }
+}
+
+/**
+ * Consume el premio de pedido al confirmar la orden. El descuento se recalcula
+ * con el subtotal real para que nunca se aplique un monto mayor al permitido.
+ */
+export async function consumeOrderPrizeClaim(
+  tx: Prisma.TransactionClient,
+  input: {
+    customerId: string;
+    orderId: string;
+    orderNumber: string;
+    subtotal: number;
+    deliveryFee: number;
+  }
+): Promise<{
+  consumed: boolean;
+  discountAmount: number;
+  claim: LoyaltyPrizeClaimView | null;
+  reason?: string;
+}> {
+  const claim = await getPendingOrderPrize(input.customerId, tx);
+  if (!claim) {
+    return {
+      consumed: false,
+      discountAmount: 0,
+      claim: null,
+      reason: "El premio ya fue utilizado o venció. Prepara un nuevo resumen.",
+    };
+  }
+
+  const prize = findLoyaltyPrize(claim.prizeId);
+  if (!prize) {
+    return {
+      consumed: false,
+      discountAmount: 0,
+      claim: decoratePrizeClaim(claim),
+      reason: "El premio ya no está disponible.",
+    };
+  }
+
+  const discountAmount = calculatePrizeDiscount(
+    prize,
+    input.subtotal,
+    input.deliveryFee
+  );
+  if (discountAmount <= 0) {
+    return {
+      consumed: false,
+      discountAmount: 0,
+      claim: decoratePrizeClaim(claim),
+      reason: `Este premio requiere un pedido mínimo de ${settingsCurrency(
+        prize.minAmount || 0
+      )}.`,
+    };
+  }
+
+  const updated = await tx.loyaltyPrizeClaim.updateMany({
+    where: { id: claim.id, status: "PENDIENTE" },
+    data: {
+      status: "CANJEADO",
+      orderId: input.orderId,
+      redeemedAt: new Date(),
+    },
+  });
+
+  if (updated.count !== 1) {
+    return {
+      consumed: false,
+      discountAmount: 0,
+      claim: decoratePrizeClaim(claim),
+      reason: "El premio ya fue utilizado en otro pedido.",
+    };
+  }
+
+  const customer = await tx.customer.findUnique({
+    where: { id: input.customerId },
+    select: { loyaltyStamps: true },
+  });
+
+  await tx.loyaltyEvent.create({
+    data: {
+      customerId: input.customerId,
+      orderId: input.orderId,
+      type: "PRIZE_REDEEMED",
+      stampsDelta: 0,
+      stampsAfter: customer?.loyaltyStamps || 0,
+      description: `Premio "${prize.title}" aplicado al pedido ${input.orderNumber}`,
+    },
+  });
+
+  return {
+    consumed: true,
+    discountAmount,
+    claim: decoratePrizeClaim(claim),
+  };
+}
+
+/**
+ * Consume el premio de carrera al solicitar el viaje. "Carrera prioritaria" no
+ * descuenta dinero, pero queda marcada para que despacho la atienda primero.
+ */
+export async function consumeRidePrizeClaim(
+  tx: Prisma.TransactionClient,
+  input: {
+    customerId: string;
+    rideId: string;
+    tripNumber: string;
+    fareAmount: number;
+  }
+): Promise<{
+  consumed: boolean;
+  discountAmount: number;
+  priority: boolean;
+  claim: LoyaltyPrizeClaimView | null;
+  reason?: string;
+}> {
+  const claim = await getPendingRidePrize(input.customerId, tx);
+  if (!claim) {
+    return {
+      consumed: false,
+      discountAmount: 0,
+      priority: false,
+      claim: null,
+      reason: "No hay un premio de carrera pendiente.",
+    };
+  }
+
+  const prize = findLoyaltyPrize(claim.prizeId);
+  if (!prize) {
+    return {
+      consumed: false,
+      discountAmount: 0,
+      priority: false,
+      claim: decoratePrizeClaim(claim),
+      reason: "El premio ya no está disponible.",
+    };
+  }
+
+  const discountAmount = calculatePrizeDiscount(prize, input.fareAmount, 0);
+  const priority = prize.kind === "RIDE_PRIORITY";
+
+  const updated = await tx.loyaltyPrizeClaim.updateMany({
+    where: { id: claim.id, status: "PENDIENTE" },
+    data: {
+      status: "CANJEADO",
+      rideId: input.rideId,
+      redeemedAt: new Date(),
+    },
+  });
+
+  if (updated.count !== 1) {
+    return {
+      consumed: false,
+      discountAmount: 0,
+      priority: false,
+      claim: decoratePrizeClaim(claim),
+      reason: "El premio ya fue utilizado en otra carrera.",
+    };
+  }
+
+  const customer = await tx.customer.findUnique({
+    where: { id: input.customerId },
+    select: { loyaltyStamps: true },
+  });
+
+  await tx.loyaltyEvent.create({
+    data: {
+      customerId: input.customerId,
+      rideId: input.rideId,
+      type: "PRIZE_REDEEMED_RIDE",
+      stampsDelta: 0,
+      stampsAfter: customer?.loyaltyStamps || 0,
+      description: `Premio "${prize.title}" aplicado a la carrera ${input.tripNumber}`,
+    },
+  });
+
+  return {
+    consumed: true,
+    discountAmount,
+    priority,
+    claim: decoratePrizeClaim(claim),
+  };
+}
+
+function settingsCurrency(amount: number): string {
+  return `Bs ${amount.toFixed(0)}`;
+}
+
+/**
+ * Devuelve el premio de carrera si el viaje se cancela antes de completarse.
+ */
+export async function restoreRidePrizeOnCancellation(
+  rideId: string
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const ride = await tx.rideTrip.findUnique({
+      where: { id: rideId },
+      select: {
+        id: true,
+        tripNumber: true,
+        customerId: true,
+        status: true,
+      },
+    });
+
+    if (!ride || ride.status !== "CANCELADO") return;
+
+    const claim = await tx.loyaltyPrizeClaim.findFirst({
+      where: {
+        customerId: ride.customerId,
+        rideId: ride.id,
+        status: "CANJEADO",
+      },
+    });
+    if (!claim) return;
+
+    await tx.loyaltyPrizeClaim.update({
+      where: { id: claim.id },
+      data: { status: "PENDIENTE", rideId: null, redeemedAt: null },
+    });
+
+    const customer = await tx.customer.findUnique({
+      where: { id: ride.customerId },
+      select: { loyaltyStamps: true },
+    });
+
+    await tx.loyaltyEvent.create({
+      data: {
+        customerId: ride.customerId,
+        rideId: ride.id,
+        type: "RESTORED_RIDE",
+        stampsDelta: 0,
+        stampsAfter: customer?.loyaltyStamps || 0,
+        description: `Premio devuelto por la cancelación de la carrera ${ride.tripNumber}`,
+      },
+    });
+  });
 }
 
 async function hasEvent(
@@ -349,59 +882,10 @@ async function hasEvent(
 }
 
 /**
- * Reserva el premio al confirmar el pedido: los sellos se reinician para que
- * no puedan usarse dos premios simultáneos. Si el pedido se cancela, se restauran.
- */
-export async function reserveLoyaltyReward(
-  tx: Prisma.TransactionClient,
-  input: { customerId: string; orderId: string; orderNumber: string }
-): Promise<{ reserved: boolean; reason?: string }> {
-  const settings = await getLoyaltySettings(tx);
-  if (!settings.enabled) {
-    return { reserved: false, reason: "El programa de fidelidad está desactivado." };
-  }
-
-  if (await hasEvent(tx, input.customerId, input.orderId, "RESERVED")) {
-    return { reserved: true };
-  }
-
-  const customer = await tx.customer.findUnique({
-    where: { id: input.customerId },
-    select: { loyaltyStamps: true },
-  });
-
-  if (!customer || customer.loyaltyStamps < settings.stampsNeeded) {
-    return {
-      reserved: false,
-      reason: "El cliente ya no tiene un premio de fidelidad disponible.",
-    };
-  }
-
-  const previousStamps = customer.loyaltyStamps;
-
-  await tx.customer.update({
-    where: { id: input.customerId },
-    data: { loyaltyStamps: 0 },
-  });
-
-  await tx.loyaltyEvent.create({
-    data: {
-      customerId: input.customerId,
-      orderId: input.orderId,
-      type: "RESERVED",
-      stampsDelta: -previousStamps,
-      stampsAfter: 0,
-      description: `Premio reservado para el pedido ${input.orderNumber}`,
-    },
-  });
-
-  return { reserved: true };
-}
-
-/**
  * Sella el pedido al entregarse. Es idempotente por pedido.
  * - Pedido normal: suma un sello (con tope en el sello anterior al premio).
- * - Pedido con premio: marca el premio como canjeado y deja la tarjeta en cero.
+ * - Pedido con premio: el premio ya se consumió al confirmar; solo se marca
+ *   el pedido como sellado para no procesarlo dos veces.
  */
 export async function awardLoyaltyOnDelivery(
   tx: Prisma.TransactionClient,
@@ -419,27 +903,9 @@ export async function awardLoyaltyOnDelivery(
   if (!settings.enabled) return;
 
   if (order.loyaltyRewardApplied) {
-    if (!(await hasEvent(tx, order.customerId, order.id, "REDEEMED"))) {
-      await tx.customer.update({
-        where: { id: order.customerId },
-        data: {
-          loyaltyStamps: 0,
-          loyaltyRewardsRedeemed: { increment: 1 },
-        },
-      });
-
-      await tx.loyaltyEvent.create({
-        data: {
-          customerId: order.customerId,
-          orderId: order.id,
-          type: "REDEEMED",
-          stampsDelta: 0,
-          stampsAfter: 0,
-          description: `Premio de fidelidad canjeado en el pedido ${order.orderNumber}`,
-        },
-      });
-    }
-
+    // El premio ya se consumió al confirmar el pedido (los sellos se
+    // reiniciaron al girar la ruleta). Solo marcamos el pedido como sellado
+    // para que no vuelva a procesarse.
     await tx.order.update({
       where: { id: order.id },
       data: { loyaltyStampsAwarded: true },
@@ -482,7 +948,7 @@ export async function awardLoyaltyOnDelivery(
       stampsAfter: newStamps,
       description:
         newStamps >= settings.stampsNeeded
-          ? `¡Tarjeta completa con el pedido ${order.orderNumber}! El próximo pedido es gratis.`
+          ? `¡Tarjeta completa con el pedido ${order.orderNumber}! Abre tu tarjeta digital y gira la ruleta.`
           : `Sello${stampsToAdd > 1 ? "s dobles" : ""} ganado${
               stampsToAdd > 1 ? "s" : ""
             } con el pedido ${order.orderNumber}`,
@@ -498,7 +964,7 @@ export async function awardLoyaltyOnDelivery(
 /**
  * Sella una carrera de mototaxi finalizada. Es idempotente por carrera.
  * Solo suma si el programa está activo y la opción "contar carreras" está
- * habilitada en Ajustes. El premio sigue siendo un pedido gratis.
+ * habilitada en Ajustes. Al completar la tarjeta se desbloquea la ruleta.
  */
 export async function awardLoyaltyOnRideCompletionById(
   rideId: string
@@ -579,7 +1045,7 @@ export async function awardLoyaltyOnRideCompletionById(
           stampsAfter: newStamps,
           description:
             newStamps >= settings.stampsNeeded
-              ? `¡Tarjeta completa con la carrera ${ride.tripNumber}! El próximo pedido es gratis.`
+              ? `¡Tarjeta completa con la carrera ${ride.tripNumber}! Abre tu tarjeta digital y gira la ruleta.`
               : `Sello${stampsToAdd > 1 ? "s dobles" : ""} ganado${
                   stampsToAdd > 1 ? "s" : ""
                 } con la carrera ${ride.tripNumber}`,
@@ -605,6 +1071,36 @@ export async function restoreLoyaltyOnCancellation(
 ): Promise<void> {
   if (!order.loyaltyRewardApplied) return;
   if (await hasEvent(tx, order.customerId, order.id, "RESTORED")) return;
+
+  // Si el pedido usó un premio de la ruleta, el premio vuelve a quedar
+  // pendiente para que el cliente no lo pierda al cancelar.
+  const prizeClaim = await tx.loyaltyPrizeClaim.findFirst({
+    where: { customerId: order.customerId, orderId: order.id },
+  });
+
+  if (prizeClaim) {
+    await tx.loyaltyPrizeClaim.update({
+      where: { id: prizeClaim.id },
+      data: { status: "PENDIENTE", orderId: null, redeemedAt: null },
+    });
+
+    const customer = await tx.customer.findUnique({
+      where: { id: order.customerId },
+      select: { loyaltyStamps: true },
+    });
+
+    await tx.loyaltyEvent.create({
+      data: {
+        customerId: order.customerId,
+        orderId: order.id,
+        type: "RESTORED",
+        stampsDelta: 0,
+        stampsAfter: customer?.loyaltyStamps || 0,
+        description: `Premio devuelto por la cancelación del pedido ${order.orderNumber}`,
+      },
+    });
+    return;
+  }
 
   const settings = await getLoyaltySettings(tx);
   const reservation = await tx.loyaltyEvent.findFirst({
@@ -716,7 +1212,10 @@ export async function redeemRewardManually(
   customerId: string,
   createdBy?: string,
   note?: string
-): Promise<{ ok: true; summary: LoyaltySummary } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; summary: LoyaltySummary; claim: LoyaltyPrizeClaimView }
+  | { ok: false; error: string }
+> {
   try {
     const settings = await getLoyaltySettings();
     if (!settings.enabled) {
@@ -745,23 +1244,38 @@ export async function redeemRewardManually(
         },
       });
 
+      const prize = pickWeightedPrize();
+      const expiresAt = new Date(
+        Date.now() + PRIZE_CLAIM_TTL_DAYS * 24 * 60 * 60 * 1000
+      );
+      const claim = await createUniquePrizeClaim(tx, {
+        customerId,
+        prize,
+        expiresAt,
+      });
+
       await tx.loyaltyEvent.create({
         data: {
           customerId,
-          type: "MANUAL_REDEEM",
+          type: "PRIZE_WON",
           stampsDelta: -customer.loyaltyStamps,
           stampsAfter: 0,
           description:
-            note?.trim() || "Premio canjeado manualmente desde el CRM.",
+            note?.trim() ||
+            `Premio asignado desde el CRM: ${prize.title} (${claim.claimCode})`,
           createdBy: createdBy || null,
         },
       });
 
-      return { ok: true as const };
+      return { ok: true as const, claim };
     }, { timeout: 15000, maxWait: 10000 });
 
     if (!result.ok) return result;
-    return { ok: true, summary: await getLoyaltySummary(customerId) };
+    return {
+      ok: true,
+      summary: await getLoyaltySummary(customerId),
+      claim: decoratePrizeClaim(result.claim),
+    };
   } catch (error: any) {
     console.error("[Loyalty] Error al canjear premio:", error);
     return { ok: false, error: error.message || "No se pudo canjear el premio." };
@@ -789,7 +1303,7 @@ export async function getLoyaltyCardByCode(code: string) {
 
   if (!customer) return null;
 
-  const [settings, completedOrders, completedRides, recentEvents] = await Promise.all([
+  const [settings, completedOrders, completedRides, recentEvents, prizeClaims] = await Promise.all([
     getLoyaltySettings(),
     prisma.order.count({
       where: { customerId: customer.id, status: "ENTREGADO" },
@@ -809,11 +1323,13 @@ export async function getLoyaltyCardByCode(code: string) {
         createdAt: true,
       },
     }),
+    getPendingPrizeClaims(customer.id),
   ]);
 
   const stamps = Math.max(0, customer.loyaltyStamps);
   const missingForReward = Math.max(0, settings.stampsNeeded - stamps);
   const rewardAvailable = settings.enabled && stamps >= settings.stampsNeeded;
+  const canSpin = rewardAvailable;
   const qualifyingEvents =
     completedOrders + (settings.countRides ? completedRides : 0);
   const levelInfo = getLoyaltyLevel(qualifyingEvents);
@@ -826,6 +1342,15 @@ export async function getLoyaltyCardByCode(code: string) {
     stampsNeeded: settings.stampsNeeded,
     missingForReward,
     rewardAvailable,
+    canSpin,
+    prizeClaims,
+    prizes: LOYALTY_PRIZES.map((prize) => ({
+      id: prize.id,
+      title: prize.title,
+      description: prize.description,
+      emoji: prize.emoji,
+      color: prize.color,
+    })),
     rewardsRedeemed: customer.loyaltyRewardsRedeemed,
     totalEarned: customer.loyaltyTotalEarned,
     totalOrders: customer._count.orders,

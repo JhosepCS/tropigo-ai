@@ -934,7 +934,7 @@ export async function POST(req: NextRequest) {
             `Código ${qrResult.codigo || "-"} · ${Number(qrResult.sellos || 0)}/${Number(
               qrResult.sellosParaPremio || 0
             )} sellos\n` +
-            `Sellos digitales: cada pedido entregado suma 1. Muestra este QR en caja.`;
+            `Sellos digitales: cada pedido entregado suma 1. Escanea el QR para abrir tu tarjeta y girar la ruleta.`;
           if (qrImageUrl) {
             await metaAdapter
               .sendImage(customerPhone, qrImageUrl, qrCaption)

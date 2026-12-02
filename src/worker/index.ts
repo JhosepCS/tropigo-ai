@@ -29,6 +29,7 @@ import fs from "fs";
 import path from "path";
 import http from "http";
 import pino from "pino";
+import { randomBytes } from "crypto";
 
 const sessionDir = process.env.WHATSAPP_SESSION_DIR || "./data/whatsapp_session";
 const BATCH_DELAY_MS = Number(process.env.WHATSAPP_BATCH_DELAY_MS || 2500);
@@ -54,6 +55,23 @@ type MessageBuffer = {
   timer: NodeJS.Timeout;
   items: BatchItem[];
 };
+
+/**
+ * Encuestas del menú principal enviadas por el bot. La encuesta es la opción
+ * táctil más compatible con WhatsApp personal; al votar, desciframos el voto
+ * con la clave del mensaje y lo convertimos en la opción elegida.
+ */
+type PollMenuEntry = {
+  jid: string;
+  phone: string;
+  options: string[];
+  secret: Buffer;
+  creatorJid: string;
+  createdAt: number;
+};
+
+const pollMenuRegistry = new Map<string, PollMenuEntry>();
+const POLL_MENU_TTL_MS = 24 * 60 * 60 * 1000;
 
 const messageBuffer: Record<string, MessageBuffer> = {};
 const processedIds = new Map<string, number>();
@@ -685,10 +703,159 @@ async function sendButtonsOrText(
 }
 
 /**
- * Diagnóstico manual: envía cada formato táctil por separado para que el
- * cliente confirme cuál se renderiza en su WhatsApp. Se activa escribiendo
- * "#botones" en el chat.
+ * Envía el menú principal como encuesta de WhatsApp. Es la opción táctil más
+ * compatible con números personales: el cliente toca una opción y el worker
+ * recibe el voto cifrado.
  */
+async function sendMenuPoll(
+  sock: any,
+  jid: string,
+  phone: string,
+  buttons: OutgoingButton[]
+): Promise<boolean> {
+  const lib = baileysLib;
+  if (!lib?.jidNormalizedUser) return false;
+  // La encuesta permite textos más largos que un botón nativo. Se usan las
+  // etiquetas completas para que el voto coincida exactamente con quickReplies.
+  const safeButtons = buttons
+    .filter((button) => button && button.title?.trim())
+    .map((button) => ({ ...button, title: button.title.trim() }))
+    .slice(0, 3);
+  if (safeButtons.length === 0) return false;
+
+  const options = safeButtons.map((button) => button.title);
+  const secret = randomBytes(32);
+
+  try {
+    const sent = await sock.sendMessage(jid, {
+      poll: {
+        name: "👋 TropiGO · ¿Qué deseas hoy?",
+        values: options,
+        selectableCount: 1,
+        messageSecret: secret,
+      },
+    } as any);
+
+    const id = sent?.key?.id;
+    if (!id) return false;
+
+    pollMenuRegistry.set(id, {
+      jid,
+      phone,
+      options,
+      secret,
+      creatorJid: lib.jidNormalizedUser(sock.user?.id || ""),
+      createdAt: Date.now(),
+    });
+
+    for (const [key, entry] of pollMenuRegistry) {
+      if (Date.now() - entry.createdAt > POLL_MENU_TTL_MS) {
+        pollMenuRegistry.delete(key);
+      }
+    }
+
+    lastOutboundAt = new Date().toISOString();
+    console.log(`[Worker] Menú táctil enviado como encuesta (${id}).`);
+    return true;
+  } catch (error: any) {
+    console.warn(
+      "[Worker] No se pudo enviar la encuesta del menú:",
+      error?.message || error
+    );
+    return false;
+  }
+}
+
+/**
+ * Descifra el voto de una encuesta del menú y devuelve la opción elegida.
+ * Baileys 6.7 no procesa pollUpdateMessage por sí solo, así que lo hacemos
+ * aquí con la clave que guardamos al enviar la encuesta.
+ */
+async function resolvePollMenuSelection(
+  message: any
+): Promise<{ jid: string; phone: string; text: string } | null> {
+  const update = message?.message?.pollUpdateMessage;
+  if (!update?.vote) return null;
+
+  const pollId = update.pollCreationMessageKey?.id;
+  if (!pollId) return null;
+
+  const entry = pollMenuRegistry.get(pollId);
+  if (!entry) return null;
+
+  const lib = baileysLib;
+  if (!lib?.decryptPollVote || !lib?.sha256 || !lib?.jidNormalizedUser) {
+    return null;
+  }
+
+  try {
+    const voterJid = lib.jidNormalizedUser(
+      message.key?.participant || message.key?.remoteJid || entry.jid
+    );
+    const vote = lib.decryptPollVote(update.vote, {
+      pollEncKey: entry.secret,
+      pollCreatorJid: entry.creatorJid,
+      pollMsgId: pollId,
+      voterJid,
+    });
+
+    const selectedHex = (vote?.selectedOptions || []).map((hash: any) =>
+      Buffer.from(hash).toString("hex")
+    );
+    const selected = entry.options.find((option) =>
+      selectedHex.includes(lib.sha256(option).toString("hex"))
+    );
+
+    if (!selected) return null;
+    return { jid: entry.jid, phone: entry.phone, text: selected };
+  } catch (error: any) {
+    console.warn(
+      "[Worker] No se pudo descifrar el voto de la encuesta:",
+      error?.message || error
+    );
+    return null;
+  }
+}
+
+function enqueueBatchItem(
+  sock: any,
+  jid: string,
+  phone: string,
+  item: BatchItem
+): void {
+  const existing = messageBuffer[phone];
+  if (existing) {
+    clearTimeout(existing.timer);
+    existing.items.push(item);
+    existing.timer = setTimeout(() => {
+      const batch = messageBuffer[phone];
+      delete messageBuffer[phone];
+      if (batch) {
+        processBatch(sock, batch.jid, batch.phone, batch.items).catch((error) =>
+          console.error("[Worker] Error en lote:", error)
+        );
+      }
+    }, BATCH_DELAY_MS);
+    return;
+  }
+
+  messageBuffer[phone] = {
+    jid,
+    phone,
+    items: [item],
+    timer: setTimeout(() => {
+      const batch = messageBuffer[phone];
+      delete messageBuffer[phone];
+      if (batch) {
+        processBatch(sock, batch.jid, batch.phone, batch.items).catch((error) =>
+          console.error("[Worker] Error en lote:", error)
+        );
+      }
+    }, BATCH_DELAY_MS),
+  };
+}
+
+
 async function sendButtonDiagnostics(
   sock: any,
   jid: string,
@@ -883,9 +1050,12 @@ async function sendLoyaltyQrToChat(
   data: any
 ): Promise<boolean> {
   const code = String(data?.codigo || "").trim();
-  const url = String(data?.url || "").trim();
-  // El QR lleva solo el código TGO: se escanea en caja y nunca expone enlaces.
-  const payload = code || url;
+  const fallbackUrl = String(data?.url || "").trim();
+  // El QR abre la tarjeta digital en el navegador; si no hay URL, se usa el
+  // código para que al menos pueda mostrarse en caja.
+  const payload = code
+    ? `${getAppUrl()}/fidelidad/${encodeURIComponent(code)}`
+    : fallbackUrl;
   if (!payload) return false;
 
   const name = String(data?.nombre || "").trim();
@@ -896,7 +1066,7 @@ async function sendLoyaltyQrToChat(
   const caption =
     `🎁 *${isGenericName ? "Tu tarjeta TropiGO" : `Tarjeta de ${name}`}*\n` +
     `Código ${code || "-"} · ${stamps}/${needed} sellos\n` +
-    `Sellos digitales: cada pedido entregado suma 1. Muestra este QR en caja.`;
+    `Escanea el QR para abrir tu tarjeta digital y girar la ruleta.`;
 
   try {
     const buffer = await QRCode.toBuffer(payload, { width: 640, margin: 2 });
@@ -1652,7 +1822,7 @@ async function processBatch(
         activeQuickReplies.length > 0
           ? activeQuickReplies.map((q, index) => ({
               id: `quick_${index}`,
-              title: q.label.trim().slice(0, 20),
+              title: q.label.trim(),
             }))
           : [
               { id: "quick_0", title: "🍕 Pedir comida" },
@@ -1660,20 +1830,23 @@ async function processBatch(
               { id: "quick_2", title: "🎁 Mi tarjeta" },
             ];
 
-      // 1) Menú táctil nativo (formato A confirmado en WhatsApp). Si el relay
-      // falla o no hay acuse, se envía el menú numerado como respaldo.
-      const greetingBody = "👋 *TropiGO* · ¿Qué deseas hoy?";
-      const greetingId = await trySendNativeButtons(
-        sock,
-        jid,
-        greetingBody,
-        menuButtons
-      );
-      if (greetingId) {
-        scheduleButtonFallback(sock, greetingId, jid, menu);
-      } else {
-        await sock.sendMessage(jid, { text: menu });
-        lastOutboundAt = new Date().toISOString();
+      // 1) Encuesta táctil: es la opción más compatible con WhatsApp personal.
+      // Si falla, se intenta native flow y, por último, el menú numerado.
+      const pollSent = await sendMenuPoll(sock, jid, phone, menuButtons);
+      if (!pollSent) {
+        const greetingBody = "👋 *TropiGO* · ¿Qué deseas hoy?";
+        const greetingId = await trySendNativeButtons(
+          sock,
+          jid,
+          greetingBody,
+          menuButtons
+        );
+        if (greetingId) {
+          scheduleButtonFallback(sock, greetingId, jid, menu);
+        } else {
+          await sock.sendMessage(jid, { text: menu });
+          lastOutboundAt = new Date().toISOString();
+        }
       }
 
       await prisma.message.create({
@@ -2743,6 +2916,40 @@ async function connectBaileys() {
         if (alreadyStored) continue;
       }
 
+      // Baileys 6.7 no procesa los votos de encuesta: los desciframos aquí y
+      // los convertimos en la opción elegida del menú. El adaptador devuelve
+      // tipo "other" para estos mensajes, por eso se detectan antes de parsear.
+      if (message.message?.pollUpdateMessage) {
+        const pollSelection = await resolvePollMenuSelection(message);
+        if (pollSelection) {
+          const cfg = await getAssistantConfig();
+          const active = (cfg.quickReplies || [])
+            .filter((q) => q && q.enabled !== false && q.label?.trim())
+            .slice(0, 3);
+          const index = pollSelection.text
+            ? active.findIndex(
+                (q) => normalizeIntentText(q.label) === normalizeIntentText(pollSelection.text)
+              )
+            : -1;
+          const quick = index >= 0 ? active[index] : undefined;
+          const canonicalText = quick?.message || pollSelection.text;
+          const phone = pollSelection.phone || extractSenderPhone(message);
+          const profileName = message.pushName || undefined;
+
+          console.log(
+            `🗳️ [WhatsApp Encuesta] De ${phone}: "${pollSelection.text}" → "${canonicalText}"`
+          );
+
+          enqueueBatchItem(sock, pollSelection.jid, phone, {
+            kind: "text",
+            text: canonicalText,
+            raw: message,
+            profileName: profileName || undefined,
+          });
+        }
+        continue;
+      }
+
       const parsed = BaileysAdapter.parseBaileysMessage(message);
       if (!parsed) continue;
 
@@ -2787,35 +2994,7 @@ async function connectBaileys() {
         `📥 [WhatsApp En Vivo] De ${phone} (${profileName || "Sin Nombre"}): ${parsed.type}${parsed.text ? ` - "${parsed.text}"` : ""}`
       );
 
-      const existing = messageBuffer[phone];
-      if (existing) {
-        clearTimeout(existing.timer);
-        existing.items.push(item);
-        existing.timer = setTimeout(() => {
-          const batch = messageBuffer[phone];
-          delete messageBuffer[phone];
-          if (batch) {
-            processBatch(sock, batch.jid, batch.phone, batch.items).catch((error) =>
-              console.error("[Worker] Error en lote:", error)
-            );
-          }
-        }, BATCH_DELAY_MS);
-      } else {
-        messageBuffer[phone] = {
-          jid,
-          phone,
-          items: [item],
-          timer: setTimeout(() => {
-            const batch = messageBuffer[phone];
-            delete messageBuffer[phone];
-            if (batch) {
-              processBatch(sock, batch.jid, batch.phone, batch.items).catch((error) =>
-                console.error("[Worker] Error en lote:", error)
-              );
-            }
-          }, BATCH_DELAY_MS),
-        };
-      }
+      enqueueBatchItem(sock, jid, phone, item);
 
     }
   });

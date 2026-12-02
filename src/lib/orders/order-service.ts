@@ -13,11 +13,13 @@ import {
 } from "../payments/types";
 import {
   awardLoyaltyOnDelivery,
+  consumeOrderPrizeClaim,
   getLoyaltyDiscountForQuote,
   getLoyaltySettings,
-  reserveLoyaltyReward,
+  getPendingOrderPrize,
   restoreLoyaltyOnCancellation,
 } from "../loyalty/service";
+import { calculatePrizeDiscount, findLoyaltyPrize } from "../loyalty/prizes";
 import { createOrderCalendarEvent } from "../calendar/google-calendar";
 import {
   notifyMerchantNewOrder,
@@ -1064,25 +1066,29 @@ export async function confirmAndCreateOrder(
 
       if (quote.loyaltyRewardApplied) {
         const loyaltySettings = await getLoyaltySettings(tx);
-        const loyaltyCustomer = await tx.customer.findUnique({
-          where: { id: quote.customerId },
-          select: { loyaltyStamps: true },
-        });
+        const pendingPrize = await getPendingOrderPrize(quote.customerId, tx);
 
-        if (
-          !loyaltySettings.enabled ||
-          !loyaltyCustomer ||
-          loyaltyCustomer.loyaltyStamps < loyaltySettings.stampsNeeded
-        ) {
+        if (!loyaltySettings.enabled || !pendingPrize) {
           throw new Error(
             "El premio de fidelidad ya fue utilizado o no está disponible. Prepara un nuevo resumen sin el premio."
+          );
+        }
+
+        const prize = findLoyaltyPrize(pendingPrize.prizeId);
+        const prizeDiscount = prize
+          ? calculatePrizeDiscount(prize, recalculated.subtotal, quote.deliveryFee)
+          : 0;
+
+        if (prizeDiscount <= 0) {
+          throw new Error(
+            "El premio ya no aplica a este pedido. Prepara un nuevo resumen sin el premio."
           );
         }
 
         loyaltyRewardApplied = true;
         discountAmount = round2(
           Math.min(
-            Math.max(0, quote.discountAmount || 0),
+            prizeDiscount,
             recalculated.subtotal + quote.deliveryFee
           )
         );
@@ -1143,15 +1149,17 @@ export async function confirmAndCreateOrder(
       });
 
       if (loyaltyRewardApplied) {
-        const reservation = await reserveLoyaltyReward(tx, {
+        const consumption = await consumeOrderPrizeClaim(tx, {
           customerId: quote.customerId,
           orderId: order.id,
           orderNumber: order.orderNumber,
+          subtotal: recalculated.subtotal,
+          deliveryFee: quote.deliveryFee,
         });
 
-        if (!reservation.reserved) {
+        if (!consumption.consumed) {
           throw new Error(
-            reservation.reason ||
+            consumption.reason ||
               "El premio de fidelidad ya no está disponible. Prepara un nuevo resumen."
           );
         }

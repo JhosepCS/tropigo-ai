@@ -25,7 +25,8 @@ con QR personal.
 - Login real funcionando. La contraseña admin está en `.env` (`ADMIN_PASSWORD`),
   no en el código ni en el README.
 - Fidelidad implementada:
-  - 10.º pedido gratis (configurable entre 2 y 50).
+  - Al completar la tarjeta (10 servicios por defecto, configurable entre 2 y
+    50) el cliente gira una **ruleta de premios** en su tarjeta digital.
   - Un sello por pedido `ENTREGADO`.
   - Opcional: un sello por carrera de mototaxi `FINALIZADO`
     (`BusinessProfile.loyaltyCountRides`, activo por defecto).
@@ -217,19 +218,28 @@ docs/CONFIGURAR-META.md                         Guía de Meta
 
 ## 5. Reglas de fidelidad (importante)
 
-- `loyaltyStampsRequired = 10` significa que **el pedido número 10 es gratis**.
-- `stampsNeeded = stampsRequired - 1` (con 10, la tarjeta se completa con 9
-  sellos; el 10.º pedido se aplica como premio).
+- `loyaltyStampsRequired = 10` significa que la tarjeta se completa con 9
+  sellos y el 10.º servicio desbloquea la **ruleta de premios**.
+- `stampsNeeded = stampsRequired - 1`.
 - Los sellos se guardan en `Customer.loyaltyStamps`.
 - Los pedidos se sellan al pasar a `ENTREGADO` (`awardLoyaltyOnDelivery`).
 - Las carreras se sellan al pasar a `FINALIZADO`
   (`awardLoyaltyOnRideCompletionById`) solo si `loyaltyCountRides = true`.
-- El premio se reserva al confirmar el pedido (`reserveLoyaltyReward`) y se
-  aplica en `getLoyaltyDiscountForQuote`. Si el pedido se cancela, se restauran
-  los sellos (`restoreLoyaltyOnCancellation`).
-- El QR que se envía por WhatsApp codifica solo el código `TGO-XXXXXXXX`
-  (se escanea en caja y nunca expone enlaces). El QR de la web/dashboard usa
-  `https://TU_DOMINIO/fidelidad/TGO-XXXXXXXX`.
+- Al completar la tarjeta, el cliente gira la ruleta en
+  `/fidelidad/TGO-XXXXXXXX` (`spinLoyaltyPrize`). El giro reinicia los sellos y
+  crea un `LoyaltyPrizeClaim` con código único (`TGO-P-XXXXXX`), estado
+  `PENDIENTE` y vencimiento a 30 días.
+- Premios posibles: descuentos de pedido, envío gratis, producto/restaurante,
+  descuentos de carrera y carrera prioritaria. Catálogo en
+  `src/lib/loyalty/prizes.ts`.
+- Los premios de pedido se aplican solos al cotizar y se consumen al confirmar
+  (`getLoyaltyDiscountForQuote` + `consumeOrderPrizeClaim`). Los de carrera se
+  consumen al solicitar la mototaxi (`consumeRidePrizeClaim`) y se reflejan en
+  `RideTrip.discountAmount`.
+- Si el pedido se cancela, el premio vuelve a `PENDIENTE`
+  (`restoreLoyaltyOnCancellation`) para que el cliente no lo pierda.
+- El QR que se envía por WhatsApp abre la tarjeta digital
+  `https://TU_DOMINIO/fidelidad/TGO-XXXXXXXX` (con sellos, premios y ruleta).
 - El nombre en la tarjeta pública y en la consulta por código va enmascarado.
 - Si `loyaltyDoubleStampsUntil` está vigente, cada pedido/carrera suma 2 sellos
   (`stampsPerEvent = 2`), con tope en `stampsNeeded`.

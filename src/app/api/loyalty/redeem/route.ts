@@ -27,7 +27,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }
 
-    return NextResponse.json({ success: true, loyalty: result.summary });
+    return NextResponse.json({
+      success: true,
+      loyalty: result.summary,
+      prize: result.claim,
+    });
   } catch (error: any) {
     if (error instanceof UnauthorizedError) {
       return NextResponse.json({ error: error.message }, { status: 401 });

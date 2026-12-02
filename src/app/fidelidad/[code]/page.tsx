@@ -9,7 +9,6 @@ import {
   MessageCircle,
   Phone,
   QrCode,
-  Sparkles,
   Store,
   TrendingUp,
 } from "lucide-react";
@@ -17,6 +16,7 @@ import {
   buildLoyaltyQrDataUrl,
   getLoyaltyCardByCode,
 } from "@/lib/loyalty/service";
+import LoyaltyWheel from "./loyalty-wheel";
 
 export const dynamic = "force-dynamic";
 
@@ -211,29 +211,15 @@ export default async function PublicLoyaltyCardPage({
               )}
             </div>
 
-            {card.rewardAvailable ? (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-                <p className="flex items-center gap-1.5 text-sm font-black text-amber-800">
-                  <Sparkles className="h-4 w-4" />
-                  ¡Tu premio está listo!
-                </p>
-                <p className="mt-1 text-[11px] text-amber-700">
-                  Muestra esta tarjeta al confirmar tu próximo pedido. El
-                  descuento se aplica automáticamente en el resumen.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3">
-                <p className="text-sm font-bold text-emerald-800">
-                  Te faltan {card.missingForReward} sello(s)
-                </p>
-                <p className="mt-1 text-[11px] text-emerald-700">
-                  Cada pedido entregado suma un sello
-                  {card.countRides ? " y cada carrera finalizada también" : ""}.
-                  Tu premio se activa en el número {card.nextRewardAtNumber}.
-                </p>
-              </div>
-            )}
+            <LoyaltyWheel
+              code={card.code}
+              canSpin={card.canSpin}
+              stamps={card.stamps}
+              stampsNeeded={card.stampsNeeded}
+              missingForReward={card.missingForReward}
+              prizes={card.prizes}
+              initialClaims={card.prizeClaims}
+            />
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
               <div className="rounded-xl border border-slate-100 bg-slate-50 px-2 py-2">

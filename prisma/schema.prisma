@@ -159,6 +159,7 @@ model Customer {
   conversationSummaries ConversationSummary[]
   appointments          Appointment[]
   loyaltyEvents         LoyaltyEvent[]
+  loyaltyPrizeClaims    LoyaltyPrizeClaim[]
 
   @@index([phone])
   @@index([userId])
@@ -609,7 +610,10 @@ model RideTrip {
   destLat              Float?
   destLng              Float?
   distanceKm           Float?
-  fareAmount           Float         @default(10.0) // Monto de la carrera en Bs. (mínimo 10 Bs.)
+  fareAmount           Float         @default(10.0) // Monto final de la carrera en Bs. (mínimo 10 Bs.)
+  // Descuento aplicado por un premio de la ruleta de fidelidad.
+  discountAmount       Float         @default(0.0)
+  loyaltyPrizeApplied  Boolean       @default(false)
   paymentMethod        String        @default("EFECTIVO") // EFECTIVO, QR_BANCO
   paymentStatus        String        @default("PENDIENTE") // PENDIENTE, PAGADO_VERIFICADO
   status               String        @default("SOLICITADO") // SOLICITADO, CONDUCTOR_ASIGNADO, EN_CURSO, FINALIZADO, CANCELADO
@@ -888,7 +892,7 @@ model BusinessProfile {
   loyaltyEnabled            Boolean   @default(true)
   loyaltyStampsRequired     Int       @default(10)
   loyaltyRewardFreeDelivery Boolean   @default(false)
-  loyaltyRewardDescription  String    @default("10mo pedido gratis")
+  loyaltyRewardDescription  String    @default("Ruleta de premios TropiGO")
   // Si está activo, una carrera de mototaxi FINALIZADA también suma un sello.
   loyaltyCountRides         Boolean   @default(true)
   // Promoción temporal: hasta esta fecha cada pedido/carrera suma 2 sellos.
@@ -1019,7 +1023,7 @@ model Appointment {
 }
 
 // =================================================================
-// 8. FIDELIDAD: SELLOS, PREMIO DEL 10.º PEDIDO Y QR PERSONAL
+// 8. FIDELIDAD: SELLOS, RULETA DE PREMIOS Y QR PERSONAL
 // =================================================================
 
 model LoyaltyEvent {
@@ -1030,7 +1034,8 @@ model LoyaltyEvent {
   order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
   rideId      String?
   ride        RideTrip? @relation(fields: [rideId], references: [id], onDelete: SetNull)
-  // EARNED, EARNED_RIDE, RESERVED, REDEEMED, RESTORED, MANUAL_STAMP, MANUAL_REDEEM, RESET
+  // EARNED, EARNED_RIDE, PRIZE_WON, PRIZE_REDEEMED, PRIZE_REDEEMED_RIDE,
+  // RESTORED, RESTORED_RIDE, MANUAL_STAMP, MANUAL_REDEEM, RESET
   type        String
   stampsDelta Int       @default(0)
   stampsAfter Int
@@ -1044,4 +1049,25 @@ model LoyaltyEvent {
   @@index([customerId, createdAt])
   @@index([orderId])
   @@index([rideId])
+}
+
+model LoyaltyPrizeClaim {
+  id          String   @id @default(cuid())
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  prizeId     String
+  title       String
+  kind        String
+  value       Float    @default(0.0)
+  claimCode   String   @unique
+  // PENDIENTE, CANJEADO, EXPIRADO
+  status      String   @default("PENDIENTE")
+  orderId     String?
+  rideId      String?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  redeemedAt  DateTime?
+
+  @@index([customerId, status])
+  @@index([expiresAt])
 }

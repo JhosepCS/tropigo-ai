@@ -31,7 +31,14 @@ export async function buildLoyaltyCardPrompt(
     }`,
     `Sellos: ${card.stamps} de ${card.stampsNeeded}`,
     `Sellos faltantes: ${card.missingForReward}`,
-    `Premio disponible: ${card.rewardAvailable ? "SÍ" : "NO"}`,
+    `Tarjeta completa para girar la ruleta: ${card.canSpin ? "SÍ" : "NO"}`,
+    `Premios pendientes: ${
+      card.prizeClaims.length > 0
+        ? card.prizeClaims
+            .map((claim) => `${claim.title} (${claim.claimCode})`)
+            .join(", ")
+        : "ninguno"
+    }`,
     `Premio configurado: ${card.settings.rewardDescription}`,
     `Pedidos entregados: ${card.completedOrders}`,
     `Carreras finalizadas: ${card.completedRides}`,
@@ -40,7 +47,7 @@ export async function buildLoyaltyCardPrompt(
       card.doubleStampsActive ? " (promoción de sellos dobles activa)" : ""
     }`,
     `Próximo premio en el número: ${card.nextRewardAtNumber}`,
-    "Instrucción: explica estos datos exactos al cliente. No inventes sellos ni premios. Si el premio está disponible, dile que puede reclamarlo en su próximo pedido. La tarjeta es digital: los sellos se ven al escanear el QR en caja. Si pide su QR usa enviar_qr_fidelidad (llega como imagen). Nunca envíes enlaces ni URLs.",
+    "Instrucción: explica estos datos exactos al cliente. No inventes sellos ni premios. Si la tarjeta está completa, dile que abra su tarjeta digital y gire la ruleta para ganar su premio. Si ya tiene premios pendientes, recuérdale que se aplican solos en su próximo pedido o carrera compatible. La tarjeta es digital: los sellos se ven al escanear el QR en caja. Si pide su QR usa enviar_qr_fidelidad (llega como imagen). Nunca envíes enlaces ni URLs.",
   ].join("\n");
 }
 
@@ -61,7 +68,7 @@ export async function buildCustomerLoyaltyPrompt(
       `Código: ${summary.code}`,
       `Nivel: ${summary.levelEmoji} ${summary.levelLabel}`,
       `Sellos: ${summary.stamps} de ${summary.stampsNeeded} (${summary.progressPercent}% de la tarjeta)`,
-      `Premio disponible: ${summary.rewardAvailable ? "SÍ" : "NO"}`,
+      `Tarjeta completa para girar la ruleta: ${summary.rewardAvailable ? "SÍ" : "NO"}`,
       `Sellos faltantes para el premio: ${summary.missingForReward}`,
       `Pedidos entregados: ${summary.completedOrders}`,
       `Carreras finalizadas: ${summary.completedRides}`,
@@ -76,7 +83,7 @@ export async function buildCustomerLoyaltyPrompt(
 
     if (summary.rewardAvailable) {
       lines.push(
-        "Instrucción proactiva: felicita al cliente y recuérdale que su próximo pedido es gratis. Ofrécele aplicarlo."
+        "Instrucción proactiva: felicita al cliente y dile que su tarjeta está completa. Invítalo a abrir su tarjeta digital y girar la ruleta para ganar un premio."
       );
     } else if (summary.missingForReward <= 2) {
       lines.push(

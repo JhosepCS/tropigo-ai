@@ -10,8 +10,8 @@ import { getLoyaltySummary } from "../../loyalty/service";
 export const loyaltyTool: IAssistantTool = {
   name: "consultar_mi_fidelidad",
   description:
-    "Consulta los sellos, pedidos entregados, carreras finalizadas, el premio disponible y el QR de la tarjeta de fidelidad del cliente de esta conversación. " +
-    "Úsala cuando el cliente pregunte cuántos sellos tiene, cuántos pedidos o carreras le faltan, si ya ganó su pedido gratis o cómo funciona la tarjeta. " +
+    "Consulta los sellos, pedidos entregados, carreras finalizadas, si la tarjeta está completa para girar la ruleta de premios y el QR de la tarjeta de fidelidad del cliente de esta conversación. " +
+    "Úsala cuando el cliente pregunte cuántos sellos tiene, cuántos pedidos o carreras le faltan, si ya puede girar la ruleta o cómo funciona la tarjeta. " +
     "No revela información de otros clientes. Nunca devuelvas enlaces: el QR se envía como imagen.",
   parameters: {
     type: "object",
@@ -53,8 +53,8 @@ export const loyaltyTool: IAssistantTool = {
         mensaje: !summary.programEnabled
           ? "El programa de fidelidad está temporalmente pausado; tus sellos se conservan."
           : summary.rewardAvailable
-          ? `¡Ya puedes reclamar tu premio! ${summary.rewardDescription}. Se aplica automáticamente al confirmar tu próximo pedido.`
-          : `Tienes ${summary.stamps} de ${summary.stampsNeeded} sellos. Te faltan ${missingLabel} para completar la tarjeta. Tu premio se activa en el número ${summary.nextRewardAtNumber}.`,
+          ? "¡Completaste tu tarjeta! Abre tu tarjeta digital y gira la ruleta para ganar un premio."
+          : `Tienes ${summary.stamps} de ${summary.stampsNeeded} sellos. Te faltan ${missingLabel} para completar la tarjeta. Tu próximo giro se activa en el número ${summary.nextRewardAtNumber}.`,
         detalle: `Llevas ${summary.completedOrders} pedido(s) entregado(s) y ${summary.completedRides} carrera(s) finalizada(s). ${
           summary.countRides
             ? "Las carreras finalizadas también suman sellos."
@@ -63,6 +63,7 @@ export const loyaltyTool: IAssistantTool = {
         instruccionParaAsistente:
           "Explica los números exactos que devuelve la herramienta. No inventes sellos ni prometas premios que no confirme. " +
           "Nunca envíes enlaces ni URLs. Si el cliente pide su tarjeta o su QR, usa enviar_qr_fidelidad: el QR llega como imagen. " +
+          "Si premioDisponible es true, invítalo a abrir su tarjeta digital y girar la ruleta. " +
           (summary.programEnabled
             ? "Si necesitaNombre es true, pregúntale una sola vez cómo quiere aparecer en la tarjeta (nombre o alias) y luego usa registrar_nombre_fidelidad. "
             : "El programa está pausado: avísale que sus sellos se conservan. ") +

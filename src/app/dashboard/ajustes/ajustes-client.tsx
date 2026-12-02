@@ -78,7 +78,7 @@ export function AjustesClient({
     initialBusiness?.loyaltyRewardFreeDelivery ?? false
   );
   const [loyaltyRewardDescription, setLoyaltyRewardDescription] = useState(
-    initialBusiness?.loyaltyRewardDescription || "10mo pedido gratis"
+    initialBusiness?.loyaltyRewardDescription || "Ruleta de premios TropiGO"
   );
   const [loyaltyCountRides, setLoyaltyCountRides] = useState(
     initialBusiness?.loyaltyCountRides ?? true
@@ -637,12 +637,12 @@ export function AjustesClient({
                 <Gift className="w-4 h-4 text-emerald-600" />
                 <div>
                   <h3 className="font-semibold text-sm text-[#101828]">
-                    Tarjeta de fidelidad y premio del 10.º pedido
+                    Tarjeta de fidelidad y ruleta de premios
                   </h3>
                   <p className="text-[11px] text-[#667085]">
                     Un sello por pedido entregado y, si lo activas, también por
                     cada carrera de mototaxi finalizada. Al completar la tarjeta,
-                    el siguiente pedido es gratis.
+                    el cliente gira la ruleta y gana un premio.
                   </p>
                 </div>
               </div>
@@ -689,8 +689,8 @@ export function AjustesClient({
                   className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
                 />
                 <p className="text-[10px] text-[#667085]">
-                  Con 10, el pedido número 10 es gratis. El cliente recibe 9 sellos
-                  antes del premio.
+                  Con 10, el cliente recibe 9 sellos y el servicio número 10
+                  desbloquea la ruleta de premios.
                 </p>
               </div>
 
@@ -723,8 +723,8 @@ export function AjustesClient({
                   El premio también cubre el costo de envío
                 </span>
                 <span className="block text-[10px] text-[#667085]">
-                  Si está desmarcado, el 10.º pedido es gratis en productos y el envío se
-                  cobra aparte.
+                  Si está desmarcado, el premio de envío gratis se cobra aparte.
+                  Los demás premios de la ruleta no cambian.
                 </span>
               </span>
             </label>
