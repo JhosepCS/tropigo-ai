@@ -1793,7 +1793,7 @@ Create template. Idioma: **Spanish (es)**.
 |---|---|---|---|
 | `tropigo_pedido_confirmado` | UTILITY | `✅ Hola {{1}}, tu pedido #{{2}} por {{3}} Bs. fue confirmado. Sigue tu entrega aquí: {{4}}. ¡Gracias por elegirnos!` | nombre, número, total, URL |
 | `tropigo_pedido_entregado` | UTILITY | `🎉 {{1}}, tu pedido #{{2}} fue entregado. ¡Buen provecho! Califica tu experiencia aquí: {{3}}. ¡Gracias!` | nombre, número, URL |
-| `tropigo_fidelidad_recordatorio` | MARKETING | `🎁 {{1}}, te faltan {{2}} sellos para tu pedido gratis en TropiGO. ¡Pide hoy y sigue sumando!` | nombre, sellos |
+| `tropigo_fidelidad_recordatorio` | MARKETING | `🎁 {{1}}, te faltan {{2}} sellos para girar la ruleta de TropiGO. ¡Pide hoy y sigue sumando!` | nombre, sellos |
 | `tropigo_promo_dia` | MARKETING | `🔥 {{1}}, hoy en TropiGO: {{2}}. Responde "pedir" para aprovechar. Ivirgarzama.` | nombre, promo |
 | `tropigo_fuera_horario` | UTILITY | `🌙 Gracias por escribir a TropiGO. Estamos fuera de horario ({{1}}). Te respondemos al abrir: {{2}}.` | horario, próximo horario |
 

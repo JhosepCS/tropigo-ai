@@ -21,14 +21,14 @@ para evolucionar a una app tipo Yango/PedidosYa en el Trópico de Cochabamba.
 - IA con herramientas conectadas a la base de datos (catálogo, precios, zonas,
   tarifas, pedidos, memoria, fidelidad, derivación a humano).
 - Fidelidad:
-  - tarjeta con 10.º pedido gratis configurable;
+  - tarjeta configurable que al completarse desbloquea la ruleta de premios;
   - QR personal `TGO-XXXXXXXX`;
   - página pública `/fidelidad/[code]`;
   - sellos por pedidos entregados;
   - sellos opcionales por carreras finalizadas;
   - consulta por WhatsApp y por código/QR;
   - lectura de QR desde fotos con `jsqr` + `sharp`;
-  - canje automático en la cotización y canje manual desde el CRM.
+  - premios aplicados solos al pedido o carrera y canje manual desde el CRM.
 - Tarifas de mototaxi configurables (mínimo 10 Bs.) y recargo de torito.
 - Delivery por zona + distancia desde la **Plaza Principal de Ivirgarzama**:
   la tarifa de la zona se suma a un recargo por km adicional (2 km incluidos
@@ -75,7 +75,8 @@ para evolucionar a una app tipo Yango/PedidosYa en el Trópico de Cochabamba.
 4. Baileys/Render queda como respaldo para pruebas con un número desechable.
 5. La fidelidad cuenta pedidos `ENTREGADO`. Las carreras `FINALIZADO` suman
    sellos solo si `loyaltyCountRides` está activo (por defecto sí).
-6. El premio es un pedido gratis; el envío se cobra aparte salvo que
+6. Al completar la tarjeta, el cliente gira la ruleta en su tarjeta digital y
+   gana un premio de pedido o de carrera. El envío se cobra aparte salvo que
    `loyaltyRewardFreeDelivery` esté activo.
 7. El backup completo va cifrado con contraseña. El código sin secretos puede
    compartirse por separado.
