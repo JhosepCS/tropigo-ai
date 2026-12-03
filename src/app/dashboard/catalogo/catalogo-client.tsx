@@ -24,6 +24,7 @@ import {
   Sparkles,
   Percent,
   Calendar,
+  ArrowLeft,
 } from "lucide-react";
 
 export function CatalogoClient({
@@ -36,6 +37,7 @@ export function CatalogoClient({
   initialPromotions?: any[];
 }) {
   const [activeTab, setActiveTab] = useState<"comercios" | "productos" | "promociones">("comercios");
+  const [viewingMerchantId, setViewingMerchantId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [promotions, setPromotions] = useState<any[]>(initialPromotions);
@@ -288,58 +290,204 @@ export function CatalogoClient({
         </button>
       </div>
 
-      {/* Vista de Comercios */}
-      {activeTab === "comercios" && (
+      {/* Vista de Comercios (Lista o Detalle Individual) */}
+      {activeTab === "comercios" && !viewingMerchantId && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredMerchants.map((m) => (
-            <Card key={m.id} className="hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col justify-between">
-              {m.imageUrl && (
-                <div className="h-32 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                  <img src={m.imageUrl} alt={m.name} className="w-full h-full object-cover" />
-                </div>
-              )}
-              <CardHeader className="bg-slate-50/70 dark:bg-slate-800/40 pb-3 flex flex-row items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">
-                    {m.category}
-                  </span>
-                  <CardTitle className="text-base text-slate-900 dark:text-white">{m.name}</CardTitle>
-                </div>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    m.isOpen
-                      ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                  }`}
-                >
-                  {m.isOpen ? "Abierto" : "Cerrado"}
-                </span>
-              </CardHeader>
-
-              <CardContent className="p-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                <p className="flex items-center gap-1.5 truncate">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>{m.address || "Ivirgarzama Centro"}</span>
-                </p>
-                {m.phone && (
-                  <p className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{m.phone}</span>
-                  </p>
+          {filteredMerchants.map((m) => {
+            const mPromos = promotions.filter((p) => p.merchantId === m.id && p.isActive).length;
+            const mProds = products.filter((p) => p.merchantId === m.id).length;
+            return (
+              <Card
+                key={m.id}
+                onClick={() => setViewingMerchantId(m.id)}
+                className="cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-600 transition-all flex flex-col justify-between"
+              >
+                {m.imageUrl && (
+                  <div className="h-32 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <img src={m.imageUrl} alt={m.name} className="w-full h-full object-cover" />
+                  </div>
                 )}
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-slate-500 dark:text-slate-400">
-                    {m.products?.length || 0} productos activos
+                <CardHeader className="bg-slate-50/70 dark:bg-slate-800/40 pb-3 flex flex-row items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">
+                      {m.category}
+                    </span>
+                    <CardTitle className="text-base text-slate-900 dark:text-white">{m.name}</CardTitle>
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      m.isOpen
+                        ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    {m.isOpen ? "Abierto" : "Cerrado"}
                   </span>
-                  <span className="text-amber-600 dark:text-amber-400 font-bold">
-                    ★ {m.rating ? Number(m.rating).toFixed(1) : "5.0"}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardHeader>
+
+                <CardContent className="p-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                  <p className="flex items-center gap-1.5 truncate">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>{m.address || "Ivirgarzama Centro"}</span>
+                  </p>
+                  {m.phone && (
+                    <p className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{m.phone}</span>
+                    </p>
+                  )}
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">
+                      {mProds} platos · {mPromos} promos
+                    </span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                      Ver menú →
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
+
+      {/* Vista Individual de Restaurante: Catálogo, Menú y Promociones */}
+      {activeTab === "comercios" && viewingMerchantId && (() => {
+        const merchant = merchants.find((m) => m.id === viewingMerchantId);
+        if (!merchant) return null;
+        const mProducts = products.filter((p) => p.merchantId === merchant.id);
+        const mPromos = promotions.filter((p) => p.merchantId === merchant.id);
+
+        return (
+          <div className="space-y-5">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setViewingMerchantId(null)}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Volver a todos los restaurantes
+                </button>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-black text-slate-900 dark:text-white">{merchant.name}</h2>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    {merchant.category}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 flex items-center gap-3">
+                  <span>{merchant.address || "Ivirgarzama Centro"}</span>
+                  {merchant.phone && <span>· Tel: {merchant.phone}</span>}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMerchantId(merchant.id);
+                    setIsModalOpen(true);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" /> Añadir plato
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setPromoMerchantId(merchant.id);
+                    setIsPromoModalOpen(true);
+                  }}
+                  className="bg-amber-500 hover:bg-amber-600 text-white text-xs"
+                >
+                  <Percent className="w-3.5 h-3.5 mr-1" /> Añadir promo
+                </Button>
+              </div>
+            </div>
+
+            {/* Promociones del restaurante */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                Promociones de {merchant.name} ({mPromos.length})
+              </h3>
+              {mPromos.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-500">
+                  Este restaurante no tiene promociones registradas aún.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {mPromos.map((pr) => (
+                    <div
+                      key={pr.id}
+                      className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/20 p-3 flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">{pr.title}</p>
+                        {pr.description && <p className="text-[11px] text-slate-500">{pr.description}</p>}
+                      </div>
+                      <span className="text-xs font-black text-amber-600 shrink-0">
+                        -{pr.discountPercent}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Menú / Catálogo del restaurante */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <UtensilsCrossed className="w-3.5 h-3.5 text-emerald-600" />
+                Menú y Catálogo ({mProducts.length})
+              </h3>
+              {mProducts.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-6 text-center text-xs text-slate-500">
+                  No hay platos registrados en este restaurante todavía.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {mProducts.map((p) => (
+                    <div
+                      key={p.id}
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {p.imageUrl ? (
+                          <img src={p.imageUrl} alt={p.name} className="w-12 h-12 rounded-lg object-cover shrink-0" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                            <UtensilsCrossed className="w-4 h-4 text-slate-400" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{p.name}</p>
+                          <p className="text-[10px] text-slate-500">{p.category}</p>
+                          <p className="text-xs font-black text-emerald-600 mt-0.5">
+                            {Number(p.price).toFixed(2)} Bs.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={togglingProductId === p.id}
+                        onClick={() => handleToggleProductAvailability(p.id, p.isAvailable)}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${
+                          p.isAvailable
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {p.isAvailable ? "Disponible" : "Agotado"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Vista de Productos */}
       {activeTab === "productos" && (

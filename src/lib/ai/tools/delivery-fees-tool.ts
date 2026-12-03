@@ -235,7 +235,7 @@ export const deliveryFeesTool: IAssistantTool = {
           minimoAplicado: breakdown.minimumApplied,
         };
       } else {
-        tarifaFinal = Math.round((zone.baseDeliveryCost + recargoDistancia) * 100) / 100;
+        tarifaFinal = Math.max(10, Math.round((zone.baseDeliveryCost + recargoDistancia) * 100) / 100);
         tiempoEstimado =
           distanciaKm != null
             ? Math.max(zone.estimatedMinutes, estimarTiempoMinutos(distanciaKm))
