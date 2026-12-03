@@ -1116,7 +1116,7 @@ async function sendLoyaltyQrToChat(
     `🎁 *${isGenericName ? "Tu tarjeta TropiGO" : `Tarjeta de ${name}`}*\n` +
     `Código ${code || "-"} · ${stamps}/${needed} sellos\n` +
     (firstPrizeAt > 0 ? `Primera ruleta en el servicio ${firstPrizeAt}.\n` : "") +
-    `Escanea el QR para abrir tu tarjeta digital y girar la ruleta.`;
+    `Escanea el QR para abrir tu tarjeta digital y girar tus ruletas.`;
 
   try {
     const buffer = await QRCode.toBuffer(payload, {

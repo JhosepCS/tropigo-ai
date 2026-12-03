@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   CalendarClock,
@@ -364,6 +365,7 @@ export default function LoyaltyWheel({
   fullPrizes,
   initialClaims,
 }: Props) {
+  const router = useRouter();
   const [claims, setClaims] = useState<ClaimView[]>(initialClaims);
   const [firstClaimedNow, setFirstClaimedNow] =
     useState<boolean>(firstWheelClaimed);
@@ -408,7 +410,11 @@ export default function LoyaltyWheel({
         stamps={stamps}
         stampsNeeded={fullStampsNeeded}
         prizes={fullPrizes}
-        onClaim={addClaim}
+        onClaim={(claim) => {
+          addClaim(claim);
+          // La ruleta final reinicia la tarjeta: refrescamos el grid de sellos.
+          router.refresh();
+        }}
       />
 
       {claims.length > 0 && (
