@@ -205,6 +205,7 @@ function WheelPanel({
                     }}
                   >
                     <span
+                      title={prize.title}
                       className={`flex items-center justify-center rounded-full bg-white/95 shadow-md ${
                         isFirst ? "h-8 w-8 text-base" : "h-9 w-9 text-lg"
                       }`}
@@ -335,6 +336,39 @@ function WheelPanel({
           )}
         </div>
       )}
+
+      <div
+        className={`mt-4 border-t pt-3 ${
+          isFirst ? "border-amber-200/70" : "border-emerald-200/70"
+        }`}
+      >
+        <p className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-500">
+          🎁 Premios de esta ruleta
+        </p>
+        <ul className="mt-2 grid gap-1.5">
+          {prizes.map((prize) => (
+            <li
+              key={prize.id}
+              className="flex items-start gap-2 rounded-xl border border-white bg-white/85 px-2.5 py-2 shadow-sm"
+            >
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm"
+                style={{ backgroundColor: `${prize.color}1A` }}
+              >
+                {prize.emoji}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-black leading-tight text-slate-800">
+                  {prize.title}
+                </p>
+                <p className="mt-0.5 text-[9px] leading-snug text-slate-500">
+                  {prize.description}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {error && (
         <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
