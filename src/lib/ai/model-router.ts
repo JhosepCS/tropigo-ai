@@ -203,6 +203,13 @@ export class ModelRouter {
       keys.geminiKey,
       normalizeProviderModel("gemini", config.providerModels?.gemini) || DEFAULT_GEMINI_MODEL
     );
+    const geminiBackup =
+      keys.geminiBackupKey && keys.geminiBackupKey !== keys.geminiKey
+        ? new GeminiAdapter(
+            keys.geminiBackupKey,
+            normalizeProviderModel("gemini", config.providerModels?.gemini) || DEFAULT_GEMINI_MODEL
+          )
+        : null;
     const openrouter = new OpenRouterAdapter(
       keys.openRouterKey,
       normalizeProviderModel("openrouter", config.providerModels?.openrouter) ||
@@ -252,13 +259,16 @@ export class ModelRouter {
       const primary = adapterMap[primaryProvider];
       if (await primary.adapter.isAvailable() && validateFreeModel(primaryProvider, primaryModel)) {
         executionPlan.push({ ...primary, model: primaryModel });
+        if (primaryProvider === "gemini" && geminiBackup && (await geminiBackup.isAvailable())) {
+          executionPlan.push({ name: "gemini", adapter: geminiBackup, model: primaryModel });
+        }
       } else if (!validateFreeModel(primaryProvider, primaryModel)) {
         console.error(`[ModelRouter] Bloqueo de seguridad: El modelo ${primaryModel} de ${primaryProvider} no es gratuito.`);
       }
     }
 
     // Proveedores de respaldo autorizados (gratuitos)
-    const fallbacks = config.fallbackProviders || ["GEMINI", "LOCAL"];
+    const fallbacks = config.fallbackProviders || ["GEMINI", "GROQ", "OPENROUTER", "LOCAL"];
     for (const fb of fallbacks) {
       const norm = fb.toLowerCase();
       if (norm !== primaryProvider && adapterMap[norm]) {
@@ -267,8 +277,24 @@ export class ModelRouter {
           // Evitar duplicados
           if (!executionPlan.some((p) => p.name === item.name)) {
             executionPlan.push(item);
+            if (norm === "gemini" && geminiBackup && (await geminiBackup.isAvailable())) {
+              executionPlan.push({ name: "gemini", adapter: geminiBackup });
+            }
           }
         }
+      }
+    }
+
+    // Respaldo automático con Groq u OpenRouter si tienen API key activa
+    for (const autoFb of ["groq", "openrouter"] as const) {
+      const item = adapterMap[autoFb];
+      if (
+        item &&
+        !executionPlan.some((p) => p.name === item.name) &&
+        (await item.adapter.isAvailable()) &&
+        validateFreeModel(autoFb)
+      ) {
+        executionPlan.push(item);
       }
     }
 

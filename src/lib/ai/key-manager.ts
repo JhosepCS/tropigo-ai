@@ -4,6 +4,7 @@ import { encrypt, decrypt } from "../encryption";
 export interface AIKeys {
   groqKey?: string;
   geminiKey?: string;
+  geminiBackupKey?: string;
   cerebrasKey?: string;
   openRouterKey?: string;
 }
@@ -18,6 +19,7 @@ export async function getProviderKeys(): Promise<AIKeys> {
   const keys: AIKeys = {
     groqKey: process.env.GROQ_API_KEY || undefined,
     geminiKey: process.env.GEMINI_API_KEY || undefined,
+    geminiBackupKey: process.env.GEMINI_BACKUP_API_KEY || undefined,
     cerebrasKey: process.env.CEREBRAS_API_KEY || undefined,
     openRouterKey: process.env.OPENROUTER_API_KEY || undefined,
   };
@@ -34,6 +36,7 @@ export async function getProviderKeys(): Promise<AIKeys> {
           const parsed = JSON.parse(decrypted);
           if (!keys.groqKey && parsed.groq) keys.groqKey = parsed.groq;
           if (!keys.geminiKey && parsed.gemini) keys.geminiKey = parsed.gemini;
+          if (!keys.geminiBackupKey && parsed.geminiBackup) keys.geminiBackupKey = parsed.geminiBackup;
           if (!keys.cerebrasKey && parsed.cerebras) keys.cerebrasKey = parsed.cerebras;
           if (!keys.openRouterKey && parsed.openrouter) keys.openRouterKey = parsed.openrouter;
         } catch {
@@ -58,6 +61,10 @@ export async function saveProviderKeys(newKeys: Partial<AIKeys>): Promise<void> 
   const merged = {
     groq: newKeys.groqKey !== undefined ? (newKeys.groqKey.trim() || undefined) : currentKeys.groqKey,
     gemini: newKeys.geminiKey !== undefined ? (newKeys.geminiKey.trim() || undefined) : currentKeys.geminiKey,
+    geminiBackup:
+      newKeys.geminiBackupKey !== undefined
+        ? newKeys.geminiBackupKey.trim() || undefined
+        : currentKeys.geminiBackupKey,
     cerebras: newKeys.cerebrasKey !== undefined ? (newKeys.cerebrasKey.trim() || undefined) : currentKeys.cerebrasKey,
     openrouter: newKeys.openRouterKey !== undefined ? (newKeys.openRouterKey.trim() || undefined) : currentKeys.openRouterKey,
   };
@@ -67,6 +74,7 @@ export async function saveProviderKeys(newKeys: Partial<AIKeys>): Promise<void> 
   const metadata = {
     hasGroq: !!merged.groq,
     hasGemini: !!merged.gemini,
+    hasGeminiBackup: !!merged.geminiBackup,
     hasCerebras: !!merged.cerebras,
     hasOpenRouter: !!merged.openrouter,
     updatedAt: new Date().toISOString(),
