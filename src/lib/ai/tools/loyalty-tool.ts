@@ -1,6 +1,7 @@
 import { IAssistantTool } from "./types";
 import { OrderToolContext } from "../../orders/order-service";
 import { getLoyaltySummary } from "../../loyalty/service";
+import { getLoyaltyPrizesForTier } from "../../loyalty/prizes";
 
 /**
  * Consulta la tarjeta de fidelidad del cliente de la conversación actual.
@@ -10,8 +11,8 @@ import { getLoyaltySummary } from "../../loyalty/service";
 export const loyaltyTool: IAssistantTool = {
   name: "consultar_mi_fidelidad",
   description:
-    "Consulta los sellos, pedidos entregados, carreras finalizadas, si la tarjeta está completa para girar la ruleta de premios y el QR de la tarjeta de fidelidad del cliente de esta conversación. " +
-    "Úsala cuando el cliente pregunte cuántos sellos tiene, cuántos pedidos o carreras le faltan, si ya puede girar la ruleta o cómo funciona la tarjeta. " +
+    "Consulta los sellos, pedidos entregados, carreras finalizadas, si la tarjeta está completa para girar la ruleta de premios, el catálogo de premios y el QR de la tarjeta de fidelidad del cliente de esta conversación. " +
+    "Úsala cuando el cliente pregunte cuántos sellos tiene, cuántos pedidos o carreras le faltan, qué premios hay, si ya puede girar la ruleta o cómo funciona la tarjeta. " +
     "No revela información de otros clientes. Nunca devuelvas enlaces: el QR se envía como imagen.",
   parameters: {
     type: "object",
@@ -53,6 +54,12 @@ export const loyaltyTool: IAssistantTool = {
         sellosFaltantesRuletaFinal: missingFull,
         premioDisponible: summary.rewardAvailable,
         premioDescripcion: summary.rewardDescription,
+        premiosPrimeraRuleta: getLoyaltyPrizesForTier("FIRST").map(
+          (prize) => prize.title
+        ),
+        premiosRuletaFinal: getLoyaltyPrizesForTier("FULL").map(
+          (prize) => prize.title
+        ),
         premiosCanjeados: summary.rewardsRedeemed,
         totalSellosGanados: summary.totalEarned,
         pedidosEntregados: summary.completedOrders,
@@ -79,7 +86,7 @@ export const loyaltyTool: IAssistantTool = {
         instruccionParaAsistente:
           "Explica los números exactos que devuelve la herramienta. Hay dos ruletas: una primera en el servicio " +
           `${summary.firstPrizeAt} (no reinicia sellos) y la final en el servicio ${summary.stampsRequired} (reinicia la tarjeta). ` +
-          "No inventes sellos ni prometas premios que no confirme. " +
+          "No inventes sellos ni prometas premios que no confirme. Si pregunta qué premios hay, menciona 2 o 3 ejemplos de premiosPrimeraRuleta o premiosRuletaFinal y dile que el catálogo completo se ve en su tarjeta digital. " +
           "Nunca envíes enlaces ni URLs. Si el cliente pide su tarjeta o su QR, usa enviar_qr_fidelidad: el QR llega como imagen. " +
           (summary.firstRewardAvailable
             ? "Su primera ruleta ya está disponible: invítalo a abrir su tarjeta digital y girarla. "
