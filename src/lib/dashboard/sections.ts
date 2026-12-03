@@ -115,7 +115,7 @@ export const CRM_SECTIONS: CrmSection[] = [
       "Agrega sellos o canjea un premio cuando corresponda.",
       "Comparte el QR personal para que el cliente consulte su tarjeta.",
     ],
-    tip: "Con 10 sellos configurados, el pedido número 10 es gratis.",
+    tip: "Hay dos ruletas: en el servicio 7 (no reinicia sellos) y en el 11 (reinicia la tarjeta).",
     icon: Gift,
     group: "Operación diaria",
   },

@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const customerId = String(body?.customerId || "").trim();
     const note = body?.note ? String(body.note) : undefined;
+    const tier = body?.tier === "FIRST" ? "FIRST" : "FULL";
 
     if (!customerId) {
       return NextResponse.json(
@@ -22,7 +23,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await redeemRewardManually(customerId, session.userId, note);
+    const result = await redeemRewardManually(
+      customerId,
+      session.userId,
+      note,
+      tier
+    );
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }
@@ -31,6 +37,7 @@ export async function POST(req: NextRequest) {
       success: true,
       loyalty: result.summary,
       prize: result.claim,
+      tier: result.tier,
     });
   } catch (error: any) {
     if (error instanceof UnauthorizedError) {

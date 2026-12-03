@@ -26,7 +26,12 @@ export async function GET(
 
     // El QR abre la tarjeta digital en el navegador (no solo el código).
     const qrUrl = `${getAppUrl()}/fidelidad/${encodeURIComponent(card.code)}`;
-    const buffer = await QRCode.toBuffer(qrUrl, { width: 640, margin: 2 });
+    const buffer = await QRCode.toBuffer(qrUrl, {
+      width: 900,
+      margin: 3,
+      errorCorrectionLevel: "H",
+      color: { dark: "#0F172A", light: "#FFFFFF" },
+    });
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {

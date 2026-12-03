@@ -43,14 +43,21 @@ export const loyaltyCodeTool: IAssistantTool = {
       }
 
       const eventLabel = card.countRides ? "pedido(s) o carrera(s)" : "pedido(s)";
-      const missing = card.missingForReward;
+      const missingFirst = card.missingForFirstReward;
+      const missingFull = card.missingForReward;
 
       return {
         codigo: card.code,
         titular: card.displayName,
         sellos: card.stamps,
-        sellosParaPremio: card.stampsNeeded,
-        sellosFaltantes: missing,
+        sellosParaPrimeraRuleta: card.firstStampsNeeded,
+        primeraRuletaEnElServicio: card.firstPrizeAt,
+        primeraRuletaYaGirada: card.firstWheelClaimed,
+        primeraRuletaDisponible: card.firstRewardAvailable,
+        sellosFaltantesPrimeraRuleta: missingFirst,
+        sellosParaRuletaFinal: card.stampsNeeded,
+        ruletaFinalEnElServicio: card.stampsRequired,
+        sellosFaltantesRuletaFinal: missingFull,
         premioDisponible: card.rewardAvailable,
         premioDescripcion: card.settings.rewardDescription,
         pedidosEntregados: card.completedOrders,
@@ -62,10 +69,16 @@ export const loyaltyCodeTool: IAssistantTool = {
         mensaje: !card.settings.enabled
           ? "El programa de fidelidad está pausado; los sellos de esta tarjeta se conservan."
           : card.rewardAvailable
-          ? `¡Esta tarjeta ya tiene el premio disponible! ${card.settings.rewardDescription}.`
-          : `La tarjeta tiene ${card.stamps} de ${card.stampsNeeded} sellos. Faltan ${missing} ${eventLabel} para el premio.`,
+          ? `¡Esta tarjeta ya tiene la ruleta final disponible! ${card.settings.rewardDescription}.`
+          : card.firstRewardAvailable
+          ? `¡Esta tarjeta ya puede girar su primera ruleta en el servicio ${card.firstPrizeAt}! Los sellos se mantienen para la ruleta final.`
+          : card.firstWheelClaimed
+          ? `La tarjeta tiene ${card.stamps} de ${card.stampsNeeded} sellos. Faltan ${missingFull} ${eventLabel} para la ruleta final.`
+          : `La tarjeta tiene ${card.stamps} de ${card.firstStampsNeeded} sellos. Faltan ${missingFirst} ${eventLabel} para la primera ruleta; después sigue hasta el servicio ${card.stampsRequired}.`,
         instruccionParaAsistente:
-          "Usa el nombre enmascarado tal como aparece. No reveles teléfono ni datos de contacto. Explica los sellos y el premio con los números exactos de la herramienta. Si la tarjeta no es del cliente de esta conversación, trátala solo como una consulta de la tarjeta presentada.",
+          "Usa el nombre enmascarado tal como aparece. No reveles teléfono ni datos de contacto. Hay dos ruletas: la primera en el servicio " +
+          `${card.firstPrizeAt} (no reinicia los sellos) y la final en el servicio ${card.stampsRequired} (reinicia la tarjeta). ` +
+          "Explica los sellos y el premio con los números exactos de la herramienta. Si la tarjeta no es del cliente de esta conversación, trátala solo como una consulta de la tarjeta presentada.",
       };
     } catch (error: any) {
       console.error("[Tool: consultar_fidelidad_por_codigo] Error:", error);

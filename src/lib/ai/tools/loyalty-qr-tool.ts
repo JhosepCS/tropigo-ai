@@ -26,6 +26,11 @@ export const loyaltyQrTool: IAssistantTool = {
       }
 
       const summary = await getLoyaltySummary(context.customerId);
+      const nextTarget =
+        !summary.firstWheelClaimed &&
+        summary.stamps < summary.firstStampsNeeded
+          ? summary.firstStampsNeeded
+          : summary.stampsNeeded;
 
       return {
         enviarQrFidelidad: true,
@@ -34,15 +39,20 @@ export const loyaltyQrTool: IAssistantTool = {
         nombre: summary.customerName,
         necesitaNombre: /^Cliente WhatsApp/i.test(summary.customerName),
         sellos: summary.stamps,
-        sellosParaPremio: summary.stampsNeeded,
+        sellosParaPremio: nextTarget,
+        primeraRuletaEnElServicio: summary.firstPrizeAt,
+        ruletaFinalEnElServicio: summary.stampsRequired,
         premioDisponible: summary.rewardAvailable,
+        primeraRuletaDisponible: summary.firstRewardAvailable,
         premioDescripcion: summary.rewardDescription,
         programaActivo: summary.programEnabled,
         mensaje: summary.programEnabled
-          ? `🎁 *Tu QR de fidelidad*\n${summary.code} · ${summary.stamps}/${summary.stampsNeeded} sellos\nMuéstralo en caja para sumar.`
+          ? `🎁 *Tu QR de fidelidad*\n${summary.code} · ${summary.stamps}/${nextTarget} sellos\nMuéstralo en caja para sumar.`
           : "🎁 El programa de fidelidad está pausado; tus sellos se conservan.",
         instruccionParaAsistente:
           "El canal enviará la imagen del QR. Confirma en una línea que ese es su QR personal y recuérdale que cada pedido entregado suma un sello digital que se ve al escanearlo en caja. " +
+          "Hay dos ruletas: la primera en el servicio " +
+          `${summary.firstPrizeAt} (no reinicia sellos) y la final en el servicio ${summary.stampsRequired} (reinicia la tarjeta). ` +
           "No envíes enlaces ni URLs. Si necesitaNombre es true, ofrécele poner su nombre o alias en la tarjeta con registrar_nombre_fidelidad. No inventes sellos ni premios.",
       };
     } catch (error: any) {

@@ -347,12 +347,61 @@ async function clearPersistedBaileysSession(): Promise<void> {
   }
 }
 
+function jidDigits(value: unknown): string {
+  if (typeof value !== "string" || !value) return "";
+  return value.split("@")[0].replace(/\D/g, "");
+}
+
+/**
+ * WhatsApp puede entregar chats con un LID (identificador interno) en lugar
+ * del teléfono. Para el CRM y los premios necesitamos el número real, así que
+ * se priorizan senderPn/participantPn/remoteJidAlt y solo se usa el LID como
+ * último recurso.
+ */
+function extractPhoneJid(message: any): string {
+  const key = message?.key || {};
+  const candidates = [
+    key.senderPn,
+    key.participantPn,
+    key.remoteJidAlt,
+    key.participantAlt,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.endsWith("@s.whatsapp.net")) {
+      const digits = jidDigits(candidate);
+      if (digits.length >= 8) return digits;
+    }
+  }
+  const remote = key.remoteJid;
+  if (typeof remote === "string" && remote.endsWith("@s.whatsapp.net")) {
+    const digits = jidDigits(remote);
+    if (digits.length >= 8) return digits;
+  }
+  return "";
+}
+
+function extractSenderLid(message: any): string {
+  const key = message?.key || {};
+  const candidates = [key.senderLid, key.participantLid];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.endsWith("@lid")) {
+      const digits = jidDigits(candidate);
+      if (digits) return digits;
+    }
+  }
+  const remote = key.remoteJid;
+  if (typeof remote === "string" && remote.endsWith("@lid")) {
+    return jidDigits(remote);
+  }
+  return "";
+}
+
 function extractSenderPhone(message: any): string {
-  const remoteJid = message.key?.remoteJid || "";
-  const altJid = message.key?.remoteJidAlt || "";
-  const phoneJid = altJid.endsWith("@s.whatsapp.net") ? altJid : remoteJid;
-  const digits = phoneJid.split("@")[0].replace(/\D/g, "");
-  if (digits) return digits;
+  const phone = extractPhoneJid(message);
+  if (phone) return phone;
+  const lid = extractSenderLid(message);
+  if (lid) return lid;
+  const remoteJid = message?.key?.remoteJid || "";
   return remoteJid.split("@")[0] || "desconocido";
 }
 
@@ -481,8 +530,7 @@ function resolveWhatsAppImagePayload(
     }
     // Rutas dinámicas servidas por una API de Next (no son archivos en public).
     if (/^\/(api|uploads)\//i.test(value)) {
-      const appUrl = (process.env.APP_URL || "https://tropigo-ai.vercel.app").replace(/\/+$/, "");
-      return { url: `${appUrl}${value}` };
+      return { url: `${getAppUrl()}${value}` };
     }
     // Archivo local inexistente: no se envía una imagen rota.
     return null;
@@ -1062,15 +1110,27 @@ async function sendLoyaltyQrToChat(
   const isGenericName = !name || /^Cliente WhatsApp/i.test(name);
   const stamps = Number(data?.sellos || 0);
   const needed = Number(data?.sellosParaPremio || 0);
+  const firstPrizeAt = Number(data?.primeraRuletaEnElServicio || 0);
 
   const caption =
     `🎁 *${isGenericName ? "Tu tarjeta TropiGO" : `Tarjeta de ${name}`}*\n` +
     `Código ${code || "-"} · ${stamps}/${needed} sellos\n` +
+    (firstPrizeAt > 0 ? `Primera ruleta en el servicio ${firstPrizeAt}.\n` : "") +
     `Escanea el QR para abrir tu tarjeta digital y girar la ruleta.`;
 
   try {
-    const buffer = await QRCode.toBuffer(payload, { width: 640, margin: 2 });
-    const dataUrl = await QRCode.toDataURL(payload, { width: 320, margin: 1 });
+    const buffer = await QRCode.toBuffer(payload, {
+      width: 900,
+      margin: 3,
+      errorCorrectionLevel: "H",
+      color: { dark: "#0F172A", light: "#FFFFFF" },
+    });
+    const dataUrl = await QRCode.toDataURL(payload, {
+      width: 420,
+      margin: 2,
+      errorCorrectionLevel: "H",
+      color: { dark: "#0F172A", light: "#FFFFFF" },
+    });
     await sock.sendMessage(jid, { image: buffer, caption });
     await saveOutboundMediaMessage({
       conversationId,
@@ -1325,35 +1385,80 @@ async function tryConfirmPendingOrder(
   );
 }
 
-async function getOrCreateCustomer(phone: string, profileName?: string) {
+async function getOrCreateCustomer(
+  phone: string,
+  profileName?: string,
+  whatsappLid?: string
+) {
   const e164 = normalizePhone(phone);
   const digits = phone.replace(/\D/g, "");
+  const or: Array<Record<string, string>> = [{ phone: e164 }, { phone }];
+  if (digits) or.push({ phone: digits });
+  if (whatsappLid) or.push({ whatsappLid });
 
-  let customer = await prisma.customer.findFirst({
-    where: {
-      OR: [
-        { phone: e164 },
-        { phone },
-        ...(digits ? [{ phone: digits }] : []),
-      ],
-    },
-  });
+  let customer = await prisma.customer.findFirst({ where: { OR: or } });
 
   if (!customer) {
     customer = await prisma.customer.create({
       data: {
         phone: e164,
+        whatsappLid: whatsappLid || null,
         name: profileName?.trim() || `Cliente WhatsApp (${e164})`,
       },
     });
-  } else if (
+    return customer;
+  }
+
+  const data: {
+    name?: string;
+    whatsappLid?: string;
+    phone?: string;
+  } = {};
+
+  if (
     profileName?.trim() &&
     (!customer.name || customer.name.startsWith("Cliente WhatsApp"))
   ) {
+    data.name = profileName.trim();
+  }
+  if (whatsappLid && customer.whatsappLid !== whatsappLid) {
+    data.whatsappLid = whatsappLid;
+  }
+
+  // Si el registro se creó con un LID como "teléfono", lo corregimos cuando
+  // WhatsApp ya entrega el número real. Los teléfonos E.164 tienen a lo sumo
+  // 13 dígitos; los LID son mucho más largos.
+  const storedDigits = customer.phone.replace(/\D/g, "");
+  if (
+    digits &&
+    storedDigits !== digits &&
+    storedDigits.length > 13 &&
+    digits.length <= 13
+  ) {
+    data.phone = e164;
+  }
+
+  if (Object.keys(data).length === 0) return customer;
+
+  try {
     customer = await prisma.customer.update({
       where: { id: customer.id },
-      data: { name: profileName.trim() },
+      data,
     });
+  } catch (error) {
+    // El teléfono real ya puede pertenecer a otro cliente. En ese caso se
+    // conserva el registro actual y solo se guarda el LID.
+    if (data.phone) {
+      delete data.phone;
+      if (Object.keys(data).length > 0) {
+        customer = await prisma.customer.update({
+          where: { id: customer.id },
+          data,
+        });
+      }
+    } else {
+      throw error;
+    }
   }
 
   return customer;
@@ -1494,7 +1599,9 @@ async function processBatch(
     const business = await prisma.businessProfile.findFirst();
 
     const profileName = items.find((item) => item.profileName)?.profileName;
-    const customer = await getOrCreateCustomer(phone, profileName);
+    const whatsappLid =
+      extractSenderLid(items.find((item) => item.raw)?.raw) || undefined;
+    const customer = await getOrCreateCustomer(phone, profileName, whatsappLid);
     const conversation = await ensureConversationSession(customer.id, "WHATSAPP");
 
     // Aunque el asistente esté apagado, el mensaje debe guardarse para que el
@@ -1830,20 +1937,21 @@ async function processBatch(
               { id: "quick_2", title: "🎁 Mi tarjeta" },
             ];
 
-      // 1) Encuesta táctil: es la opción más compatible con WhatsApp personal.
-      // Si falla, se intenta native flow y, por último, el menú numerado.
-      const pollSent = await sendMenuPoll(sock, jid, phone, menuButtons);
-      if (!pollSent) {
-        const greetingBody = "👋 *TropiGO* · ¿Qué deseas hoy?";
-        const greetingId = await trySendNativeButtons(
-          sock,
-          jid,
-          greetingBody,
-          menuButtons
-        );
-        if (greetingId) {
-          scheduleButtonFallback(sock, greetingId, jid, menu);
-        } else {
+      // 1) Botones nativos: al tocar, WhatsApp envía la opción directamente.
+      // Si el número personal los descarta, se cae a la encuesta táctil y, por
+      // último, al menú numerado de texto.
+      const greetingBody = "👋 *TropiGO* · ¿Qué deseas hoy?";
+      const greetingId = await trySendNativeButtons(
+        sock,
+        jid,
+        greetingBody,
+        menuButtons
+      );
+      if (greetingId) {
+        scheduleButtonFallback(sock, greetingId, jid, menu);
+      } else {
+        const pollSent = await sendMenuPoll(sock, jid, phone, menuButtons);
+        if (!pollSent) {
           await sock.sendMessage(jid, { text: menu });
           lastOutboundAt = new Date().toISOString();
         }

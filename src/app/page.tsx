@@ -131,7 +131,8 @@ export default async function HomePage() {
   const rideMinFare = business?.rideMinFare ?? 10;
   const toritoSurcharge = business?.rideToritoSurcharge ?? 1;
   const loyaltyEnabled = business?.loyaltyEnabled ?? true;
-  const stampsRequired = business?.loyaltyStampsRequired ?? 10;
+  const stampsRequired = business?.loyaltyStampsRequired ?? 11;
+  const firstPrizeAt = business?.loyaltyFirstPrizeAt ?? 7;
   const centerName = business?.deliveryCenterName || "Plaza Principal de Ivirgarzama";
   const includedKm = business?.deliveryIncludedKm ?? 2;
   const perKmFee = business?.deliveryPerKmFee ?? 2;
@@ -802,17 +803,17 @@ export default async function HomePage() {
 
                 <h3 className="mt-3 text-lg font-black leading-tight text-[#331E39]">
                   {loyaltyEnabled
-                    ? `Tu pedido ${stampsRequired} es gratis.`
+                    ? "Dos ruletas de premios."
                     : "Tarjeta de fidelidad TropiGO"}
                 </h3>
                 <p className="mt-1 text-[11px] leading-relaxed text-[#6B5A72]">
                   {loyaltyEnabled
-                    ? `Cada pedido entregado suma un sello. Junta ${stampsRequired - 1} y el siguiente corre por nuestra cuenta. También suman las carreras de mototaxi.`
+                    ? `Cada pedido entregado suma un sello. En el servicio ${firstPrizeAt} giras tu primera ruleta sin perder sellos y en el ${stampsRequired} la ruleta final. También suman las carreras de mototaxi.`
                     : "Cada pedido y carrera suma sellos para tu próximo beneficio."}
                 </p>
 
                 <div className="mt-4 flex items-center gap-2">
-                  {Array.from({ length: Math.min(stampsRequired - 1, 9) }).map(
+                  {Array.from({ length: Math.min(stampsRequired, 9) }).map(
                     (_, index) => (
                       <span
                         key={index}
@@ -1050,7 +1051,7 @@ export default async function HomePage() {
                   },
                   {
                     q: "¿Cómo funciona la tarjeta de fidelidad?",
-                    a: `Cada pedido entregado suma un sello y las carreras también suman. Con ${stampsRequired} sellos, el pedido ${stampsRequired} es gratis. Tu tarjeta tiene un QR personal para consultarla.`,
+                    a: `Cada pedido entregado suma un sello y las carreras también suman. En el servicio ${firstPrizeAt} giras tu primera ruleta (no pierdes sellos) y en el ${stampsRequired} la ruleta final. Tu tarjeta tiene un QR personal para consultarla.`,
                   },
                   {
                     q: "¿Qué vehículos puedo pedir?",

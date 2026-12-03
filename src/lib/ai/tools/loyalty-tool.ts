@@ -28,17 +28,29 @@ export const loyaltyTool: IAssistantTool = {
       }
 
       const summary = await getLoyaltySummary(context.customerId);
-      const missing = summary.missingForReward;
+      const missingFirst = summary.missingForFirstReward;
+      const missingFull = summary.missingForReward;
       const missingLabel = summary.countRides
-        ? `${missing} pedido(s) o carrera(s)`
-        : `${missing} pedido(s)`;
+        ? (count: number) => `${count} pedido(s) o carrera(s)`
+        : (count: number) => `${count} pedido(s)`;
+      const nextWheelLabel = summary.firstRewardAvailable
+        ? `tu primera ruleta ya está disponible (servicio ${summary.firstPrizeAt})`
+        : summary.firstWheelClaimed
+        ? `la ruleta final en el servicio ${summary.stampsNeeded}`
+        : `la primera ruleta en el servicio ${summary.firstStampsNeeded}`;
 
       return {
         cliente: summary.customerName,
         codigo: summary.code,
         sellos: summary.stamps,
-        sellosParaPremio: summary.stampsNeeded,
-        sellosFaltantes: missing,
+        sellosParaRuletaFinal: summary.stampsNeeded,
+        sellosParaPrimeraRuleta: summary.firstStampsNeeded,
+        primeraRuletaEnElServicio: summary.firstPrizeAt,
+        ruletaFinalEnElServicio: summary.stampsRequired,
+        primeraRuletaYaGirada: summary.firstWheelClaimed,
+        primeraRuletaDisponible: summary.firstRewardAvailable,
+        sellosFaltantesPrimeraRuleta: missingFirst,
+        sellosFaltantesRuletaFinal: missingFull,
         premioDisponible: summary.rewardAvailable,
         premioDescripcion: summary.rewardDescription,
         premiosCanjeados: summary.rewardsRedeemed,
@@ -53,17 +65,28 @@ export const loyaltyTool: IAssistantTool = {
         mensaje: !summary.programEnabled
           ? "El programa de fidelidad está temporalmente pausado; tus sellos se conservan."
           : summary.rewardAvailable
-          ? "¡Completaste tu tarjeta! Abre tu tarjeta digital y gira la ruleta para ganar un premio."
-          : `Tienes ${summary.stamps} de ${summary.stampsNeeded} sellos. Te faltan ${missingLabel} para completar la tarjeta. Tu próximo giro se activa en el número ${summary.nextRewardAtNumber}.`,
+          ? "¡Completaste tu tarjeta! Abre tu tarjeta digital y gira la ruleta final para ganar un premio."
+          : summary.firstRewardAvailable
+          ? `¡Llegaste al servicio ${summary.firstPrizeAt}! Ya puedes girar tu primera ruleta desde tu tarjeta digital. Tus sellos se mantienen para la ruleta final.`
+          : summary.firstWheelClaimed
+          ? `Tienes ${summary.stamps} de ${summary.stampsNeeded} sellos. Te faltan ${missingLabel(missingFull)} para la ruleta final en el servicio ${summary.stampsNeeded}.`
+          : `Tienes ${summary.stamps} de ${summary.firstStampsNeeded} sellos. Te faltan ${missingLabel(missingFirst)} para tu primera ruleta en el servicio ${summary.firstStampsNeeded}; después sigues hasta el servicio ${summary.stampsNeeded} para la ruleta final.`,
         detalle: `Llevas ${summary.completedOrders} pedido(s) entregado(s) y ${summary.completedRides} carrera(s) finalizada(s). ${
           summary.countRides
             ? "Las carreras finalizadas también suman sellos."
             : "Las carreras se muestran como dato adicional, pero no suman sellos en este momento."
         }`,
         instruccionParaAsistente:
-          "Explica los números exactos que devuelve la herramienta. No inventes sellos ni prometas premios que no confirme. " +
+          "Explica los números exactos que devuelve la herramienta. Hay dos ruletas: una primera en el servicio " +
+          `${summary.firstPrizeAt} (no reinicia sellos) y la final en el servicio ${summary.stampsRequired} (reinicia la tarjeta). ` +
+          "No inventes sellos ni prometas premios que no confirme. " +
           "Nunca envíes enlaces ni URLs. Si el cliente pide su tarjeta o su QR, usa enviar_qr_fidelidad: el QR llega como imagen. " +
-          "Si premioDisponible es true, invítalo a abrir su tarjeta digital y girar la ruleta. " +
+          (summary.firstRewardAvailable
+            ? "Su primera ruleta ya está disponible: invítalo a abrir su tarjeta digital y girarla. "
+            : "") +
+          (summary.rewardAvailable
+            ? "Su ruleta final ya está disponible: invítalo a abrir su tarjeta digital y girarla. "
+            : "") +
           (summary.programEnabled
             ? "Si necesitaNombre es true, pregúntale una sola vez cómo quiere aparecer en la tarjeta (nombre o alias) y luego usa registrar_nombre_fidelidad. "
             : "El programa está pausado: avísale que sus sellos se conservan. ") +

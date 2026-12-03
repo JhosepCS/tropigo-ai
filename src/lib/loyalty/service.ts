@@ -7,16 +7,19 @@ import { getAppUrl } from "../app-url";
 import {
   calculatePrizeDiscount,
   findLoyaltyPrize,
+  getLoyaltyPrizesForTier,
   isOrderPrize,
   isRidePrize,
-  LOYALTY_PRIZES,
   LoyaltyPrize,
+  LoyaltyPrizeTier,
   pickWeightedPrize,
 } from "./prizes";
 
-export const DEFAULT_STAMPS_REQUIRED = 10;
+export const DEFAULT_STAMPS_REQUIRED = 11;
+export const DEFAULT_FIRST_PRIZE_AT = 7;
 export const MIN_STAMPS_REQUIRED = 2;
 export const MAX_STAMPS_REQUIRED = 50;
+export const MIN_FIRST_PRIZE_AT = 2;
 /** La tarjeta completa desbloquea la ruleta de premios. */
 export const LOYALTY_WHEEL_ENABLED = true;
 export const PRIZE_CLAIM_TTL_DAYS = 30;
@@ -27,6 +30,10 @@ export interface LoyaltySettings {
   enabled: boolean;
   stampsRequired: number;
   stampsNeeded: number;
+  /** Servicio en el que se activa la primera ruleta (por defecto el 7.º). */
+  firstPrizeAt: number;
+  /** Sellos necesarios para la primera ruleta. */
+  firstStampsNeeded: number;
   rewardFreeDelivery: boolean;
   rewardDescription: string;
   businessName: string;
@@ -59,6 +66,11 @@ export interface LoyaltySummary {
   stamps: number;
   stampsRequired: number;
   stampsNeeded: number;
+  firstPrizeAt: number;
+  firstStampsNeeded: number;
+  missingForFirstReward: number;
+  firstRewardAvailable: boolean;
+  firstWheelClaimed: boolean;
   missingForReward: number;
   rewardAvailable: boolean;
   rewardsRedeemed: number;
@@ -112,11 +124,30 @@ export interface LoyaltyPrizeClaimView {
 
 export interface LoyaltyPrizeState {
   canSpin: boolean;
+  firstCanSpin: boolean;
   stamps: number;
   stampsNeeded: number;
+  firstPrizeAt: number;
+  firstStampsNeeded: number;
   missingForReward: number;
+  missingForFirstReward: number;
+  firstWheelClaimed: boolean;
   claims: LoyaltyPrizeClaimView[];
   prizes: Array<{
+    id: string;
+    title: string;
+    description: string;
+    emoji: string;
+    color: string;
+  }>;
+  firstPrizes: Array<{
+    id: string;
+    title: string;
+    description: string;
+    emoji: string;
+    color: string;
+  }>;
+  fullPrizes: Array<{
     id: string;
     title: string;
     description: string;
@@ -139,6 +170,16 @@ function finiteNumber(value: unknown, fallback: number): number {
 export function normalizeStampsRequired(value: unknown): number {
   const parsed = Math.floor(finiteNumber(value, DEFAULT_STAMPS_REQUIRED));
   return Math.min(MAX_STAMPS_REQUIRED, Math.max(MIN_STAMPS_REQUIRED, parsed));
+}
+
+/** La primera ruleta debe quedar antes de la ruleta final. */
+export function normalizeFirstPrizeAt(
+  value: unknown,
+  stampsRequired: number
+): number {
+  const parsed = Math.floor(finiteNumber(value, DEFAULT_FIRST_PRIZE_AT));
+  const max = Math.max(MIN_FIRST_PRIZE_AT, stampsRequired - 1);
+  return Math.min(max, Math.max(MIN_FIRST_PRIZE_AT, parsed));
 }
 
 export { getAppUrl };
@@ -197,6 +238,7 @@ export async function getLoyaltySettings(
       currencySymbol: true,
       loyaltyEnabled: true,
       loyaltyStampsRequired: true,
+      loyaltyFirstPrizeAt: true,
       loyaltyRewardFreeDelivery: true,
       loyaltyRewardDescription: true,
       loyaltyCountRides: true,
@@ -206,6 +248,10 @@ export async function getLoyaltySettings(
 
   const stampsRequired = normalizeStampsRequired(
     business?.loyaltyStampsRequired
+  );
+  const firstPrizeAt = normalizeFirstPrizeAt(
+    business?.loyaltyFirstPrizeAt,
+    stampsRequired
   );
 
   const doubleStampsUntil =
@@ -218,7 +264,11 @@ export async function getLoyaltySettings(
   return {
     enabled: business?.loyaltyEnabled ?? true,
     stampsRequired,
-    stampsNeeded: Math.max(1, stampsRequired - 1),
+    // Con dos ruletas, "stampsRequired" es el número de sellos de la ruleta
+    // final (11.º servicio) y "firstPrizeAt" el de la primera (7.º servicio).
+    stampsNeeded: Math.max(1, stampsRequired),
+    firstPrizeAt,
+    firstStampsNeeded: Math.max(1, firstPrizeAt),
     rewardFreeDelivery: business?.loyaltyRewardFreeDelivery ?? false,
     rewardDescription:
       business?.loyaltyRewardDescription ||
@@ -267,6 +317,7 @@ export async function getLoyaltySummary(
         name: true,
         loyaltyCode: true,
         loyaltyStamps: true,
+        loyaltyFirstWheelClaimed: true,
         loyaltyTotalEarned: true,
         loyaltyRewardsRedeemed: true,
         totalRides: true,
@@ -299,7 +350,14 @@ export async function getLoyaltySummary(
     customer.loyaltyCode || (await ensureLoyaltyCode(customer.id, db));
   const stamps = Math.max(0, customer.loyaltyStamps || 0);
   const missingForReward = Math.max(0, settings.stampsNeeded - stamps);
+  const missingForFirstReward = Math.max(
+    0,
+    settings.firstStampsNeeded - stamps
+  );
   const rewardAvailable = settings.enabled && stamps >= settings.stampsNeeded;
+  const firstWheelClaimed = Boolean(customer.loyaltyFirstWheelClaimed);
+  const firstRewardAvailable =
+    settings.enabled && !firstWheelClaimed && stamps >= settings.firstStampsNeeded;
   const qualifyingEvents =
     completedOrders + (settings.countRides ? completedRides : 0);
   const levelInfo = getLoyaltyLevel(qualifyingEvents);
@@ -307,6 +365,10 @@ export async function getLoyaltySummary(
     100,
     Math.round((stamps / Math.max(1, settings.stampsNeeded)) * 100)
   );
+  const missingToNextWheel =
+    !firstWheelClaimed && stamps < settings.firstStampsNeeded
+      ? missingForFirstReward
+      : missingForReward;
 
   return {
     customerId: customer.id,
@@ -315,6 +377,11 @@ export async function getLoyaltySummary(
     stamps,
     stampsRequired: settings.stampsRequired,
     stampsNeeded: settings.stampsNeeded,
+    firstPrizeAt: settings.firstPrizeAt,
+    firstStampsNeeded: settings.firstStampsNeeded,
+    missingForFirstReward,
+    firstRewardAvailable,
+    firstWheelClaimed,
     missingForReward,
     rewardAvailable,
     rewardsRedeemed: customer.loyaltyRewardsRedeemed || 0,
@@ -323,7 +390,7 @@ export async function getLoyaltySummary(
     completedRides,
     requestedRides: customer.totalRides || 0,
     countRides: settings.countRides,
-    nextRewardAtNumber: qualifyingEvents + missingForReward + 1,
+    nextRewardAtNumber: stamps + missingToNextWheel,
     qrUrl: `${settings.appUrl}/fidelidad/${encodeURIComponent(code)}`,
     programEnabled: settings.enabled,
     rewardDescription: settings.rewardDescription,
@@ -423,6 +490,16 @@ export async function getPendingPrizeClaims(
   return claims.map(decoratePrizeClaim);
 }
 
+function toPrizeOption(prize: LoyaltyPrize) {
+  return {
+    id: prize.id,
+    title: prize.title,
+    description: prize.description,
+    emoji: prize.emoji,
+    color: prize.color,
+  };
+}
+
 export async function getLoyaltyPrizeState(
   customerId: string,
   db: LoyaltyDb = prisma
@@ -431,27 +508,36 @@ export async function getLoyaltyPrizeState(
     getLoyaltySettings(db),
     db.customer.findUnique({
       where: { id: customerId },
-      select: { loyaltyStamps: true },
+      select: { loyaltyStamps: true, loyaltyFirstWheelClaimed: true },
     }),
     getPendingPrizeClaims(customerId, db),
   ]);
 
   const stamps = Math.max(0, customer?.loyaltyStamps || 0);
   const missingForReward = Math.max(0, settings.stampsNeeded - stamps);
+  const missingForFirstReward = Math.max(
+    0,
+    settings.firstStampsNeeded - stamps
+  );
+  const firstWheelClaimed = Boolean(customer?.loyaltyFirstWheelClaimed);
 
   return {
     canSpin: settings.enabled && stamps >= settings.stampsNeeded,
+    firstCanSpin:
+      settings.enabled &&
+      !firstWheelClaimed &&
+      stamps >= settings.firstStampsNeeded,
     stamps,
     stampsNeeded: settings.stampsNeeded,
+    firstPrizeAt: settings.firstPrizeAt,
+    firstStampsNeeded: settings.firstStampsNeeded,
     missingForReward,
+    missingForFirstReward,
+    firstWheelClaimed,
     claims,
-    prizes: LOYALTY_PRIZES.map((prize) => ({
-      id: prize.id,
-      title: prize.title,
-      description: prize.description,
-      emoji: prize.emoji,
-      color: prize.color,
-    })),
+    prizes: getLoyaltyPrizesForTier("FULL").map(toPrizeOption),
+    firstPrizes: getLoyaltyPrizesForTier("FIRST").map(toPrizeOption),
+    fullPrizes: getLoyaltyPrizesForTier("FULL").map(toPrizeOption),
   };
 }
 
@@ -536,14 +622,26 @@ async function createUniquePrizeClaim(
 }
 
 /**
- * Gira la ruleta de la tarjeta completa. Reinicia los sellos y crea un premio
- * pendiente con código único. Es idempotente por tarjeta: si otra petición ya
- * la giró, la actualización condicional falla y no se entrega otro premio.
+ * Gira una de las dos ruletas de la tarjeta.
+ *
+ * - FIRST: ruleta intermedia (7.º servicio por defecto). No reinicia los
+ *   sellos; solo se puede girar una vez por tarjeta.
+ * - FULL: ruleta final (11.º servicio por defecto). Reinicia los sellos y
+ *   vuelve a habilitar la ruleta intermedia para la siguiente tarjeta.
+ *
+ * La actualización condicional hace que cada ruleta sea idempotente: dos
+ * peticiones simultáneas no pueden entregar dos premios por el mismo giro.
  */
 export async function spinLoyaltyPrize(
-  code: string
+  code: string,
+  tier: LoyaltyPrizeTier = "FULL"
 ): Promise<
-  | { ok: true; claim: LoyaltyPrizeClaimView; prize: LoyaltyPrize }
+  | {
+      ok: true;
+      claim: LoyaltyPrizeClaimView;
+      prize: LoyaltyPrize;
+      tier: LoyaltyPrizeTier;
+    }
   | { ok: false; error: string }
 > {
   const normalized = normalizeLoyaltyCode(code);
@@ -558,7 +656,11 @@ export async function spinLoyaltyPrize(
 
   const customer = await prisma.customer.findUnique({
     where: { loyaltyCode: normalized },
-    select: { id: true, loyaltyStamps: true },
+    select: {
+      id: true,
+      loyaltyStamps: true,
+      loyaltyFirstWheelClaimed: true,
+    },
   });
   if (!customer) {
     return { ok: false, error: "No encontramos tu tarjeta de fidelidad." };
@@ -568,12 +670,87 @@ export async function spinLoyaltyPrize(
     const result = await prisma.$transaction(async (tx) => {
       const current = await tx.customer.findUnique({
         where: { id: customer.id },
-        select: { loyaltyStamps: true },
+        select: {
+          loyaltyStamps: true,
+          loyaltyFirstWheelClaimed: true,
+        },
       });
-      if (!current || current.loyaltyStamps < settings.stampsNeeded) {
+      if (!current) {
+        return { ok: false as const, error: "No encontramos tu tarjeta." };
+      }
+
+      if (tier === "FIRST") {
+        if (current.loyaltyFirstWheelClaimed) {
+          return {
+            ok: false as const,
+            error: "Ya giraste tu primera ruleta. Sigue sumando para la ruleta final.",
+          };
+        }
+        if (current.loyaltyStamps < settings.firstStampsNeeded) {
+          return {
+            ok: false as const,
+            error: `Te faltan ${
+              settings.firstStampsNeeded - current.loyaltyStamps
+            } sello(s) para tu primera ruleta.`,
+          };
+        }
+
+        const claimed = await tx.customer.updateMany({
+          where: {
+            id: customer.id,
+            loyaltyFirstWheelClaimed: false,
+            loyaltyStamps: { gte: settings.firstStampsNeeded },
+          },
+          data: {
+            loyaltyFirstWheelClaimed: true,
+            loyaltyRewardsRedeemed: { increment: 1 },
+          },
+        });
+
+        if (claimed.count !== 1) {
+          return {
+            ok: false as const,
+            error: "La primera ruleta ya fue girada para esta tarjeta.",
+          };
+        }
+
+        const prize = pickWeightedPrize("FIRST");
+        const expiresAt = new Date(
+          Date.now() + PRIZE_CLAIM_TTL_DAYS * 24 * 60 * 60 * 1000
+        );
+        const claim = await createUniquePrizeClaim(tx, {
+          customerId: customer.id,
+          prize,
+          expiresAt,
+        });
+
+        await tx.loyaltyEvent.create({
+          data: {
+            customerId: customer.id,
+            type: "PRIZE_WON_FIRST",
+            stampsDelta: 0,
+            stampsAfter: current.loyaltyStamps,
+            description: `Ruleta del servicio ${settings.firstPrizeAt} girada: ${prize.title} (${claim.claimCode})`,
+          },
+        });
+
+        return { ok: true as const, claim, prize, tier };
+      }
+
+      if (current.loyaltyStamps < settings.stampsNeeded) {
         return {
           ok: false as const,
           error: "Tu tarjeta aún no está completa. Sigue sumando sellos.",
+        };
+      }
+
+      // La ruleta final reinicia la tarjeta. Si el cliente aún no giró la
+      // primera, la perdería: se le pide girarla antes.
+      if (!current.loyaltyFirstWheelClaimed) {
+        return {
+          ok: false as const,
+          error:
+            "Primero gira tu primera ruleta; ya la tienes disponible en la tarjeta.",
         };
       }
 
@@ -584,6 +761,7 @@ export async function spinLoyaltyPrize(
         },
         data: {
           loyaltyStamps: 0,
+          loyaltyFirstWheelClaimed: false,
           loyaltyRewardsRedeemed: { increment: 1 },
         },
       });
@@ -595,7 +773,7 @@ export async function spinLoyaltyPrize(
         };
       }
 
-      const prize = pickWeightedPrize();
+      const prize = pickWeightedPrize("FULL");
       const expiresAt = new Date(
         Date.now() + PRIZE_CLAIM_TTL_DAYS * 24 * 60 * 60 * 1000
       );
@@ -611,11 +789,11 @@ export async function spinLoyaltyPrize(
           type: "PRIZE_WON",
           stampsDelta: -current.loyaltyStamps,
           stampsAfter: 0,
-          description: `Ruleta girada: ${prize.title} (${claim.claimCode})`,
+          description: `Ruleta final girada: ${prize.title} (${claim.claimCode})`,
         },
       });
 
-      return { ok: true as const, claim, prize };
+      return { ok: true as const, claim, prize, tier };
     }, { timeout: 15000, maxWait: 10000 });
 
     if (!result.ok) return result;
@@ -623,6 +801,7 @@ export async function spinLoyaltyPrize(
       ok: true,
       claim: decoratePrizeClaim(result.claim),
       prize: result.prize,
+      tier: result.tier,
     };
   } catch (error: any) {
     console.error("[Loyalty] Error al girar la ruleta:", error);
@@ -1211,9 +1390,15 @@ export async function addManualStamp(
 export async function redeemRewardManually(
   customerId: string,
   createdBy?: string,
-  note?: string
+  note?: string,
+  tier: LoyaltyPrizeTier = "FULL"
 ): Promise<
-  | { ok: true; summary: LoyaltySummary; claim: LoyaltyPrizeClaimView }
+  | {
+      ok: true;
+      summary: LoyaltySummary;
+      claim: LoyaltyPrizeClaimView;
+      tier: LoyaltyPrizeTier;
+    }
   | { ok: false; error: string }
 > {
   try {
@@ -1225,9 +1410,70 @@ export async function redeemRewardManually(
     const result = await prisma.$transaction(async (tx) => {
       const customer = await tx.customer.findUnique({
         where: { id: customerId },
-        select: { loyaltyStamps: true },
+        select: {
+          loyaltyStamps: true,
+          loyaltyFirstWheelClaimed: true,
+        },
       });
       if (!customer) return { ok: false as const, error: "Cliente no encontrado." };
+
+      if (tier === "FIRST") {
+        if (customer.loyaltyFirstWheelClaimed) {
+          return {
+            ok: false as const,
+            error: "El cliente ya giró su primera ruleta en esta tarjeta.",
+          };
+        }
+        if (customer.loyaltyStamps < settings.firstStampsNeeded) {
+          return {
+            ok: false as const,
+            error: `El cliente aún no llegó a la primera ruleta. Tiene ${customer.loyaltyStamps} de ${settings.firstStampsNeeded} sellos.`,
+          };
+        }
+
+        const claimed = await tx.customer.updateMany({
+          where: {
+            id: customerId,
+            loyaltyFirstWheelClaimed: false,
+            loyaltyStamps: { gte: settings.firstStampsNeeded },
+          },
+          data: {
+            loyaltyFirstWheelClaimed: true,
+            loyaltyRewardsRedeemed: { increment: 1 },
+          },
+        });
+        if (claimed.count !== 1) {
+          return {
+            ok: false as const,
+            error: "La primera ruleta ya fue asignada para esta tarjeta.",
+          };
+        }
+
+        const prize = pickWeightedPrize("FIRST");
+        const expiresAt = new Date(
+          Date.now() + PRIZE_CLAIM_TTL_DAYS * 24 * 60 * 60 * 1000
+        );
+        const claim = await createUniquePrizeClaim(tx, {
+          customerId,
+          prize,
+          expiresAt,
+        });
+
+        await tx.loyaltyEvent.create({
+          data: {
+            customerId,
+            type: "PRIZE_WON_FIRST",
+            stampsDelta: 0,
+            stampsAfter: customer.loyaltyStamps,
+            description:
+              note?.trim() ||
+              `Premio de la primera ruleta asignado desde el CRM: ${prize.title} (${claim.claimCode})`,
+            createdBy: createdBy || null,
+          },
+        });
+
+        return { ok: true as const, claim, tier };
+      }
 
       if (customer.loyaltyStamps < settings.stampsNeeded) {
         return {
@@ -1236,15 +1482,33 @@ export async function redeemRewardManually(
         };
       }
 
-      await tx.customer.update({
-        where: { id: customerId },
+      if (!customer.loyaltyFirstWheelClaimed) {
+        return {
+          ok: false as const,
+          error:
+            "El cliente aún no giró su primera ruleta. Asígnale primero ese premio para que no lo pierda.",
+        };
+      }
+
+      const claimed = await tx.customer.updateMany({
+        where: {
+          id: customerId,
+          loyaltyStamps: { gte: settings.stampsNeeded },
+        },
         data: {
           loyaltyStamps: 0,
+          loyaltyFirstWheelClaimed: false,
           loyaltyRewardsRedeemed: { increment: 1 },
         },
       });
+      if (claimed.count !== 1) {
+        return {
+          ok: false as const,
+          error: "La ruleta final ya fue asignada para esta tarjeta.",
+        };
+      }
 
-      const prize = pickWeightedPrize();
+      const prize = pickWeightedPrize("FULL");
       const expiresAt = new Date(
         Date.now() + PRIZE_CLAIM_TTL_DAYS * 24 * 60 * 60 * 1000
       );
@@ -1262,12 +1526,12 @@ export async function redeemRewardManually(
           stampsAfter: 0,
           description:
             note?.trim() ||
-            `Premio asignado desde el CRM: ${prize.title} (${claim.claimCode})`,
+            `Premio de la ruleta final asignado desde el CRM: ${prize.title} (${claim.claimCode})`,
           createdBy: createdBy || null,
         },
       });
 
-      return { ok: true as const, claim };
+      return { ok: true as const, claim, tier };
     }, { timeout: 15000, maxWait: 10000 });
 
     if (!result.ok) return result;
@@ -1275,6 +1539,7 @@ export async function redeemRewardManually(
       ok: true,
       summary: await getLoyaltySummary(customerId),
       claim: decoratePrizeClaim(result.claim),
+      tier: result.tier,
     };
   } catch (error: any) {
     console.error("[Loyalty] Error al canjear premio:", error);
@@ -1293,6 +1558,7 @@ export async function getLoyaltyCardByCode(code: string) {
       name: true,
       loyaltyCode: true,
       loyaltyStamps: true,
+      loyaltyFirstWheelClaimed: true,
       loyaltyTotalEarned: true,
       loyaltyRewardsRedeemed: true,
       totalRides: true,
@@ -1328,11 +1594,22 @@ export async function getLoyaltyCardByCode(code: string) {
 
   const stamps = Math.max(0, customer.loyaltyStamps);
   const missingForReward = Math.max(0, settings.stampsNeeded - stamps);
+  const missingForFirstReward = Math.max(
+    0,
+    settings.firstStampsNeeded - stamps
+  );
+  const firstWheelClaimed = Boolean(customer.loyaltyFirstWheelClaimed);
   const rewardAvailable = settings.enabled && stamps >= settings.stampsNeeded;
+  const firstRewardAvailable =
+    settings.enabled && !firstWheelClaimed && stamps >= settings.firstStampsNeeded;
   const canSpin = rewardAvailable;
   const qualifyingEvents =
     completedOrders + (settings.countRides ? completedRides : 0);
   const levelInfo = getLoyaltyLevel(qualifyingEvents);
+  const missingToNextWheel =
+    !firstWheelClaimed && stamps < settings.firstStampsNeeded
+      ? missingForFirstReward
+      : missingForReward;
 
   return {
     code: customer.loyaltyCode || normalized,
@@ -1340,17 +1617,18 @@ export async function getLoyaltyCardByCode(code: string) {
     stamps,
     stampsRequired: settings.stampsRequired,
     stampsNeeded: settings.stampsNeeded,
+    firstPrizeAt: settings.firstPrizeAt,
+    firstStampsNeeded: settings.firstStampsNeeded,
+    missingForFirstReward,
+    firstRewardAvailable,
+    firstWheelClaimed,
     missingForReward,
     rewardAvailable,
     canSpin,
     prizeClaims,
-    prizes: LOYALTY_PRIZES.map((prize) => ({
-      id: prize.id,
-      title: prize.title,
-      description: prize.description,
-      emoji: prize.emoji,
-      color: prize.color,
-    })),
+    prizes: getLoyaltyPrizesForTier("FULL").map(toPrizeOption),
+    firstPrizes: getLoyaltyPrizesForTier("FIRST").map(toPrizeOption),
+    fullPrizes: getLoyaltyPrizesForTier("FULL").map(toPrizeOption),
     rewardsRedeemed: customer.loyaltyRewardsRedeemed,
     totalEarned: customer.loyaltyTotalEarned,
     totalOrders: customer._count.orders,
@@ -1358,7 +1636,7 @@ export async function getLoyaltyCardByCode(code: string) {
     completedRides,
     requestedRides: customer.totalRides,
     countRides: settings.countRides,
-    nextRewardAtNumber: qualifyingEvents + missingForReward + 1,
+    nextRewardAtNumber: stamps + missingToNextWheel,
     memberSince: customer.createdAt,
     level: levelInfo.level,
     levelLabel: levelInfo.label,

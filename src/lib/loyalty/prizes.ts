@@ -14,6 +14,8 @@ export type LoyaltyPrizeKind =
   | "RIDE_FIXED"
   | "RIDE_PRIORITY";
 
+export type LoyaltyPrizeTier = "FIRST" | "FULL";
+
 export interface LoyaltyPrize {
   id: string;
   title: string;
@@ -27,9 +29,34 @@ export interface LoyaltyPrize {
   emoji: string;
   /** Color para el segmento de la ruleta. */
   color: string;
+  /** Ruletas en las que puede salir este premio. */
+  tiers: LoyaltyPrizeTier[];
 }
 
 export const LOYALTY_PRIZES: LoyaltyPrize[] = [
+  {
+    id: "order_5",
+    title: "5% en tu próximo pedido",
+    description: "Descuento del 5% en el subtotal de tu próximo pedido (mínimo Bs 15).",
+    kind: "ORDER_PERCENT",
+    value: 5,
+    minAmount: 15,
+    weight: 30,
+    emoji: "🥤",
+    color: "#10b981",
+    tiers: ["FIRST"],
+  },
+  {
+    id: "ride_5",
+    title: "Bs 5 en tu carrera",
+    description: "Bs 5 de descuento en tu próxima carrera de mototaxi.",
+    kind: "RIDE_FIXED",
+    value: 5,
+    weight: 30,
+    emoji: "🛵",
+    color: "#f59e0b",
+    tiers: ["FIRST"],
+  },
   {
     id: "order_10",
     title: "10% en tu próximo pedido",
@@ -40,6 +67,7 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
     weight: 20,
     emoji: "🍔",
     color: "#059669",
+    tiers: ["FIRST", "FULL"],
   },
   {
     id: "ride_15",
@@ -50,6 +78,7 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
     weight: 18,
     emoji: "🛵",
     color: "#d97706",
+    tiers: ["FULL"],
   },
   {
     id: "ride_priority",
@@ -60,6 +89,7 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
     weight: 14,
     emoji: "⚡",
     color: "#0284c7",
+    tiers: ["FULL"],
   },
   {
     id: "order_15",
@@ -71,6 +101,7 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
     weight: 14,
     emoji: "🍽️",
     color: "#e11d48",
+    tiers: ["FULL"],
   },
   {
     id: "product_20",
@@ -82,6 +113,7 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
     weight: 12,
     emoji: "🎁",
     color: "#7c3aed",
+    tiers: ["FULL"],
   },
   {
     id: "delivery_free",
@@ -92,6 +124,7 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
     weight: 12,
     emoji: "🛍️",
     color: "#ea580c",
+    tiers: ["FIRST", "FULL"],
   },
   {
     id: "ride_10",
@@ -102,17 +135,28 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
     weight: 10,
     emoji: "🏁",
     color: "#0d9488",
+    tiers: ["FULL"],
   },
 ];
 
-export function pickWeightedPrize(random: number = Math.random()): LoyaltyPrize {
-  const total = LOYALTY_PRIZES.reduce((sum, prize) => sum + Math.max(0, prize.weight), 0);
+export function getLoyaltyPrizesForTier(
+  tier: LoyaltyPrizeTier
+): LoyaltyPrize[] {
+  return LOYALTY_PRIZES.filter((prize) => prize.tiers.includes(tier));
+}
+
+export function pickWeightedPrize(
+  tier: LoyaltyPrizeTier = "FULL",
+  random: number = Math.random()
+): LoyaltyPrize {
+  const pool = getLoyaltyPrizesForTier(tier);
+  const total = pool.reduce((sum, prize) => sum + Math.max(0, prize.weight), 0);
   let target = Math.min(Math.max(0, random), 0.999999) * total;
-  for (const prize of LOYALTY_PRIZES) {
+  for (const prize of pool) {
     target -= Math.max(0, prize.weight);
     if (target < 0) return prize;
   }
-  return LOYALTY_PRIZES[LOYALTY_PRIZES.length - 1];
+  return pool[pool.length - 1] || LOYALTY_PRIZES[0];
 }
 
 export function findLoyaltyPrize(prizeId: string): LoyaltyPrize | null {

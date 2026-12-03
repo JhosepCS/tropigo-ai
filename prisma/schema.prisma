@@ -145,6 +145,9 @@ model Customer {
   // Tarjeta de fidelidad: código público único para el QR personal.
   loyaltyCode            String?  @unique
   loyaltyStamps          Int      @default(0)
+  // La tarjeta tiene dos ruletas: una intermedia y una final. Este flag evita
+  // girar dos veces la ruleta intermedia en la misma tarjeta.
+  loyaltyFirstWheelClaimed Boolean @default(false)
   loyaltyTotalEarned     Int      @default(0)
   loyaltyRewardsRedeemed Int      @default(0)
   createdAt              DateTime @default(now())
@@ -164,6 +167,7 @@ model Customer {
   @@index([phone])
   @@index([userId])
   @@index([loyaltyCode])
+  @@index([whatsappLid])
 }
 
 model UserAddress {
@@ -888,9 +892,12 @@ model BusinessProfile {
   // absoluta del servicio es 10 Bs.; el recargo de torito se suma aparte.
   rideMinFare               Float     @default(10.0)
   rideToritoSurcharge       Float     @default(1.0)
-  // Programa de fidelidad: el pedido número "loyaltyStampsRequired" es gratis.
+  // Programa de fidelidad: dos ruletas por tarjeta. La primera se activa en
+  // "loyaltyFirstPrizeAt" (7.º servicio) y la final en "loyaltyStampsRequired"
+  // (11.º servicio). Al girar la final, la tarjeta vuelve a cero.
   loyaltyEnabled            Boolean   @default(true)
-  loyaltyStampsRequired     Int       @default(10)
+  loyaltyStampsRequired     Int       @default(11)
+  loyaltyFirstPrizeAt       Int       @default(7)
   loyaltyRewardFreeDelivery Boolean   @default(false)
   loyaltyRewardDescription  String    @default("Ruleta de premios TropiGO")
   // Si está activo, una carrera de mototaxi FINALIZADA también suma un sello.

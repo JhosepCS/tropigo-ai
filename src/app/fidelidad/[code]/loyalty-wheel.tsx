@@ -36,26 +36,54 @@ type ClaimView = {
 
 type Props = {
   code: string;
-  canSpin: boolean;
   stamps: number;
-  stampsNeeded: number;
-  missingForReward: number;
-  prizes: PrizeOption[];
+  firstPrizeAt: number;
+  firstStampsNeeded: number;
+  fullPrizeAt: number;
+  fullStampsNeeded: number;
+  firstCanSpin: boolean;
+  fullCanSpin: boolean;
+  firstWheelClaimed: boolean;
+  firstMissing: number;
+  fullMissing: number;
+  firstPrizes: PrizeOption[];
+  fullPrizes: PrizeOption[];
   initialClaims: ClaimView[];
 };
 
+type WheelTier = "FIRST" | "FULL";
+
 const SEGMENT_DEGREES = 360;
 
-export default function LoyaltyWheel({
+function WheelPanel({
   code,
+  tier,
+  title,
+  subtitle,
+  thresholdLabel,
   canSpin,
+  claimed,
+  lockedByFirst,
+  missing,
   stamps,
   stampsNeeded,
-  missingForReward,
   prizes,
-  initialClaims,
-}: Props) {
-  const [claims, setClaims] = useState<ClaimView[]>(initialClaims);
+  onClaim,
+}: {
+  code: string;
+  tier: WheelTier;
+  title: string;
+  subtitle: string;
+  thresholdLabel: string;
+  canSpin: boolean;
+  claimed?: boolean;
+  lockedByFirst?: boolean;
+  missing: number;
+  stamps: number;
+  stampsNeeded: number;
+  prizes: PrizeOption[];
+  onClaim: (claim: ClaimView) => void;
+}) {
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [result, setResult] = useState<ClaimView | null>(null);
@@ -84,7 +112,7 @@ export default function LoyaltyWheel({
       const response = await fetch("/api/public/loyalty/spin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, tier }),
       });
       const data = await response.json().catch(() => ({}));
 
@@ -106,169 +134,291 @@ export default function LoyaltyWheel({
 
       window.setTimeout(() => {
         setResult(claim);
-        setClaims((current) => [...current, claim]);
+        onClaim(claim);
         setSpinning(false);
       }, 4200);
     } catch {
-      setError("No pudimos conectar con la ruleta. Revisa tu internet e intenta de nuevo.");
+      setError(
+        "No pudimos conectar con la ruleta. Revisa tu internet e intenta de nuevo."
+      );
       setSpinning(false);
     }
   }
 
-  const canShowWheel = canSpin && (!hasSpun || spinning);
-  const pendingClaims = claims;
+  const showWheel = canSpin && (!hasSpun || spinning);
+  const isFirst = tier === "FIRST";
+
+  return (
+    <div
+      className={`overflow-hidden rounded-3xl border p-4 shadow-sm ${
+        isFirst
+          ? "border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-orange-50"
+          : "border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p
+            className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] ${
+              isFirst ? "text-amber-700" : "text-emerald-700"
+            }`}
+          >
+            <Trophy className="h-3.5 w-3.5" />
+            Ruleta {isFirst ? firstWheelLabel(thresholdLabel) : "final"}
+          </p>
+          <h2 className="mt-1 text-lg font-black tracking-tight text-slate-900">
+            {title}
+          </h2>
+          <p className="mt-0.5 text-[10px] text-slate-500">{subtitle}</p>
+        </div>
+        <div className="rounded-2xl bg-white p-2 shadow-sm">
+          <Gift
+            className={`h-6 w-6 ${isFirst ? "text-amber-500" : "text-emerald-600"}`}
+          />
+        </div>
+      </div>
+
+      {showWheel ? (
+        <div className="mt-4 flex flex-col items-center">
+          <div className={isFirst ? "relative h-52 w-52" : "relative h-64 w-64"}>
+            <div className="absolute -top-2 left-1/2 z-20 -translate-x-1/2">
+              <div className="h-0 w-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-rose-600 drop-shadow" />
+            </div>
+            <div
+              className="absolute inset-0 rounded-full border-[6px] border-white shadow-[0_18px_45px_rgba(6,78,59,0.25)] transition-transform duration-[4000ms] ease-[cubic-bezier(0.15,0.9,0.2,1)]"
+              style={{
+                background: gradient,
+                transform: `rotate(${rotation}deg)`,
+              }}
+            >
+              {prizes.map((prize, index) => {
+                const angle = index * segment + segment / 2;
+                return (
+                  <div
+                    key={prize.id}
+                    className="absolute left-1/2 top-1/2"
+                    style={{
+                      transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${
+                        isFirst ? 74 : 92
+                      }px) rotate(${-angle}deg)`,
+                    }}
+                  >
+                    <span
+                      className={`flex items-center justify-center rounded-full bg-white/95 shadow-md ${
+                        isFirst ? "h-8 w-8 text-base" : "h-9 w-9 text-lg"
+                      }`}
+                    >
+                      {prize.emoji}
+                    </span>
+                  </div>
+                );
+              })}
+              <div
+                className={`absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-emerald-950 text-[10px] font-black uppercase tracking-wider text-white shadow-lg ${
+                  isFirst ? "h-14 w-14" : "h-16 w-16"
+                }`}
+              >
+                TropiGO
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSpin}
+            disabled={spinning}
+            className={`mt-5 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white shadow-lg transition disabled:cursor-wait disabled:opacity-80 ${
+              isFirst
+                ? "bg-gradient-to-r from-amber-500 to-orange-500 shadow-amber-500/25 hover:from-amber-600 hover:to-orange-600"
+                : "bg-gradient-to-r from-emerald-600 to-teal-600 shadow-emerald-600/25 hover:from-emerald-700 hover:to-teal-700"
+            }`}
+          >
+            {spinning ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Girando la ruleta...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Girar ruleta {isFirst ? firstWheelLabel(thresholdLabel) : "final"}
+              </>
+            )}
+          </button>
+          <p className="mt-2 text-center text-[10px] text-slate-500">
+            {isFirst
+              ? "Un giro por tarjeta. No reinicia tus sellos: sigues avanzando a la ruleta final."
+              : "Un giro por tarjeta completa. Al girar, la tarjeta vuelve a cero."}
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {result && (
+            <div className="rounded-2xl border-2 border-amber-300 bg-white p-4 text-center shadow-md">
+              <p className="text-4xl">{result.emoji}</p>
+              <p className="mt-1 text-[10px] font-black uppercase tracking-[0.18em] text-amber-600">
+                ¡Ganaste!
+              </p>
+              <p className="mt-1 text-base font-black text-slate-900">
+                {result.title}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {result.description}
+              </p>
+              <div className="mt-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-2">
+                <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">
+                  Código del premio
+                </p>
+                <p className="font-mono text-sm font-black tracking-wider text-amber-900">
+                  {result.claimCode}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!result && claimed && (
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-3 text-center">
+              <p className="text-sm font-black text-emerald-900">
+                Ya giraste esta ruleta
+              </p>
+              <p className="mt-1 text-[11px] text-emerald-700">
+                Tu premio quedó guardado. Sigue sumando sellos para la ruleta
+                final.
+              </p>
+            </div>
+          )}
+
+          {!result && lockedByFirst && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-center">
+              <p className="text-sm font-black text-amber-900">
+                Primero gira tu primera ruleta
+              </p>
+              <p className="mt-1 text-[11px] text-amber-700">
+                Tu tarjeta ya está completa. Gira la primera ruleta de arriba
+                para no perder ese premio; después se activa la ruleta final.
+              </p>
+            </div>
+          )}
+
+          {!result && !claimed && !lockedByFirst && (
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-4 text-center">
+              <p className="text-sm font-black text-emerald-900">
+                {hasSpun ? "¡Premio guardado!" : `Te faltan ${missing} sello(s)`}
+              </p>
+              <p className="mt-1 text-[11px] text-emerald-700">
+                {hasSpun
+                  ? "Revisa tus premios pendientes aquí abajo."
+                  : `Cuando llegues al servicio ${thresholdLabel}, esta ruleta se activa.`}
+              </p>
+              {!hasSpun && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                  {Array.from({ length: stampsNeeded }).map((_, index) => (
+                    <span
+                      key={index}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border text-[9px] font-black ${
+                        index < stamps
+                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          : "border-dashed border-emerald-300 bg-white text-emerald-300"
+                      }`}
+                    >
+                      {index < stamps ? (
+                        <BadgeCheck className="h-3 w-3" />
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {error && (
+        <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function firstWheelLabel(thresholdLabel: string): string {
+  return thresholdLabel;
+}
+
+export default function LoyaltyWheel({
+  code,
+  stamps,
+  firstPrizeAt,
+  firstStampsNeeded,
+  fullPrizeAt,
+  fullStampsNeeded,
+  firstCanSpin,
+  fullCanSpin,
+  firstWheelClaimed,
+  firstMissing,
+  fullMissing,
+  firstPrizes,
+  fullPrizes,
+  initialClaims,
+}: Props) {
+  const [claims, setClaims] = useState<ClaimView[]>(initialClaims);
+  const [firstClaimedNow, setFirstClaimedNow] =
+    useState<boolean>(firstWheelClaimed);
+
+  function addClaim(claim: ClaimView) {
+    setClaims((current) =>
+      current.some((item) => item.id === claim.id) ? current : [...current, claim]
+    );
+  }
+
+  const fullUnlocked = firstClaimedNow && stamps >= fullStampsNeeded;
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-4 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-amber-700">
-              <Trophy className="h-3.5 w-3.5" />
-              Ruleta de premios
-            </p>
-            <h2 className="mt-1 text-lg font-black tracking-tight text-slate-900">
-              {canShowWheel ? "¡Gira y gana!" : "Tus premios"}
-            </h2>
-          </div>
-          <div className="rounded-2xl bg-white p-2 shadow-sm">
-            <Gift className="h-6 w-6 text-amber-500" />
-          </div>
-        </div>
+      <WheelPanel
+        code={code}
+        tier="FIRST"
+        title="Tu primera ruleta"
+        subtitle={`Se activa en el servicio ${firstPrizeAt} · no reinicia tus sellos`}
+        thresholdLabel={String(firstPrizeAt)}
+        canSpin={firstCanSpin}
+        claimed={firstClaimedNow}
+        missing={firstMissing}
+        stamps={stamps}
+        stampsNeeded={firstStampsNeeded}
+        prizes={firstPrizes}
+        onClaim={(claim) => {
+          setFirstClaimedNow(true);
+          addClaim(claim);
+        }}
+      />
 
-        {canShowWheel ? (
-          <div className="mt-4 flex flex-col items-center">
-            <div className="relative h-64 w-64">
-              <div className="absolute -top-2 left-1/2 z-20 -translate-x-1/2">
-                <div className="h-0 w-0 border-x-[11px] border-t-[20px] border-x-transparent border-t-rose-600 drop-shadow" />
-              </div>
-              <div
-                className="absolute inset-0 rounded-full border-[6px] border-white shadow-[0_18px_45px_rgba(6,78,59,0.25)] transition-transform duration-[4000ms] ease-[cubic-bezier(0.15,0.9,0.2,1)]"
-                style={{
-                  background: gradient,
-                  transform: `rotate(${rotation}deg)`,
-                }}
-              >
-                {prizes.map((prize, index) => {
-                  const angle = index * segment + segment / 2;
-                  return (
-                    <div
-                      key={prize.id}
-                      className="absolute left-1/2 top-1/2"
-                      style={{
-                        transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-92px) rotate(${-angle}deg)`,
-                      }}
-                    >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-lg shadow-md">
-                        {prize.emoji}
-                      </span>
-                    </div>
-                  );
-                })}
-                <div className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-emerald-950 text-[10px] font-black uppercase tracking-wider text-white shadow-lg">
-                  TropiGO
-                </div>
-              </div>
-            </div>
+      <WheelPanel
+        code={code}
+        tier="FULL"
+        title="La ruleta final"
+        subtitle={`Se activa en el servicio ${fullPrizeAt} · reinicia la tarjeta`}
+        thresholdLabel={String(fullPrizeAt)}
+        canSpin={fullCanSpin || fullUnlocked}
+        lockedByFirst={!firstClaimedNow && stamps >= fullStampsNeeded}
+        missing={fullMissing}
+        stamps={stamps}
+        stampsNeeded={fullStampsNeeded}
+        prizes={fullPrizes}
+        onClaim={addClaim}
+      />
 
-            <button
-              type="button"
-              onClick={handleSpin}
-              disabled={spinning}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-black text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 disabled:cursor-wait disabled:opacity-80"
-            >
-              {spinning ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Girando la ruleta...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  Girar la ruleta
-                </>
-              )}
-            </button>
-            <p className="mt-2 text-center text-[10px] text-slate-500">
-              Un giro por tarjeta completa. Tu premio queda guardado en esta
-              página.
-            </p>
-          </div>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {result && (
-              <div className="rounded-2xl border-2 border-amber-300 bg-white p-4 text-center shadow-md">
-                <p className="text-4xl">{result.emoji}</p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-[0.18em] text-amber-600">
-                  ¡Ganaste!
-                </p>
-                <p className="mt-1 text-base font-black text-slate-900">
-                  {result.title}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  {result.description}
-                </p>
-                <div className="mt-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-2">
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">
-                    Código del premio
-                  </p>
-                  <p className="font-mono text-sm font-black tracking-wider text-amber-900">
-                    {result.claimCode}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {!result && pendingClaims.length === 0 && (
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-4 text-center">
-                <p className="text-sm font-black text-emerald-900">
-                  {hasSpun ? "¡Premio guardado!" : `Te faltan ${missingForReward} sello(s)`}
-                </p>
-                <p className="mt-1 text-[11px] text-emerald-700">
-                  {hasSpun
-                    ? "Revisa tus premios pendientes aquí abajo."
-                    : "Cuando completes tu tarjeta podrás girar la ruleta y ganar un premio."}
-                </p>
-                {!hasSpun && (
-                  <div className="mt-3 flex items-center justify-center gap-1.5">
-                    {Array.from({ length: stampsNeeded }).map((_, index) => (
-                      <span
-                        key={index}
-                        className={`flex h-6 w-6 items-center justify-center rounded-full border text-[9px] font-black ${
-                          index < stamps
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-dashed border-emerald-300 bg-white text-emerald-300"
-                        }`}
-                      >
-                        {index < stamps ? (
-                          <BadgeCheck className="h-3 w-3" />
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {error && (
-          <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
-            {error}
-          </p>
-        )}
-      </div>
-
-      {pendingClaims.length > 0 && (
+      {claims.length > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
             <Ticket className="h-3.5 w-3.5 text-emerald-600" />
             Premios pendientes
           </p>
           <div className="mt-3 space-y-2">
-            {pendingClaims.map((claim) => (
+            {claims.map((claim) => (
               <div
                 key={claim.id}
                 className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3"

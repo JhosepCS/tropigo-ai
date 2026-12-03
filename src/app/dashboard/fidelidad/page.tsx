@@ -41,6 +41,7 @@ export default async function FidelidadPage({
         phone: true,
         loyaltyCode: true,
         loyaltyStamps: true,
+        loyaltyFirstWheelClaimed: true,
         loyaltyTotalEarned: true,
         loyaltyRewardsRedeemed: true,
         updatedAt: true,
@@ -61,6 +62,10 @@ export default async function FidelidadPage({
       rewardAvailable:
         settings.enabled &&
         customer.loyaltyStamps >= settings.stampsNeeded,
+      firstRewardAvailable:
+        settings.enabled &&
+        !customer.loyaltyFirstWheelClaimed &&
+        customer.loyaltyStamps >= settings.firstStampsNeeded,
     }))
   );
 
@@ -92,12 +97,15 @@ export default async function FidelidadPage({
         loyaltyRewardsRedeemed: customer.loyaltyRewardsRedeemed,
         totalOrders: customer._count.orders,
         rewardAvailable: customer.rewardAvailable,
+        firstRewardAvailable: customer.firstRewardAvailable,
       }))}
       selectedCard={selectedCard}
       settings={{
         enabled: settings.enabled,
         stampsRequired: settings.stampsRequired,
         stampsNeeded: settings.stampsNeeded,
+        firstPrizeAt: settings.firstPrizeAt,
+        firstStampsNeeded: settings.firstStampsNeeded,
         rewardDescription: settings.rewardDescription,
         businessName: business?.name || settings.businessName,
         businessPhone: business?.phone || "",

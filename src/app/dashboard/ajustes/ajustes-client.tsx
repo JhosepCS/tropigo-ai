@@ -72,7 +72,10 @@ export function AjustesClient({
     initialBusiness?.loyaltyEnabled ?? true
   );
   const [loyaltyStampsRequired, setLoyaltyStampsRequired] = useState(
-    Number(initialBusiness?.loyaltyStampsRequired ?? 10)
+    Number(initialBusiness?.loyaltyStampsRequired ?? 11)
+  );
+  const [loyaltyFirstPrizeAt, setLoyaltyFirstPrizeAt] = useState(
+    Number(initialBusiness?.loyaltyFirstPrizeAt ?? 7)
   );
   const [loyaltyRewardFreeDelivery, setLoyaltyRewardFreeDelivery] = useState(
     initialBusiness?.loyaltyRewardFreeDelivery ?? false
@@ -202,6 +205,7 @@ export function AjustesClient({
           rideToritoSurcharge,
           loyaltyEnabled,
           loyaltyStampsRequired,
+          loyaltyFirstPrizeAt,
           loyaltyRewardFreeDelivery,
           loyaltyRewardDescription,
           loyaltyCountRides,
@@ -672,25 +676,50 @@ export function AjustesClient({
               </span>
             </label>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label className="font-medium text-[#344054]">
-                  Pedidos para obtener el premio
+                  Primera ruleta (servicio)
                 </label>
                 <input
                   type="number"
                   min={2}
-                  max={50}
+                  max={Math.max(2, loyaltyStampsRequired - 1)}
                   step={1}
-                  value={loyaltyStampsRequired}
+                  value={loyaltyFirstPrizeAt}
                   onChange={(e) =>
-                    setLoyaltyStampsRequired(Number(e.target.value) || 10)
+                    setLoyaltyFirstPrizeAt(Number(e.target.value) || 7)
                   }
                   className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
                 />
                 <p className="text-[10px] text-[#667085]">
-                  Con 10, el cliente recibe 9 sellos y el servicio número 10
-                  desbloquea la ruleta de premios.
+                  Se activa en el servicio {loyaltyFirstPrizeAt}. No reinicia los
+                  sellos: el cliente sigue avanzando a la ruleta final.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-medium text-[#344054]">
+                  Ruleta final (servicio)
+                </label>
+                <input
+                  type="number"
+                  min={3}
+                  max={50}
+                  step={1}
+                  value={loyaltyStampsRequired}
+                  onChange={(e) => {
+                    const value = Number(e.target.value) || 11;
+                    setLoyaltyStampsRequired(value);
+                    if (loyaltyFirstPrizeAt >= value) {
+                      setLoyaltyFirstPrizeAt(Math.max(2, value - 1));
+                    }
+                  }}
+                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                />
+                <p className="text-[10px] text-[#667085]">
+                  La tarjeta se completa en el servicio {loyaltyStampsRequired} y
+                  la ruleta final reinicia los sellos.
                 </p>
               </div>
 
@@ -779,9 +808,10 @@ export function AjustesClient({
             </div>
 
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-800">
-              Tarjeta configurada: <b>{Math.max(2, loyaltyStampsRequired - 1)} sellos</b> para
-              el premio. El pedido <b>número {Math.max(2, loyaltyStampsRequired)}</b> se
-              aplica automáticamente como gratis al confirmar
+              Tarjeta configurada: primera ruleta en el servicio{" "}
+              <b>{loyaltyFirstPrizeAt}</b> (no reinicia sellos) y ruleta final en
+              el servicio <b>{loyaltyStampsRequired}</b> (reinicia la tarjeta).
+              Ambas entregan premios de la ruleta
               {loyaltyCountRides ? " (los pedidos y las carreras finalizadas suman sellos)" : " (solo pedidos entregados)"}.
             </div>
           </div>

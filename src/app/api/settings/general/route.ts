@@ -9,6 +9,8 @@ import { ABSOLUTE_MIN_RIDE_FARE } from "@/lib/rides/fare";
 import {
   MAX_STAMPS_REQUIRED,
   MIN_STAMPS_REQUIRED,
+  normalizeFirstPrizeAt,
+  normalizeStampsRequired,
 } from "@/lib/loyalty/service";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +54,7 @@ export async function POST(req: NextRequest) {
       autoAssignRiders,
       loyaltyEnabled,
       loyaltyStampsRequired,
+      loyaltyFirstPrizeAt,
       loyaltyRewardFreeDelivery,
       loyaltyRewardDescription,
       loyaltyCountRides,
@@ -154,6 +157,18 @@ export async function POST(req: NextRequest) {
       businessData.loyaltyStampsRequired = Math.min(
         MAX_STAMPS_REQUIRED,
         Math.max(MIN_STAMPS_REQUIRED, Math.floor(requestedStamps))
+      );
+    }
+
+    const requestedFirstPrize = optionalNumber(loyaltyFirstPrizeAt);
+    if (requestedFirstPrize !== null) {
+      const effectiveStamps =
+        typeof businessData.loyaltyStampsRequired === "number"
+          ? businessData.loyaltyStampsRequired
+          : normalizeStampsRequired(biz?.loyaltyStampsRequired);
+      businessData.loyaltyFirstPrizeAt = normalizeFirstPrizeAt(
+        requestedFirstPrize,
+        effectiveStamps
       );
     }
 

@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const code = String(body?.code || "").trim();
+    const tier = body?.tier === "FIRST" ? "FIRST" : "FULL";
     if (!code) {
       return NextResponse.json(
         { error: "Falta el código de la tarjeta." },
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await spinLoyaltyPrize(code);
+    const result = await spinLoyaltyPrize(code, tier);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       claim: result.claim,
+      tier: result.tier,
       prize: {
         id: result.prize.id,
         title: result.prize.title,

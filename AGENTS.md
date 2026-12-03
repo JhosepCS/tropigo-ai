@@ -6,17 +6,19 @@ Claude Code, Cursor, etc.) que continúen este proyecto en otra PC.
 ## 1. Qué es este proyecto
 
 TropiGO AI es un asistente inteligente de **delivery, mandados y mototaxi** para
-Ivirgarzama (Trópico de Cochabamba, Bolivia). Atiende por **WhatsApp oficial de
-Meta (Cloud API)** y por **chat web**, consulta datos reales del negocio, cotiza
-pedidos, calcula tarifas, recuerda clientes y gestiona una tarjeta de fidelidad
-con QR personal.
+Ivirgarzama (Trópico de Cochabamba, Bolivia). Atiende por **WhatsApp con worker
+Baileys (QR) en Render** y por **chat web**, consulta datos reales del negocio,
+cotiza pedidos, calcula tarifas, recuerda clientes y gestiona una tarjeta de
+fidelidad con QR personal.
 
 - **Panel:** Next.js 15 (App Router) + React 19 + Tailwind.
 - **Base de datos:** PostgreSQL en Supabase (Prisma ORM).
 - **IA:** Google Gemini (`gemini-3.1-flash-lite`) para texto, visión y audio.
 - **Web:** Vercel (free).
-- **WhatsApp oficial:** Meta Cloud API (webhook en Vercel, sin worker).
-- **WhatsApp no oficial opcional:** worker Baileys en Render (solo pruebas).
+- **WhatsApp actual:** worker Baileys (QR) en Render, sin depender de Meta Cloud
+  API ni de servicios pagos.
+- **WhatsApp oficial opcional:** Meta Cloud API (webhook en Vercel) para cuando
+  se carguen credenciales oficiales.
 - **Producción:** https://tropigo-ai.vercel.app
 - **Repositorio:** https://github.com/JhosepCS/tropigo-ai
 
@@ -25,8 +27,9 @@ con QR personal.
 - Login real funcionando. La contraseña admin está en `.env` (`ADMIN_PASSWORD`),
   no en el código ni en el README.
 - Fidelidad implementada:
-  - Al completar la tarjeta (10 servicios por defecto, configurable entre 2 y
-    50) el cliente gira una **ruleta de premios** en su tarjeta digital.
+  - La tarjeta tiene **dos ruletas de premios**: la primera en el servicio 7 y
+    la final en el servicio 11 (configurables). La primera no reinicia sellos;
+    la final reinicia la tarjeta.
   - Un sello por pedido `ENTREGADO`.
   - Opcional: un sello por carrera de mototaxi `FINALIZADO`
     (`BusinessProfile.loyaltyCountRides`, activo por defecto).
@@ -85,8 +88,11 @@ con QR personal.
   emojis y sin líneas repetidas; los resúmenes de pedido y las URLs se
   conservan completos. Se normaliza el Markdown de dos asteriscos al formato de
   WhatsApp (`*negrita*`).
-- Menú de bienvenida con **3 botones nativos** de WhatsApp (Baileys) y respaldo
-  automático en texto numerado si el cliente no los renderiza.
+- Menú de bienvenida con **3 botones nativos** de WhatsApp (Baileys). Al tocar,
+  la opción se envía directamente. Si el número personal descarta los botones,
+  se cae a una encuesta táctil y, por último, a un menú numerado de texto.
+- Los números LID se resuelven con `senderPn`/`participantPn`/`remoteJidAlt` y
+  se guarda `Customer.whatsappLid`; el CRM muestra el teléfono real, no el LID.
 - La IA puede enviar dentro del chat: fotos del catálogo, ubicación en mapa
   (`enviar_ubicacion`), QR personal de fidelidad (`enviar_qr_fidelidad`) y QR de
   pago (`enviar_qr_pago`). Todo lo enviado se guarda como `Message` con
@@ -218,20 +224,24 @@ docs/CONFIGURAR-META.md                         Guía de Meta
 
 ## 5. Reglas de fidelidad (importante)
 
-- `loyaltyStampsRequired = 10` significa que la tarjeta se completa con 9
-  sellos y el 10.º servicio desbloquea la **ruleta de premios**.
-- `stampsNeeded = stampsRequired - 1`.
+- La tarjeta tiene **dos ruletas**:
+  - **Primera ruleta**: se activa en el servicio `loyaltyFirstPrizeAt` (7 por
+    defecto). No reinicia los sellos; solo marca
+    `Customer.loyaltyFirstWheelClaimed = true`.
+  - **Ruleta final**: se activa en el servicio `loyaltyStampsRequired` (11 por
+    defecto). Reinicia los sellos a 0 y vuelve a habilitar la primera ruleta.
+- `stampsNeeded = stampsRequired` y `firstStampsNeeded = firstPrizeAt`: cada
+  pedido/carrera suma un sello y el sello número 7/11 desbloquea su ruleta.
 - Los sellos se guardan en `Customer.loyaltyStamps`.
 - Los pedidos se sellan al pasar a `ENTREGADO` (`awardLoyaltyOnDelivery`).
 - Las carreras se sellan al pasar a `FINALIZADO`
   (`awardLoyaltyOnRideCompletionById`) solo si `loyaltyCountRides = true`.
-- Al completar la tarjeta, el cliente gira la ruleta en
-  `/fidelidad/TGO-XXXXXXXX` (`spinLoyaltyPrize`). El giro reinicia los sellos y
-  crea un `LoyaltyPrizeClaim` con código único (`TGO-P-XXXXXX`), estado
-  `PENDIENTE` y vencimiento a 30 días.
-- Premios posibles: descuentos de pedido, envío gratis, producto/restaurante,
-  descuentos de carrera y carrera prioritaria. Catálogo en
-  `src/lib/loyalty/prizes.ts`.
+- El cliente gira cada ruleta en `/fidelidad/TGO-XXXXXXXX`
+  (`spinLoyaltyPrize(code, tier)` con `tier = FIRST | FULL`). Cada giro crea un
+  `LoyaltyPrizeClaim` con código único (`TGO-P-XXXXXX`), estado `PENDIENTE` y
+  vencimiento a 30 días. El giro es idempotente por nivel.
+- Premios posibles: catálogo `FIRST` (premios más pequeños) y `FULL` (catálogo
+  completo), en `src/lib/loyalty/prizes.ts`.
 - Los premios de pedido se aplican solos al cotizar y se consumen al confirmar
   (`getLoyaltyDiscountForQuote` + `consumeOrderPrizeClaim`). Los de carrera se
   consumen al solicitar la mototaxi (`consumeRidePrizeClaim`) y se reflejan en
@@ -239,13 +249,18 @@ docs/CONFIGURAR-META.md                         Guía de Meta
 - Si el pedido se cancela, el premio vuelve a `PENDIENTE`
   (`restoreLoyaltyOnCancellation`) para que el cliente no lo pierda.
 - El QR que se envía por WhatsApp abre la tarjeta digital
-  `https://TU_DOMINIO/fidelidad/TGO-XXXXXXXX` (con sellos, premios y ruleta).
+  `https://TU_DOMINIO/fidelidad/TGO-XXXXXXXX` (con sellos, premios y ruletas).
+  `getAppUrl()` descarta `localhost` en producción para que el QR siempre abra
+  en el teléfono del cliente.
 - El nombre en la tarjeta pública y en la consulta por código va enmascarado.
 - Si `loyaltyDoubleStampsUntil` está vigente, cada pedido/carrera suma 2 sellos
   (`stampsPerEvent = 2`), con tope en `stampsNeeded`.
 - Niveles informativos: Bronce (0-9 servicios), Plata (10-29), Oro (30+).
 - `getLoyaltySummary` y `getLoyaltyCardByCode` devuelven nivel, progreso,
-  sellos dobles e historial reciente; la IA recibe contexto proactivo.
+  sellos dobles, historial reciente, primera ruleta y ruleta final; la IA recibe
+  contexto proactivo de ambas.
+- El CRM permite asignar manualmente el premio de la primera ruleta (`tier =
+  FIRST`, conserva sellos) o de la ruleta final (`tier = FULL`, reinicia).
 
 ## 6. WhatsApp oficial (Meta)
 

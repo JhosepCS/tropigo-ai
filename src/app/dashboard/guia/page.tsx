@@ -69,7 +69,7 @@ const GLOSSARY = [
   {
     term: "Sello de fidelidad",
     definition:
-      "Marca que suma un pedido entregado o una carrera finalizada. Con 10 sellos, el pedido 10 es gratis.",
+      "Marca que suma un pedido entregado o una carrera finalizada. En el servicio 7 se gira la primera ruleta (no reinicia sellos) y en el 11 la ruleta final (reinicia la tarjeta).",
     icon: Gift,
   },
   {

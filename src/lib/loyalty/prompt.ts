@@ -30,8 +30,10 @@ export async function buildLoyaltyCardPrompt(
       card.nextLevelAt ? ` (próximo nivel a los ${card.nextLevelAt} servicios)` : " (nivel máximo)"
     }`,
     `Sellos: ${card.stamps} de ${card.stampsNeeded}`,
-    `Sellos faltantes: ${card.missingForReward}`,
-    `Tarjeta completa para girar la ruleta: ${card.canSpin ? "SÍ" : "NO"}`,
+    `Primera ruleta: servicio ${card.firstPrizeAt} (${card.firstWheelClaimed ? "ya girada" : card.firstRewardAvailable ? "disponible" : `faltan ${card.missingForFirstReward} sello(s)`})`,
+    `Ruleta final: servicio ${card.stampsRequired} (${card.rewardAvailable ? "disponible" : `faltan ${card.missingForReward} sello(s)`})`,
+    `Sellos faltantes para la ruleta final: ${card.missingForReward}`,
+    `Tarjeta completa para girar la ruleta final: ${card.canSpin ? "SÍ" : "NO"}`,
     `Premios pendientes: ${
       card.prizeClaims.length > 0
         ? card.prizeClaims
@@ -47,7 +49,9 @@ export async function buildLoyaltyCardPrompt(
       card.doubleStampsActive ? " (promoción de sellos dobles activa)" : ""
     }`,
     `Próximo premio en el número: ${card.nextRewardAtNumber}`,
-    "Instrucción: explica estos datos exactos al cliente. No inventes sellos ni premios. Si la tarjeta está completa, dile que abra su tarjeta digital y gire la ruleta para ganar su premio. Si ya tiene premios pendientes, recuérdale que se aplican solos en su próximo pedido o carrera compatible. La tarjeta es digital: los sellos se ven al escanear el QR en caja. Si pide su QR usa enviar_qr_fidelidad (llega como imagen). Nunca envíes enlaces ni URLs.",
+    "Instrucción: explica estos datos exactos al cliente. No inventes sellos ni premios. Hay dos ruletas: la primera en el servicio " +
+      `${card.firstPrizeAt} (no reinicia los sellos) y la final en el servicio ${card.stampsRequired} (reinicia la tarjeta). ` +
+      "Si alguna ruleta está disponible, dile que abra su tarjeta digital y la gire para ganar su premio. Si ya tiene premios pendientes, recuérdale que se aplican solos en su próximo pedido o carrera compatible. La tarjeta es digital: los sellos se ven al escanear el QR en caja. Si pide su QR usa enviar_qr_fidelidad (llega como imagen). Nunca envíes enlaces ni URLs.",
   ].join("\n");
 }
 
@@ -68,8 +72,20 @@ export async function buildCustomerLoyaltyPrompt(
       `Código: ${summary.code}`,
       `Nivel: ${summary.levelEmoji} ${summary.levelLabel}`,
       `Sellos: ${summary.stamps} de ${summary.stampsNeeded} (${summary.progressPercent}% de la tarjeta)`,
-      `Tarjeta completa para girar la ruleta: ${summary.rewardAvailable ? "SÍ" : "NO"}`,
-      `Sellos faltantes para el premio: ${summary.missingForReward}`,
+      `Primera ruleta en el servicio: ${summary.firstPrizeAt} (${
+        summary.firstWheelClaimed
+          ? "ya girada"
+          : summary.firstRewardAvailable
+          ? "disponible"
+          : `faltan ${summary.missingForFirstReward} sello(s)`
+      })`,
+      `Ruleta final en el servicio: ${summary.stampsRequired} (${
+        summary.rewardAvailable
+          ? "disponible"
+          : `faltan ${summary.missingForReward} sello(s)`
+      })`,
+      `Tarjeta completa para girar la ruleta final: ${summary.rewardAvailable ? "SÍ" : "NO"}`,
+      `Sellos faltantes para la ruleta final: ${summary.missingForReward}`,
       `Pedidos entregados: ${summary.completedOrders}`,
       `Carreras finalizadas: ${summary.completedRides}`,
       `Premio: ${summary.rewardDescription}`,
@@ -83,11 +99,19 @@ export async function buildCustomerLoyaltyPrompt(
 
     if (summary.rewardAvailable) {
       lines.push(
-        "Instrucción proactiva: felicita al cliente y dile que su tarjeta está completa. Invítalo a abrir su tarjeta digital y girar la ruleta para ganar un premio."
+        "Instrucción proactiva: felicita al cliente y dile que su tarjeta está completa. Invítalo a abrir su tarjeta digital y girar la ruleta final para ganar un premio."
+      );
+    } else if (summary.firstRewardAvailable) {
+      lines.push(
+        `Instrucción proactiva: felicítalo porque llegó al servicio ${summary.firstPrizeAt}. Dile que puede girar su primera ruleta desde su tarjeta digital y que sus sellos se mantienen para la ruleta final.`
+      );
+    } else if (!summary.firstWheelClaimed && summary.missingForFirstReward <= 2) {
+      lines.push(
+        `Instrucción proactiva: dile que está muy cerca de su primera ruleta, le faltan ${summary.missingForFirstReward} sello(s) para el servicio ${summary.firstStampsNeeded}.`
       );
     } else if (summary.missingForReward <= 2) {
       lines.push(
-        `Instrucción proactiva: dile que está muy cerca del premio, le faltan ${summary.missingForReward} sello(s).`
+        `Instrucción proactiva: dile que está muy cerca de la ruleta final, le faltan ${summary.missingForReward} sello(s).`
       );
     } else {
       lines.push(

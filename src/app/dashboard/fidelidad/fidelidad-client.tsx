@@ -31,6 +31,7 @@ interface CustomerListItem {
   loyaltyRewardsRedeemed: number;
   totalOrders: number;
   rewardAvailable: boolean;
+  firstRewardAvailable: boolean;
 }
 
 interface SelectedCard {
@@ -40,6 +41,11 @@ interface SelectedCard {
   stamps: number;
   stampsRequired: number;
   stampsNeeded: number;
+  firstPrizeAt: number;
+  firstStampsNeeded: number;
+  missingForFirstReward: number;
+  firstRewardAvailable: boolean;
+  firstWheelClaimed: boolean;
   missingForReward: number;
   rewardAvailable: boolean;
   rewardsRedeemed: number;
@@ -61,6 +67,8 @@ interface SettingsInfo {
   enabled: boolean;
   stampsRequired: number;
   stampsNeeded: number;
+  firstPrizeAt: number;
+  firstStampsNeeded: number;
   rewardDescription: string;
   businessName: string;
   businessPhone: string;
@@ -79,21 +87,30 @@ export function FidelidadClient({
   search: string;
 }) {
   const router = useRouter();
-  const [action, setAction] = useState<"stamp" | "redeem" | null>(null);
+  const [action, setAction] = useState<
+    "stamp" | "redeem" | "redeem_first" | null
+  >(null);
   const [message, setMessage] = useState<{
     type: "ok" | "error";
     text: string;
   } | null>(null);
 
-  const runAction = async (kind: "stamp" | "redeem") => {
+  const runAction = async (
+    kind: "stamp" | "redeem" | "redeem_first"
+  ) => {
     if (!selectedCard) return;
     setAction(kind);
     setMessage(null);
     try {
-      const res = await fetch(`/api/loyalty/${kind}`, {
+      const endpoint =
+        kind === "stamp" ? "/api/loyalty/stamp" : "/api/loyalty/redeem";
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customerId: selectedCard.customerId }),
+        body: JSON.stringify({
+          customerId: selectedCard.customerId,
+          ...(kind === "redeem_first" ? { tier: "FIRST" } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -105,8 +122,12 @@ export function FidelidadClient({
           kind === "stamp"
             ? "Sello agregado correctamente."
             : data?.prize
-            ? `Premio asignado: ${data.prize.title} (${data.prize.claimCode}). La tarjeta volvió a cero.`
-            : "Premio asignado. La tarjeta volvió a cero.",
+            ? `Premio asignado: ${data.prize.title} (${data.prize.claimCode}).${
+                kind === "redeem_first"
+                  ? " Los sellos se mantienen para la ruleta final."
+                  : " La tarjeta volvió a cero."
+              }`
+            : "Premio asignado.",
       });
       router.refresh();
     } catch (error: any) {
@@ -160,14 +181,16 @@ export function FidelidadClient({
             Fidelidad & Tarjetas de Sellos
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Un sello por pedido entregado. Al completar la tarjeta, el cliente
-            gira la ruleta de premios en su tarjeta digital. Cada cliente tiene
-            su QR personal.
+            Un sello por pedido entregado. En el servicio{" "}
+            {settings.firstPrizeAt} el cliente gira su primera ruleta (sin
+            perder sellos) y en el {settings.stampsRequired} la ruleta final.
+            Cada cliente tiene su QR personal.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800">
-            {settings.stampsNeeded} sellos = ruleta
+            Ruletas en los servicios {settings.firstPrizeAt} y{" "}
+            {settings.stampsRequired}
           </span>
           <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-600">
             {settings.rewardDescription}
@@ -333,42 +356,68 @@ export function FidelidadClient({
                         {selectedCard.stamps} de {selectedCard.stampsNeeded}
                       </p>
                     </div>
-                    <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+                    <div className="mt-1.5 grid grid-cols-6 gap-1.5">
                       {Array.from({ length: selectedCard.stampsNeeded }).map(
                         (_, index) => {
                           const filled = index < selectedCard.stamps;
+                          const isFirstWheel =
+                            index === selectedCard.firstStampsNeeded - 1;
+                          const isFullWheel =
+                            index === selectedCard.stampsNeeded - 1;
+
+                          if (isFullWheel) {
+                            return (
+                              <div
+                                key={index}
+                                className={`relative flex aspect-square items-center justify-center rounded-full border-2 ${
+                                  filled
+                                    ? "border-amber-400 bg-amber-100 text-amber-700"
+                                    : "border-dashed border-amber-300 bg-amber-50/60 text-amber-400"
+                                }`}
+                                title={`Ruleta final · servicio ${selectedCard.stampsRequired}`}
+                              >
+                                <Gift className="w-4 h-4" />
+                              </div>
+                            );
+                          }
+
                           return (
                             <div
                               key={index}
-                              className={`flex aspect-square items-center justify-center rounded-full border-2 text-[10px] font-black ${
+                              className={`relative flex aspect-square items-center justify-center rounded-full border-2 text-[10px] font-black ${
                                 filled
                                   ? "border-emerald-600 bg-emerald-600 text-white"
                                   : "border-dashed border-slate-300 bg-slate-50 text-slate-300"
                               }`}
+                              title={
+                                isFirstWheel
+                                  ? `Primera ruleta · servicio ${selectedCard.firstPrizeAt}`
+                                  : undefined
+                              }
                             >
                               {filled ? (
                                 <BadgeCheck className="w-4 h-4" />
                               ) : (
                                 index + 1
                               )}
+                              {isFirstWheel && (
+                                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-700 shadow-sm">
+                                  <Gift className="w-2.5 h-2.5" />
+                                </span>
+                              )}
                             </div>
                           );
                         }
                       )}
-                      <div
-                        className={`flex aspect-square items-center justify-center rounded-full border-2 ${
-                          selectedCard.rewardAvailable
-                            ? "border-amber-400 bg-amber-100 text-amber-700"
-                            : "border-dashed border-amber-300 bg-amber-50/60 text-amber-400"
-                        }`}
-                        title={selectedCard.rewardDescription}
-                      >
-                        <Gift className="w-4 h-4" />
-                      </div>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[9px] font-bold text-slate-400">
+                      <span>🎁 Ruleta {selectedCard.firstPrizeAt}</span>
+                      <span>🏆 Ruleta {selectedCard.stampsRequired}</span>
                     </div>
                   </div>
 
-                  {selectedCard.rewardAvailable ? (
+                  {selectedCard.rewardAvailable &&
+                  selectedCard.firstWheelClaimed ? (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2.5">
                       <p className="flex items-center gap-1.5 text-[11px] font-black text-amber-800">
                         <Sparkles className="w-3.5 h-3.5" />
@@ -376,21 +425,40 @@ export function FidelidadClient({
                       </p>
                       <p className="mt-0.5 text-[10px] text-amber-700">
                         El cliente puede abrir su tarjeta digital y girar la
-                        ruleta. Si está en caja, asígnale un premio aquí.
+                        ruleta final. Si está en caja, asígnale un premio aquí.
+                      </p>
+                    </div>
+                  ) : selectedCard.firstRewardAvailable ? (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[11px] font-black text-amber-800">
+                        <Gift className="w-3.5 h-3.5" />
+                        ¡Primera ruleta disponible!
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-amber-700">
+                        Llegó al servicio {selectedCard.firstPrizeAt}. Puede
+                        girarla desde su tarjeta o asignarle el premio aquí. Los
+                        sellos se mantienen para la ruleta final.
                       </p>
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-3 py-2.5">
                       <p className="text-[11px] font-bold text-emerald-800">
-                        Faltan {selectedCard.missingForReward} sello(s) para la
-                        ruleta.
+                        Faltan{" "}
+                        {selectedCard.firstWheelClaimed
+                          ? selectedCard.missingForReward
+                          : selectedCard.missingForFirstReward}{" "}
+                        sello(s) para la{" "}
+                        {selectedCard.firstWheelClaimed
+                          ? "ruleta final"
+                          : `ruleta ${selectedCard.firstPrizeAt}`}
+                        .
                       </p>
                       <p className="mt-0.5 text-[10px] text-emerald-700">
                         Cada pedido entregado suma un sello
                         {selectedCard.countRides
                           ? " y cada carrera finalizada también"
                           : ""}
-                        . La ruleta se activa en el número{" "}
+                        . La próxima ruleta se activa en el número{" "}
                         {selectedCard.nextRewardAtNumber}.
                       </p>
                     </div>
@@ -478,10 +546,29 @@ export function FidelidadClient({
 
               <button
                 type="button"
+                onClick={() => runAction("redeem_first")}
+                disabled={
+                  action !== null ||
+                  !selectedCard.firstRewardAvailable ||
+                  !settings.enabled
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2 text-[11px] font-bold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {action === "redeem_first" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Gift className="w-3.5 h-3.5" />
+                )}
+                Premio ruleta {selectedCard.firstPrizeAt}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => runAction("redeem")}
                 disabled={
                   action !== null ||
                   !selectedCard.rewardAvailable ||
+                  !selectedCard.firstWheelClaimed ||
                   !settings.enabled
                 }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-[11px] font-bold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
@@ -491,7 +578,7 @@ export function FidelidadClient({
                 ) : (
                   <Gift className="w-3.5 h-3.5" />
                 )}
-                Asignar premio
+                Premio ruleta final
               </button>
 
               <button

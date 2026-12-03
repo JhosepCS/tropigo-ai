@@ -319,10 +319,14 @@ export async function getRealDataContextPrompt(): Promise<string> {
 
     const stampsRequired = Math.max(
       2,
-      Math.floor(Number(business?.loyaltyStampsRequired) || 10)
+      Math.floor(Number(business?.loyaltyStampsRequired) || 11)
+    );
+    const firstPrizeAt = Math.min(
+      Math.max(2, stampsRequired - 1),
+      Math.max(2, Math.floor(Number(business?.loyaltyFirstPrizeAt) || 7))
     );
     const loyaltyBlock = business?.loyaltyEnabled
-      ? `Activo (${stampsRequired - 1} sellos -> #${stampsRequired} gratis)`
+      ? `Activo (primera ruleta en el servicio ${firstPrizeAt} sin reiniciar sellos; ruleta final en el ${stampsRequired} y reinicia la tarjeta)`
       : "Pausado";
 
     return (

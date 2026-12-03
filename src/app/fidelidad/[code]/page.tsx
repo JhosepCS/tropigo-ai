@@ -155,36 +155,59 @@ export default async function PublicLoyaltyCardPage({
                   {card.stamps} de {card.stampsNeeded}
                 </p>
               </div>
-              <div className="mt-2 grid grid-cols-5 gap-2">
+              <div className="mt-2 grid grid-cols-6 gap-2">
                 {Array.from({ length: card.stampsNeeded }).map((_, index) => {
                   const filled = index < card.stamps;
+                  const isFirstWheel = index === card.firstStampsNeeded - 1;
+                  const isFullWheel = index === card.stampsNeeded - 1;
+
+                  if (isFullWheel) {
+                    return (
+                      <div
+                        key={index}
+                        className={`relative flex aspect-square items-center justify-center rounded-full border-2 ${
+                          filled
+                            ? "border-amber-400 bg-amber-100 text-amber-700"
+                            : "border-dashed border-amber-300 bg-amber-50/60 text-amber-400"
+                        }`}
+                        title={`Ruleta final · servicio ${card.stampsRequired}`}
+                      >
+                        <Gift className="h-4 w-4" />
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={index}
-                      className={`flex aspect-square items-center justify-center rounded-full border-2 text-[10px] font-black ${
+                      className={`relative flex aspect-square items-center justify-center rounded-full border-2 text-[10px] font-black ${
                         filled
                           ? "border-emerald-600 bg-emerald-600 text-white"
                           : "border-dashed border-slate-300 bg-slate-50 text-slate-300"
                       }`}
+                      title={
+                        isFirstWheel
+                          ? `Primera ruleta · servicio ${card.firstPrizeAt}`
+                          : undefined
+                      }
                     >
                       {filled ? (
                         <BadgeCheck className="h-4 w-4" />
                       ) : (
                         index + 1
                       )}
+                      {isFirstWheel && (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-700 shadow-sm">
+                          <Gift className="h-2.5 w-2.5" />
+                        </span>
+                      )}
                     </div>
                   );
                 })}
-                <div
-                  className={`flex aspect-square items-center justify-center rounded-full border-2 ${
-                    card.rewardAvailable
-                      ? "border-amber-400 bg-amber-100 text-amber-700"
-                      : "border-dashed border-amber-300 bg-amber-50/60 text-amber-400"
-                  }`}
-                  title={card.settings.rewardDescription}
-                >
-                  <Gift className="h-4 w-4" />
-                </div>
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[9px] font-bold text-slate-400">
+                <span>🎁 Ruleta {card.firstPrizeAt}</span>
+                <span>🏆 Ruleta {card.stampsRequired}</span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
@@ -213,11 +236,18 @@ export default async function PublicLoyaltyCardPage({
 
             <LoyaltyWheel
               code={card.code}
-              canSpin={card.canSpin}
               stamps={card.stamps}
-              stampsNeeded={card.stampsNeeded}
-              missingForReward={card.missingForReward}
-              prizes={card.prizes}
+              firstPrizeAt={card.firstPrizeAt}
+              firstStampsNeeded={card.firstStampsNeeded}
+              fullPrizeAt={card.stampsRequired}
+              fullStampsNeeded={card.stampsNeeded}
+              firstCanSpin={card.firstRewardAvailable}
+              fullCanSpin={card.canSpin && card.firstWheelClaimed}
+              firstWheelClaimed={card.firstWheelClaimed}
+              firstMissing={card.missingForFirstReward}
+              fullMissing={card.missingForReward}
+              firstPrizes={card.firstPrizes}
+              fullPrizes={card.fullPrizes}
               initialClaims={card.prizeClaims}
             />
 
