@@ -8,9 +8,9 @@ import { IAssistantTool } from "./types";
 export const locationRequestTool: IAssistantTool = {
   name: "solicitar_ubicacion",
   description:
-    "Solicita al cliente que comparta su ubicación GPS con el botón nativo de WhatsApp para calcular el delivery desde la Plaza Principal de Ivirgarzama. " +
-    "Úsala cuando el cliente pida delivery y todavía no haya compartido una ubicación ni indicado un barrio/zona con claridad. " +
-    "Después de llamarla, escribe un mensaje breve explicando que debe pulsar el botón para enviar su ubicación.",
+    "Solicita al cliente que comparta su ubicación GPS con el botón nativo de WhatsApp para calcular el delivery o carrera desde la Plaza Principal de Ivirgarzama. " +
+    "Úsala SIEMPRE cuando el cliente pida delivery o carrera en mototaxi y todavía no haya compartido una ubicación GPS ni indicado un punto exacto en esta conversación. " +
+    "Después de llamarla, escribe un mensaje breve explicando que debe pulsar el botón o enviar su ubicación.",
   parameters: {
     type: "object",
     properties: {

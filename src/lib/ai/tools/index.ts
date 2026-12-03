@@ -278,6 +278,8 @@ export async function getRealDataContextPrompt(): Promise<string> {
       prisma.deliveryZone.findMany({
         where: { isActive: true },
         select: { name: true, baseDeliveryCost: true, baseRideCost: true, estimatedMinutes: true },
+        orderBy: { baseDeliveryCost: "asc" },
+        take: 8,
       }),
       prisma.businessProfile.findFirst(),
       getActivePromotionsNow().catch(() => []),
@@ -333,7 +335,7 @@ export async function getRealDataContextPrompt(): Promise<string> {
       `[DATOS EN VIVO IVIRGARZAMA]\n` +
       `Comercios: ${cleanMerchants || "Disponibles en catálogo"}\n` +
       `Destacados: ${cleanProducts || "Consultar catálogo"}\n` +
-      `Zonas: ${cleanZones || `Urbana: Envío 5 Bs / Moto ${minRideFare} Bs`} (+${Number(
+      `Zonas principales: ${cleanZones || `Urbana: Envío 5 Bs / Moto ${minRideFare} Bs`} (y +240 calles/negocios en 'consultar_zonas_cobertura'; +${Number(
         business?.deliveryPerKmFee ?? 2
       ).toFixed(0)} Bs/km extra tras ${Number(business?.deliveryIncludedKm ?? 2).toFixed(0)} km desde Plaza Principal)\n` +
       `Carrera mín: Moto ${minRideFare.toFixed(0)} Bs | Torito +${toritoSurcharge.toFixed(0)} Bs\n` +

@@ -1098,12 +1098,7 @@ async function sendLoyaltyQrToChat(
   data: any
 ): Promise<boolean> {
   const code = String(data?.codigo || "").trim();
-  const fallbackUrl = String(data?.url || "").trim();
-  // El QR abre la tarjeta digital en el navegador; si no hay URL, se usa el
-  // código para que al menos pueda mostrarse en caja.
-  const payload = code
-    ? `${getAppUrl()}/fidelidad/${encodeURIComponent(code)}`
-    : fallbackUrl;
+  const payload = code;
   if (!payload) return false;
 
   const name = String(data?.nombre || "").trim();
@@ -1114,9 +1109,9 @@ async function sendLoyaltyQrToChat(
 
   const caption =
     `🎁 *${isGenericName ? "Tu tarjeta TropiGO" : `Tarjeta de ${name}`}*\n` +
-    `Código ${code || "-"} · ${stamps}/${needed} sellos\n` +
+    `Código ${code} · ${stamps}/${needed} sellos\n` +
     (firstPrizeAt > 0 ? `Primera ruleta en el servicio ${firstPrizeAt}.\n` : "") +
-    `Escanea el QR para abrir tu tarjeta digital y girar tus ruletas.`;
+    `Muestra este QR o tu código ${code} en caja para sumar sellos y canjear premios.`;
 
   try {
     const buffer = await QRCode.toBuffer(payload, {

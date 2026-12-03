@@ -28,8 +28,8 @@ export const zonesTool: IAssistantTool = {
 
       const zones = await prisma.deliveryZone.findMany({
         where: whereClause,
-        include: { city: true },
         orderBy: { baseDeliveryCost: "asc" },
+        take: args.buscar?.trim() ? 10 : 8,
       });
 
       if (zones.length === 0) {
@@ -48,20 +48,13 @@ export const zonesTool: IAssistantTool = {
         } catch {}
 
         return {
-          id: z.id,
           nombre: z.name,
           categoria: geo?.category || "GENERAL",
-          localidad: z.city?.name || "Ivirgarzama",
-          descripcion: z.description,
           calles: geo?.streets || null,
-          dificultadTerreno: geo?.terrainDifficulty || "FACIL",
-          tarifaBaseDeliveryBs: z.baseDeliveryCost,
-          tarifaBaseMototaxiBs: z.baseRideCost,
-          tiempoEstimadoMinutos: z.estimatedMinutes,
-          coordenadas:
-            geo?.latitude && geo?.longitude
-              ? { latitud: geo.latitude, longitud: geo.longitude }
-              : null,
+          dificultad: geo?.terrainDifficulty || "FACIL",
+          deliveryBs: z.baseDeliveryCost,
+          motoBs: z.baseRideCost,
+          min: z.estimatedMinutes,
         };
       });
 

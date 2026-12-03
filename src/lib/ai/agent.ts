@@ -37,8 +37,8 @@ function buildToolResultsMessage(calls: ToolCallResult[]): string {
     } catch {
       serialized = String(call.result);
     }
-    if (serialized.length > 2400) {
-      serialized = `${serialized.slice(0, 2400)}…`;
+    if (serialized.length > 1600) {
+      serialized = `${serialized.slice(0, 1600)}…`;
     }
     return `- ${call.tool}: ${serialized}`;
   });
@@ -46,7 +46,7 @@ function buildToolResultsMessage(calls: ToolCallResult[]): string {
   return (
     "[RESULTADOS DE HERRAMIENTAS]\n" +
     blocks.join("\n") +
-    "\nUsa solo estos datos. Responde al cliente en máximo 2-3 líneas cortas con 1-3 emojis (salvo resumen oficial de pedido) y haz una sola pregunta si falta algún dato."
+    "\nUsa solo estos datos. Responde en máx. 3 líneas cortas con 1-3 emojis (salvo resumen oficial) y haz 1 pregunta si falta algo."
   );
 }
 
@@ -83,7 +83,7 @@ export async function runAgentChat(input: AgentChatInput): Promise<CompletionRes
       {
         tools: toolDefinitions,
         toolChoice: "auto",
-        maxTokens: 480,
+        maxTokens: 360,
         toolContext: input.toolContext,
       },
       config
