@@ -20,6 +20,8 @@ import {
   ExternalLink,
   User,
 } from "lucide-react";
+import type { LoyaltyPrize } from "@/lib/loyalty/prizes";
+import { PrizesManager } from "./prizes-manager";
 
 interface CustomerListItem {
   id: string;
@@ -80,11 +82,13 @@ export function FidelidadClient({
   selectedCard,
   settings,
   search,
+  initialPrizes,
 }: {
   customers: CustomerListItem[];
   selectedCard: SelectedCard | null;
   settings: SettingsInfo;
   search: string;
+  initialPrizes: LoyaltyPrize[];
 }) {
   const router = useRouter();
   const [action, setAction] = useState<
@@ -623,6 +627,8 @@ export function FidelidadClient({
           </div>
         )}
       </div>
+
+      <PrizesManager initialPrizes={initialPrizes} />
     </div>
   );
 }

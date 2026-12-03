@@ -5,6 +5,7 @@ import {
   getLoyaltySettings,
   getLoyaltySummary,
 } from "@/lib/loyalty/service";
+import { getConfiguredLoyaltyPrizes } from "@/lib/loyalty/prizes";
 import { FidelidadClient } from "./fidelidad-client";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function FidelidadPage({
       }
     : {};
 
-  const [settings, business, rawCustomers] = await Promise.all([
+  const [settings, business, rawCustomers, initialPrizes] = await Promise.all([
     getLoyaltySettings(),
     prisma.businessProfile.findFirst({
       select: { name: true, phone: true, address: true },
@@ -50,6 +51,7 @@ export default async function FidelidadPage({
       orderBy: { updatedAt: "desc" },
       take: 50,
     }),
+    getConfiguredLoyaltyPrizes(true),
   ]);
 
   // Los clientes existentes reciben su código de QR la primera vez que se
@@ -112,6 +114,7 @@ export default async function FidelidadPage({
         businessAddress: business?.address || "",
       }}
       search={search}
+      initialPrizes={initialPrizes}
     />
   );
 }

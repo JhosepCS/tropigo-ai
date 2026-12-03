@@ -1,3 +1,5 @@
+import { prisma } from "../prisma";
+
 /**
  * Catálogo de premios de la ruleta de fidelidad TropiGO.
  *
@@ -139,10 +141,140 @@ export const LOYALTY_PRIZES: LoyaltyPrize[] = [
   },
 ];
 
+export const DEFAULT_LOYALTY_PRIZES: LoyaltyPrize[] = LOYALTY_PRIZES;
+
+const PRIZES_PROVIDER_KEY = "loyalty_prizes";
+const PRIZES_CACHE_TTL_MS = 15_000;
+
+let cachedPrizes: LoyaltyPrize[] | null = null;
+let cachedPrizesAt = 0;
+
+function sanitizePrize(raw: any, index: number): LoyaltyPrize | null {
+  if (!raw || typeof raw !== "object") return null;
+  const title = String(raw.title || "").trim();
+  if (!title) return null;
+
+  const validKinds: LoyaltyPrizeKind[] = [
+    "ORDER_PERCENT",
+    "ORDER_FIXED",
+    "DELIVERY_FREE",
+    "RIDE_PERCENT",
+    "RIDE_FIXED",
+    "RIDE_PRIORITY",
+  ];
+  const kind: LoyaltyPrizeKind = validKinds.includes(raw.kind)
+    ? raw.kind
+    : "ORDER_PERCENT";
+
+  const tiers: LoyaltyPrizeTier[] = Array.isArray(raw.tiers)
+    ? raw.tiers.filter((t: any): t is LoyaltyPrizeTier => t === "FIRST" || t === "FULL")
+    : [];
+
+  const minAmountNum =
+    raw.minAmount !== undefined && raw.minAmount !== null && raw.minAmount !== ""
+      ? Math.max(0, Number(raw.minAmount) || 0)
+      : undefined;
+
+  return {
+    id:
+      String(raw.id || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, "_") || `prize_${Date.now()}_${index}`,
+    title: title.slice(0, 80),
+    description: String(raw.description || title).trim().slice(0, 220),
+    kind,
+    value: Math.max(0, Number(raw.value) || 0),
+    ...(minAmountNum !== undefined && minAmountNum > 0 ? { minAmount: minAmountNum } : {}),
+    weight: Math.max(1, Math.round(Number(raw.weight) || 10)),
+    emoji: String(raw.emoji || "🎁").trim().slice(0, 8) || "🎁",
+    color: /^#[0-9a-fA-F]{6}$/.test(String(raw.color || ""))
+      ? String(raw.color)
+      : "#10b981",
+    tiers: tiers.length > 0 ? tiers : ["FULL"],
+  };
+}
+
+export async function getConfiguredLoyaltyPrizes(
+  forceRefresh = false
+): Promise<LoyaltyPrize[]> {
+  if (
+    !forceRefresh &&
+    cachedPrizes &&
+    Date.now() - cachedPrizesAt < PRIZES_CACHE_TTL_MS
+  ) {
+    return cachedPrizes;
+  }
+
+  try {
+    const row = await prisma.integration.findUnique({
+      where: { provider: PRIZES_PROVIDER_KEY },
+      select: { settingsJson: true },
+    });
+    if (row?.settingsJson) {
+      const parsed = JSON.parse(row.settingsJson);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const cleaned = parsed
+          .map((item, idx) => sanitizePrize(item, idx))
+          .filter((p): p is LoyaltyPrize => p !== null);
+        if (cleaned.length > 0) {
+          cachedPrizes = cleaned;
+          cachedPrizesAt = Date.now();
+          return cleaned;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("[Loyalty Prizes] No se pudieron cargar premios personalizados:", err);
+  }
+
+  cachedPrizes = DEFAULT_LOYALTY_PRIZES;
+  cachedPrizesAt = Date.now();
+  return DEFAULT_LOYALTY_PRIZES;
+}
+
+export async function saveConfiguredLoyaltyPrizes(
+  prizes: LoyaltyPrize[]
+): Promise<LoyaltyPrize[]> {
+  const cleaned = prizes
+    .map((item, idx) => sanitizePrize(item, idx))
+    .filter((p): p is LoyaltyPrize => p !== null);
+
+  if (cleaned.length === 0) {
+    throw new Error("Debe haber al menos un premio configurado en la ruleta.");
+  }
+
+  await prisma.integration.upsert({
+    where: { provider: PRIZES_PROVIDER_KEY },
+    update: {
+      settingsJson: JSON.stringify(cleaned),
+      status: "connected",
+    },
+    create: {
+      provider: PRIZES_PROVIDER_KEY,
+      name: "Premios de Ruleta TropiGO",
+      status: "connected",
+      settingsJson: JSON.stringify(cleaned),
+    },
+  });
+
+  cachedPrizes = cleaned;
+  cachedPrizesAt = Date.now();
+  return cleaned;
+}
+
+export async function resetConfiguredLoyaltyPrizes(): Promise<LoyaltyPrize[]> {
+  return saveConfiguredLoyaltyPrizes(DEFAULT_LOYALTY_PRIZES);
+}
+
+function getActivePrizesSync(): LoyaltyPrize[] {
+  return cachedPrizes && cachedPrizes.length > 0 ? cachedPrizes : LOYALTY_PRIZES;
+}
+
 export function getLoyaltyPrizesForTier(
   tier: LoyaltyPrizeTier
 ): LoyaltyPrize[] {
-  return LOYALTY_PRIZES.filter((prize) => prize.tiers.includes(tier));
+  const pool = getActivePrizesSync().filter((prize) => prize.tiers.includes(tier));
+  return pool.length > 0 ? pool : getActivePrizesSync();
 }
 
 export function pickWeightedPrize(
@@ -156,11 +288,15 @@ export function pickWeightedPrize(
     target -= Math.max(0, prize.weight);
     if (target < 0) return prize;
   }
-  return pool[pool.length - 1] || LOYALTY_PRIZES[0];
+  return pool[pool.length - 1] || getActivePrizesSync()[0];
 }
 
 export function findLoyaltyPrize(prizeId: string): LoyaltyPrize | null {
-  return LOYALTY_PRIZES.find((prize) => prize.id === prizeId) || null;
+  return (
+    getActivePrizesSync().find((prize) => prize.id === prizeId) ||
+    LOYALTY_PRIZES.find((prize) => prize.id === prizeId) ||
+    null
+  );
 }
 
 export function isOrderPrize(kind: string): boolean {

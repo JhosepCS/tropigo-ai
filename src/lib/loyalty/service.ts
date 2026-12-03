@@ -7,6 +7,7 @@ import { getAppUrl } from "../app-url";
 import {
   calculatePrizeDiscount,
   findLoyaltyPrize,
+  getConfiguredLoyaltyPrizes,
   getLoyaltyPrizesForTier,
   isOrderPrize,
   isRidePrize,
@@ -230,6 +231,7 @@ export async function ensureLoyaltyCode(
 export async function getLoyaltySettings(
   db: LoyaltyDb = prisma
 ): Promise<LoyaltySettings> {
+  await getConfiguredLoyaltyPrizes();
   const business = await db.businessProfile.findFirst({
     select: {
       name: true,
