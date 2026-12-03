@@ -3,6 +3,7 @@ import { IAssistantTool } from "./types";
 import { findActiveZoneForQuery, OrderToolContext } from "../../orders/order-service";
 import { calculateRideFare, getRideFareConfig } from "../../rides/fare";
 import {
+  calcularDistanciaLineaRectaKm,
   estimarTiempoMinutos,
 } from "../../geo/distance";
 import { calcularDeliveryDesdeCentro } from "../../geo/delivery-center";
@@ -23,7 +24,11 @@ export const deliveryFeesTool: IAssistantTool = {
       },
       destino: {
         type: "string",
-        description: "Zona, barrio o dirección de destino en Ivirgarzama. Debe coincidir con una zona activa.",
+        description: "Zona, barrio, negocio o calle de destino en Ivirgarzama.",
+      },
+      origen: {
+        type: "string",
+        description: "Opcional para MOTOTAXI: lugar, negocio o barrio de recogida del cliente en Ivirgarzama.",
       },
       vehiculo: {
         type: "string",
@@ -51,6 +56,7 @@ export const deliveryFeesTool: IAssistantTool = {
     args: {
       tipo: "DELIVERY" | "MOTOTAXI";
       destino: string;
+      origen?: string;
       vehiculo?: "MOTO" | "TORITO";
       comercio?: string;
       latitud?: number;
@@ -76,7 +82,7 @@ export const deliveryFeesTool: IAssistantTool = {
             ? "La zona indicada coincide con más de una zona de cobertura. Pide al cliente que precise el barrio exacto."
             : "No se encontró una zona de cobertura oficial para ese destino. No inventes una tarifa.",
           tarifaMinimaCarreraBs: fareConfig.minFare,
-          zonasDisponibles: zoneLookup.zones.map((z) => ({
+          zonasDisponibles: zoneLookup.zones.slice(0, 8).map((z) => ({
             id: z.id,
             nombre: z.name,
             descripcion: z.description,
@@ -162,8 +168,53 @@ export const deliveryFeesTool: IAssistantTool = {
       }
 
       if (args.tipo === "MOTOTAXI") {
+        let destGeo: any = null;
+        try {
+          if (zone.polygonGeoJson) destGeo = JSON.parse(zone.polygonGeoJson);
+        } catch {}
+
+        let originLat = typeof args.latitud === "number" ? args.latitud : null;
+        let originLng = typeof args.longitud === "number" ? args.longitud : null;
+        let originName = originLat != null && originLng != null ? "Tu ubicación GPS" : null;
+
+        if ((originLat == null || originLng == null) && args.origen?.trim()) {
+          const originLookup = await findActiveZoneForQuery(args.origen.trim());
+          if (originLookup.zone?.polygonGeoJson) {
+            try {
+              const origGeo = JSON.parse(originLookup.zone.polygonGeoJson);
+              if (typeof origGeo?.latitude === "number" && typeof origGeo?.longitude === "number") {
+                originLat = origGeo.latitude;
+                originLng = origGeo.longitude;
+                originName = originLookup.zone.name;
+              }
+            } catch {}
+          }
+        }
+
+        let baseRide = zone.baseRideCost;
+        let tipoCarrera: "CORTA" | "MEDIA" | "LARGA" =
+          baseRide <= 10 ? "CORTA" : baseRide <= 15 ? "MEDIA" : "LARGA";
+
+        if (
+          originLat != null &&
+          originLng != null &&
+          typeof destGeo?.latitude === "number" &&
+          typeof destGeo?.longitude === "number"
+        ) {
+          const straightKm = calcularDistanciaLineaRectaKm(
+            { latitude: originLat, longitude: originLng },
+            { latitude: destGeo.latitude, longitude: destGeo.longitude }
+          );
+          distanciaKm = Math.round(straightKm * 1.25 * 100) / 100;
+          const diff = String(destGeo?.terrainDifficulty || "FACIL").toUpperCase();
+          const diffBonus = diff === "ALTA" ? 5 : diff === "MEDIA" ? 2 : 0;
+          const extraKm = Math.max(0, distanciaKm - 1.4);
+          baseRide = Math.max(fareConfig.minFare, Math.round(fareConfig.minFare + extraKm * 2.5 + diffBonus));
+          tipoCarrera = distanciaKm <= 1.5 ? "CORTA" : distanciaKm <= 2.8 ? "MEDIA" : "LARGA";
+        }
+
         const breakdown = calculateRideFare({
-          zoneFare: zone.baseRideCost,
+          zoneFare: baseRide,
           vehicleType: args.vehiculo,
           config: fareConfig,
         });
@@ -175,6 +226,9 @@ export const deliveryFeesTool: IAssistantTool = {
             : zone.estimatedMinutes - 5
         );
         detalleTarifa = {
+          tipoCarrera,
+          origen: originName,
+          dificultadTerreno: destGeo?.terrainDifficulty || "FACIL",
           tarifaBaseZonaBs: breakdown.baseFare,
           tarifaMinimaBs: breakdown.minimumFare,
           recargoToritoBs: breakdown.toritoSurcharge,
@@ -222,9 +276,11 @@ export const deliveryFeesTool: IAssistantTool = {
         metodosPagoPermitidos: paymentModes,
         mensajeOficial:
           args.tipo === "MOTOTAXI"
-            ? `🛵 Tarifa oficial de mototaxi hacia ${args.destino} (${zone.name}): ${tarifaFinal.toFixed(
+            ? `🛵 Tarifa oficial de mototaxi (${(detalleTarifa as any)?.tipoCarrera || "CORTA"}) hacia ${args.destino} (${zone.name}): ${tarifaFinal.toFixed(
                 2
-              )} Bs. (${args.vehiculo === "TORITO" ? "Torito Trimóvil" : "Moto individual"}). Tiempo aprox.: ${tiempoEstimado} min.`
+              )} Bs. (${args.vehiculo === "TORITO" ? "Torito Trimóvil" : "Moto individual"}).` +
+              (distanciaKm != null ? ` Distancia aprox.: ${distanciaKm.toFixed(1)} km.` : "") +
+              ` Tiempo aprox.: ${tiempoEstimado} min.`
             : `📦 Tarifa oficial de delivery hacia ${args.destino} (${zone.name}): ${tarifaFinal.toFixed(
                 2
               )} Bs.` +
