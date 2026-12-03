@@ -204,90 +204,99 @@ export function CatalogoClient({
 
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div>
-          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-            Catálogo & Gastronomía
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5">
-            Comercios, Productos & Promociones
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Gestión de negocios afiliados en Ivirgarzama, cartas gastronómicas con fotos, subida de archivos y promociones activas.
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          <div className="w-full sm:w-64">
-            <Input
-              placeholder="Buscar comercio o producto..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              leftIcon={<Search className="w-4 h-4 text-slate-400" />}
-            />
+      {/* Barra superior estilo PedidosYa con paleta TropiGO */}
+      <div className="rounded-3xl bg-gradient-to-r from-emerald-600 to-emerald-500 p-5 sm:p-6 text-white shadow-sm space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-100">
+                Catálogo TropiGO · Ivirgarzama
+              </span>
+              <h2 className="text-lg sm:text-xl font-black tracking-tight">
+                Restaurantes, Menús y Promociones
+              </h2>
+            </div>
           </div>
-          {activeTab === "promociones" ? (
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Sparkles className="w-4 h-4" />}
-              onClick={() => setIsPromoModalOpen(true)}
-              className="w-full sm:w-auto shadow-sm shrink-0"
-            >
-              Crear Promoción
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Plus className="w-4 h-4" />}
-              onClick={() => setIsModalOpen(true)}
-              className="w-full sm:w-auto shadow-sm shrink-0"
-            >
-              Añadir Producto
-            </Button>
-          )}
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 md:max-w-xl">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Buscar locales, platos o promos..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-full bg-white text-slate-900 placeholder:text-slate-400 pl-10 pr-4 py-2.5 text-xs font-medium shadow-xs outline-none focus:ring-2 focus:ring-emerald-200"
+              />
+            </div>
+            {activeTab === "promociones" ? (
+              <Button
+                variant="secondary"
+                size="md"
+                leftIcon={<Sparkles className="w-4 h-4" />}
+                onClick={() => setIsPromoModalOpen(true)}
+                className="rounded-full bg-white text-emerald-700 hover:bg-emerald-50 font-bold shadow-xs shrink-0"
+              >
+                Nueva Promo
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="md"
+                leftIcon={<Plus className="w-4 h-4" />}
+                onClick={() => setIsModalOpen(true)}
+                className="rounded-full bg-white text-emerald-700 hover:bg-emerald-50 font-bold shadow-xs shrink-0"
+              >
+                Añadir Plato
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800">
-        <button
-          onClick={() => setActiveTab("comercios")}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all ${
-            activeTab === "comercios"
-              ? "border-emerald-600 text-emerald-800 dark:text-emerald-400"
-              : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Store className="w-4 h-4" />
-          <span>Comercios Afiliados ({merchants.length})</span>
-        </button>
+        {/* Pills de navegación estilo PedidosYa */}
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            onClick={() => {
+              setActiveTab("comercios");
+              setViewingMerchantId(null);
+            }}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              activeTab === "comercios"
+                ? "bg-white text-emerald-700 shadow-xs"
+                : "bg-white/15 text-white hover:bg-white/25"
+            }`}
+          >
+            <Store className="w-3.5 h-3.5" />
+            <span>Restaurantes ({merchants.length})</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab("productos")}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all ${
-            activeTab === "productos"
-              ? "border-emerald-600 text-emerald-800 dark:text-emerald-400"
-              : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <UtensilsCrossed className="w-4 h-4" />
-          <span>Productos & Platos ({products.length})</span>
-        </button>
+          <button
+            onClick={() => setActiveTab("productos")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              activeTab === "productos"
+                ? "bg-white text-emerald-700 shadow-xs"
+                : "bg-white/15 text-white hover:bg-white/25"
+            }`}
+          >
+            <UtensilsCrossed className="w-3.5 h-3.5" />
+            <span>Todos los Platos ({products.length})</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab("promociones")}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all ${
-            activeTab === "promociones"
-              ? "border-emerald-600 text-emerald-800 dark:text-emerald-400"
-              : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>Promociones & Ofertas ({promotions.length})</span>
-        </button>
+          <button
+            onClick={() => setActiveTab("promociones")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              activeTab === "promociones"
+                ? "bg-white text-emerald-700 shadow-xs"
+                : "bg-white/15 text-white hover:bg-white/25"
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Todas las Promociones ({promotions.length})</span>
+          </button>
+        </div>
       </div>
 
       {/* Vista de Comercios (Lista o Detalle Individual) */}

@@ -752,6 +752,19 @@ export function ZonasClient({
                           <span className="text-base font-black text-amber-900 dark:text-amber-300">
                             {Number(z.baseRideCost).toFixed(2)} Bs.
                           </span>
+                          <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                            {geo.distanceKm != null
+                              ? geo.distanceKm <= 1.5
+                                ? "Carrera Corta"
+                                : geo.distanceKm <= 2.8
+                                ? "Carrera Media"
+                                : "Carrera Larga"
+                              : Number(z.baseRideCost) <= 10
+                              ? "Carrera Corta"
+                              : Number(z.baseRideCost) <= 15
+                              ? "Carrera Media"
+                              : "Carrera Larga"}
+                          </span>
                         </div>
                       </div>
 
