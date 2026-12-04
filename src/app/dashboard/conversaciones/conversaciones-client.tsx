@@ -798,7 +798,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
       return (
         <span
           title="Doble check gris: Entregado al teléfono"
-          className="text-slate-400 font-bold text-[11px] tracking-tight inline-flex items-center ml-0.5"
+          className="text-[#786673] font-bold text-[11px] tracking-tight inline-flex items-center ml-0.5"
         >
           ✓✓
         </span>
@@ -808,7 +808,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
       return (
         <span
           title="Check simple: Enviado a WhatsApp"
-          className="text-slate-400 font-semibold text-[11px] inline-flex items-center ml-0.5"
+          className="text-[#786673] font-semibold text-[11px] inline-flex items-center ml-0.5"
         >
           ✓
         </span>
@@ -935,15 +935,15 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
       {/* PANEL PRINCIPAL: lista de chats + conversación                   */}
       {/* =============================================================== */}
       <div
-        className="grid min-h-0 flex-1 overflow-hidden rounded-2xl border border-[#EAECF0] bg-white shadow-sm lg:grid-cols-[minmax(250px,320px)_minmax(0,1fr)]"
+        className="grid min-h-0 flex-1 overflow-hidden rounded-2xl border border-[#E6D9C8] bg-white shadow-sm lg:grid-cols-[minmax(250px,320px)_minmax(0,1fr)]"
       >
         {/* ---------------- Lista de conversaciones ---------------- */}
         <aside
-          className={`min-h-0 flex-col border-r border-[#EAECF0] bg-[#FAFAFA] ${
+          className={`min-h-0 flex-col border-r border-[#E6D9C8] bg-[#FAFAFA] ${
             mobileChatOpen ? "hidden lg:flex" : "flex"
           }`}
         >
-          <div className="shrink-0 space-y-2 border-b border-[#EAECF0] bg-white p-2.5">
+          <div className="shrink-0 space-y-2 border-b border-[#E6D9C8] bg-white p-2.5">
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#98A2B3]" />
               <input
@@ -951,12 +951,12 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar por nombre, teléfono o mensaje…"
-                className="w-full rounded-xl border border-[#D0D5DD] bg-[#F9FAFB] py-2 pl-8 pr-8 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] py-2 pl-8 pr-8 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
               {search && (
                 <button
                   onClick={() => setSearch("")}
-                  className="absolute right-2 top-1.5 rounded-lg px-1.5 py-0.5 text-xs font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="absolute right-2 top-1.5 rounded-lg px-1.5 py-0.5 text-xs font-bold text-[#786673] hover:bg-[#E6D9C8] hover:text-[#52434E]"
                   title="Limpiar búsqueda"
                 >
                   ✕
@@ -977,7 +977,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                   className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold transition-colors ${
                     filter === tab.id
                       ? "bg-slate-900 text-white"
-                      : "border border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F2F4F7]"
+                      : "border border-[#E6D9C8] bg-white text-[#475467] hover:bg-[#FDF6EC]"
                   }`}
                 >
                   {tab.label}
@@ -992,16 +992,16 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
             </div>
           )}
 
-          <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-[#EAECF0]">
+          <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-[#E6D9C8]">
             {filtered.length === 0 ? (
-              <div className="space-y-2 p-8 text-center text-xs text-[#667085]">
+              <div className="space-y-2 p-8 text-center text-xs text-[#786673]">
                 <Bot className="mx-auto h-8 w-8 text-slate-300" />
-                <p className="font-semibold text-slate-700">
+                <p className="font-semibold text-[#52434E]">
                   {search.trim()
                     ? "Sin resultados"
                     : "No hay conversaciones en este filtro"}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#786673]">
                   {search.trim()
                     ? "Prueba con otro nombre o número."
                     : "Escribe al +591 57770679 y el chat aparecerá en segundos."}
@@ -1023,7 +1023,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                     className={`flex w-full items-start gap-2.5 p-2.5 text-left transition-colors ${
                       isSelected
                         ? "border-l-4 border-l-emerald-600 bg-emerald-50/70"
-                        : "border-l-4 border-l-transparent hover:bg-[#F2F4F7]"
+                        : "border-l-4 border-l-transparent hover:bg-[#FDF6EC]"
                     }`}
                   >
                     <div
@@ -1038,7 +1038,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className="truncate text-xs font-bold text-[#101828]">
+                        <p className="truncate text-xs font-bold text-[#1E1620]">
                           {(c.customer || c.contact)?.name || "Cliente WhatsApp"}
                         </p>
                         <span className="shrink-0 text-[10px] text-[#98A2B3]">
@@ -1046,7 +1046,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                         </span>
                       </div>
 
-                      <p className="truncate text-[10px] text-[#667085]">
+                      <p className="truncate text-[10px] text-[#786673]">
                         {(c.customer || c.contact)?.phone}
                       </p>
 
@@ -1056,7 +1056,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
 
                       <div className="mt-1 flex items-center gap-1">
                         {cClosed ? (
-                          <span className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
+                          <span className="rounded border border-slate-300 bg-[#E6D9C8] px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
                             📁 Cerrado
                           </span>
                         ) : cTakeover ? (
@@ -1085,7 +1085,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
             <button
               onClick={handleLoadMore}
               disabled={loadingMore}
-              className="shrink-0 border-t border-[#EAECF0] bg-white py-2 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+              className="shrink-0 border-t border-[#E6D9C8] bg-white py-2 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
             >
               {loadingMore ? "Cargando…" : "Cargar chats anteriores"}
             </button>
@@ -1100,11 +1100,11 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
             }`}
           >
             {/* Encabezado del chat */}
-            <div className="shrink-0 border-b border-[#EAECF0] bg-white px-3 py-2">
+            <div className="shrink-0 border-b border-[#E6D9C8] bg-white px-3 py-2">
               <div className="flex items-center gap-2.5">
                 <button
                   onClick={() => setMobileChatOpen(false)}
-                  className="-ml-1 rounded-xl p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+                  className="-ml-1 rounded-xl p-1.5 text-slate-600 hover:bg-[#E6D9C8] hover:text-[#1E1620] lg:hidden"
                   title="Volver a la lista"
                 >
                   <ChevronLeft className="h-5 w-5" />
@@ -1117,7 +1117,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <h4 className="truncate text-xs font-bold text-[#101828] sm:text-sm">
+                    <h4 className="truncate text-xs font-bold text-[#1E1620] sm:text-sm">
                       {(activeConversation.customer || activeConversation.contact)
                         ?.name || "Cliente WhatsApp"}
                     </h4>
@@ -1136,7 +1136,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                       {isTakeover ? "Humano" : "IA activa"}
                     </span>
                   </div>
-                  <p className="truncate text-[11px] text-[#667085]">
+                  <p className="truncate text-[11px] text-[#786673]">
                     <span className="font-mono">
                       {(activeConversation.customer || activeConversation.contact)
                         ?.phone}
@@ -1157,7 +1157,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                   className={`hidden shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold transition sm:flex sm:items-center sm:gap-1.5 ${
                     isTakeover
                       ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                      : "border border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200"
+                      : "border border-[#E6D9C8] bg-[#E6D9C8] text-[#1E1620] hover:bg-slate-200"
                   }`}
                 >
                   {isTakeover ? (
@@ -1188,7 +1188,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
               className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-4"
             >
               {activeMessages.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-xs text-[#667085]">
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-xs text-[#786673]">
                   <MessageSquare className="h-8 w-8 text-slate-300" />
                   <p>
                     {loadedChats[activeConversation.id]
@@ -1232,14 +1232,14 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                         <div
                           className={`whitespace-pre-wrap break-words rounded-2xl p-3 text-xs leading-relaxed shadow-xs ${
                             isCustomer
-                              ? "rounded-tl-none border border-slate-200 bg-white text-slate-900"
+                              ? "rounded-tl-none border border-[#E6D9C8] bg-white text-[#1E1620]"
                               : isHuman
                               ? "rounded-tr-none border border-amber-300 bg-amber-100 font-medium text-amber-950"
-                              : "rounded-tr-none border border-emerald-200 bg-[#DCF8C6] text-slate-900"
+                              : "rounded-tr-none border border-emerald-200 bg-[#DCF8C6] text-[#1E1620]"
                           }`}
                         >
                           {(m.type === "audio" || m.mediaType === "audio") && (
-                            <div className="mb-1.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 p-2">
+                            <div className="mb-1.5 flex items-center gap-2 rounded-xl border border-[#E6D9C8] bg-[#E6D9C8] p-2">
                               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white">
                                 <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
                               </div>
@@ -1283,7 +1283,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                                   href={m.imageUrl || m.mediaUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                                  className="block overflow-hidden rounded-xl border border-[#E6D9C8] bg-[#FDF6EC]"
                                   title="Abrir imagen"
                                 >
                                   <img
@@ -1294,9 +1294,9 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                                   />
                                 </a>
                               ) : (
-                                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 p-2">
+                                <div className="flex items-center gap-2 rounded-xl border border-[#E6D9C8] bg-[#E6D9C8] p-2">
                                   <ImageIcon className="h-4 w-4 shrink-0 text-emerald-600" />
-                                  <span className="text-[11px] font-semibold text-slate-700">
+                                  <span className="text-[11px] font-semibold text-[#52434E]">
                                     Foto recibida
                                   </span>
                                 </div>
@@ -1306,9 +1306,9 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
 
                           {(m.type === "document" ||
                             m.mediaType === "document") && (
-                            <div className="mb-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 p-2">
+                            <div className="mb-1 flex items-center gap-2 rounded-xl border border-[#E6D9C8] bg-[#E6D9C8] p-2">
                               <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
-                              <span className="text-[11px] font-semibold text-slate-800">
+                              <span className="text-[11px] font-semibold text-[#1E1620]">
                                 Documento
                               </span>
                             </div>
@@ -1333,16 +1333,16 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                             </button>
 
                             {expandedTools[m.id] && (
-                              <div className="mt-1 space-y-1.5 rounded-xl border border-[#EAECF0] bg-white p-2.5 text-[10px] shadow-xs">
+                              <div className="mt-1 space-y-1.5 rounded-xl border border-[#E6D9C8] bg-white p-2.5 text-[10px] shadow-xs">
                                 {tools.map((t, idx) => (
                                   <div
                                     key={idx}
-                                    className="border-b border-slate-100 pb-1.5 last:border-none last:pb-0"
+                                    className="border-b border-[#E6D9C8] pb-1.5 last:border-none last:pb-0"
                                   >
                                     <span className="font-mono font-bold text-emerald-700">
                                       {t.tool}()
                                     </span>
-                                    <pre className="mt-0.5 overflow-x-auto rounded bg-slate-50 p-1 font-mono text-[9px] text-slate-700">
+                                    <pre className="mt-0.5 overflow-x-auto rounded bg-[#FDF6EC] p-1 font-mono text-[9px] text-[#52434E]">
                                       {JSON.stringify(t.args, null, 2)}
                                     </pre>
                                   </div>
@@ -1376,9 +1376,9 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
             </div>
 
             {/* Redacción y envío */}
-            <div className="shrink-0 space-y-2 border-t border-[#EAECF0] bg-white p-2.5">
+            <div className="shrink-0 space-y-2 border-t border-[#E6D9C8] bg-white p-2.5">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                <span className="mr-1 flex shrink-0 items-center gap-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <span className="mr-1 flex shrink-0 items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[#786673]">
                   <Sparkles className="h-3 w-3 text-[#004D2E]" />
                   Rápidos
                 </span>
@@ -1389,7 +1389,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                     onClick={() => handleQuickSend(qa.text)}
                     disabled={isSending}
                     title="Enviar este mensaje ahora por WhatsApp"
-                    className="shrink-0 rounded-lg border border-slate-200 bg-[#F4EEF2] px-2 py-1 text-[11px] font-bold text-[#1F0E1C] shadow-2xs transition-colors hover:bg-[#E6F4D7] hover:text-[#003824] disabled:opacity-50"
+                    className="shrink-0 rounded-lg border border-[#E6D9C8] bg-[#F4EEF2] px-2 py-1 text-[11px] font-bold text-[#1F0E1C] shadow-2xs transition-colors hover:bg-[#E6F4D7] hover:text-[#003824] disabled:opacity-50"
                   >
                     {qa.label}
                   </button>
@@ -1415,12 +1415,12 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder="Escribe un mensaje para el cliente…"
-                    className="min-w-0 flex-1 rounded-xl border border-[#D0D5DD] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828] shadow-inner focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="min-w-0 flex-1 rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] px-3 py-2 text-xs text-[#1E1620] shadow-inner focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                   <button
                     type="submit"
                     disabled={!replyText.trim() || isSending}
-                    className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-95 disabled:bg-[#D0D5DD]"
+                    className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-95 disabled:bg-[#E6D9C8]"
                   >
                     {isSending ? (
                       <span className="animate-spin text-xs">⏳</span>
@@ -1445,7 +1445,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                       Mantener la IA activa después de enviar
                     </span>
                   </label>
-                  <span className="hidden text-slate-400 sm:inline">
+                  <span className="hidden text-[#786673] sm:inline">
                     WhatsApp +591 57770679
                   </span>
                 </div>
@@ -1453,7 +1453,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
             </div>
           </section>
         ) : (
-          <section className="hidden min-h-0 items-center justify-center bg-[#F0F2F5] text-xs text-[#667085] lg:flex">
+          <section className="hidden min-h-0 items-center justify-center bg-[#F0F2F5] text-xs text-[#786673] lg:flex">
             Selecciona una conversación para abrir el chat
           </section>
         )}

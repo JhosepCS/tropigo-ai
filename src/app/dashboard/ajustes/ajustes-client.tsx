@@ -290,14 +290,14 @@ export function AjustesClient({
   return (
     <div className="space-y-6 max-w-5xl">
       {/* Navegación por pestañas de Ajustes */}
-      <div className="flex border-b border-[#EAECF0] gap-4">
+      <div className="flex border-b border-[#E6D9C8] gap-4">
         <button
           type="button"
           onClick={() => setActiveTab("whatsapp")}
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "whatsapp"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-[#667085] hover:text-[#101828]"
+              : "border-transparent text-[#786673] hover:text-[#1E1620]"
           }`}
         >
           <Smartphone className="w-4 h-4" />
@@ -313,7 +313,7 @@ export function AjustesClient({
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "general"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-[#667085] hover:text-[#101828]"
+              : "border-transparent text-[#786673] hover:text-[#1E1620]"
           }`}
         >
           <Settings className="w-4 h-4" />
@@ -326,7 +326,7 @@ export function AjustesClient({
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "users"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-[#667085] hover:text-[#101828]"
+              : "border-transparent text-[#786673] hover:text-[#1E1620]"
           }`}
         >
           <Users className="w-4 h-4" />
@@ -347,32 +347,32 @@ export function AjustesClient({
       {activeTab === "general" && (
         <div className="space-y-6">
           {/* 1. Datos Generales y Zona Horaria */}
-          <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#E6D9C8]">
               <Settings className="w-4 h-4 text-emerald-600" />
-              <h3 className="font-semibold text-sm text-[#101828]">Datos de TropiGO en Ivirgarzama</h3>
+              <h3 className="font-semibold text-sm text-[#1E1620]">Datos de TropiGO en Ivirgarzama</h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">Nombre del negocio / Servicio</label>
+                <label className="font-medium text-[#52434E]">Nombre del negocio / Servicio</label>
                 <input
                   type="text"
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">Zona Horaria Oficial</label>
+                <label className="font-medium text-[#52434E]">Zona Horaria Oficial</label>
                 <input
                   type="text"
                   readOnly
                   value="America/La_Paz (UTC-4, Bolivia)"
-                  className="w-full bg-[#F2F4F7] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#475467] cursor-not-allowed font-mono"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#475467] cursor-not-allowed font-mono"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Zona horaria de Bolivia para el registro de pedidos, entregas y turnos.
                 </p>
               </div>
@@ -380,12 +380,12 @@ export function AjustesClient({
           </div>
 
           {/* 2. Marca de la Agencia (White-label) */}
-          <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#E6D9C8]">
               <Building className="w-4 h-4 text-emerald-600" />
               <div>
-                <h3 className="font-semibold text-sm text-[#101828]">Marca y Logotipo</h3>
-                <p className="text-[11px] text-[#667085]">
+                <h3 className="font-semibold text-sm text-[#1E1620]">Marca y Logotipo</h3>
+                <p className="text-[11px] text-[#786673]">
                   Identidad visual que se muestra en el CRM y mensajes del sistema.
                 </p>
               </div>
@@ -393,38 +393,38 @@ export function AjustesClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">Nombre corporativo</label>
+                <label className="font-medium text-[#52434E]">Nombre corporativo</label>
                 <input
                   type="text"
                   value={agencyName}
                   onChange={(e) => setAgencyName(e.target.value)}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">URL del logotipo</label>
+                <label className="font-medium text-[#52434E]">URL del logotipo</label>
                 <input
                   type="text"
                   value={agencyLogo}
                   onChange={(e) => setAgencyLogo(e.target.value)}
                   placeholder="/logo-tropigo.png"
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
               </div>
             </div>
           </div>
 
           {/* 3. Tarifas de carreras */}
-          <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E6D9C8]">
               <div className="flex items-center gap-2">
                 <Bike className="w-4 h-4 text-emerald-600" />
                 <div>
-                  <h3 className="font-semibold text-sm text-[#101828]">
+                  <h3 className="font-semibold text-sm text-[#1E1620]">
                     Tarifas de carreras de mototaxi
                   </h3>
-                  <p className="text-[11px] text-[#667085]">
+                  <p className="text-[11px] text-[#786673]">
                     La carrera mínima es de 10 Bs. El asistente y el formulario público
                     calculan la tarifa con estos valores.
                   </p>
@@ -441,7 +441,7 @@ export function AjustesClient({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Tarifa mínima de carrera (Bs.)
                 </label>
                 <input
@@ -450,15 +450,15 @@ export function AjustesClient({
                   step={0.5}
                   value={rideMinFare}
                   onChange={(e) => setRideMinFare(Number(e.target.value) || 0)}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   No puede ser menor a 10 Bs. Se aplica a todas las zonas.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Tarifa base si no hay zona (Bs.)
                 </label>
                 <input
@@ -467,15 +467,15 @@ export function AjustesClient({
                   step={0.5}
                   value={baseRideFee}
                   onChange={(e) => setBaseRideFee(Number(e.target.value) || 0)}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Se usa cuando el destino no coincide con una zona registrada.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Recargo Torito / trimóvil (Bs.)
                 </label>
                 <input
@@ -486,9 +486,9 @@ export function AjustesClient({
                   onChange={(e) =>
                     setRideToritoSurcharge(Number(e.target.value) || 0)
                   }
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Se suma al precio de la carrera en torito.
                 </p>
               </div>
@@ -505,14 +505,14 @@ export function AjustesClient({
           </div>
 
           {/* 4. Delivery por distancia real */}
-          <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#E6D9C8]">
               <MapPinned className="w-4 h-4 text-emerald-600" />
               <div>
-                <h3 className="font-semibold text-sm text-[#101828]">
+                <h3 className="font-semibold text-sm text-[#1E1620]">
                   Delivery por distancia real
                 </h3>
-                <p className="text-[11px] text-[#667085]">
+                <p className="text-[11px] text-[#786673]">
                   El delivery se cobra por la zona del cliente más un recargo
                   por km desde la Plaza Principal de Ivirgarzama: a mayor
                   distancia, mayor cobro. Si el cliente comparte su ubicación
@@ -523,23 +523,23 @@ export function AjustesClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Nombre del centro de reparto
                 </label>
                 <input
                   type="text"
                   value={deliveryCenterName}
                   onChange={(e) => setDeliveryCenterName(e.target.value)}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                   placeholder="Plaza Principal de Ivirgarzama"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Referencia visible para los clientes al explicar el cobro.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Coordenadas del centro (latitud, longitud)
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -550,7 +550,7 @@ export function AjustesClient({
                     onChange={(e) =>
                       setDeliveryCenterLatitude(Number(e.target.value) || 0)
                     }
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                     placeholder="-17.0315"
                   />
                   <input
@@ -560,17 +560,17 @@ export function AjustesClient({
                     onChange={(e) =>
                       setDeliveryCenterLongitude(Number(e.target.value) || 0)
                     }
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                     placeholder="-64.8615"
                   />
                 </div>
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Por defecto: Plaza Principal de Ivirgarzama.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Kilómetros incluidos en la tarifa de zona
                 </label>
                 <input
@@ -582,15 +582,15 @@ export function AjustesClient({
                   onChange={(e) =>
                     setDeliveryIncludedKm(Number(e.target.value) || 0)
                   }
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Ejemplo: 2 km incluidos. Solo se cobra el excedente.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Recargo por km adicional (Bs.)
                 </label>
                 <input
@@ -602,15 +602,15 @@ export function AjustesClient({
                   onChange={(e) =>
                     setDeliveryPerKmFee(Number(e.target.value) || 0)
                   }
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   0 Bs. = sin recargo por distancia. La tarifa de la zona no cambia.
                 </p>
               </div>
             </div>
 
-            <label className="flex items-start gap-3 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-3 cursor-pointer">
+            <label className="flex items-start gap-3 rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] px-3 py-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={autoAssignRiders}
@@ -618,10 +618,10 @@ export function AjustesClient({
                 className="mt-0.5 w-4 h-4 accent-emerald-600"
               />
               <span>
-                <span className="block font-semibold text-[#344054]">
+                <span className="block font-semibold text-[#52434E]">
                   Asignar repartidor automáticamente al estar LISTO_RECOJO
                 </span>
-                <span className="block text-[10px] text-[#667085]">
+                <span className="block text-[10px] text-[#786673]">
                   Se elige el rider activo y disponible con menos entregas. Si
                   no hay ninguno, el pedido queda listo para asignación manual.
                 </span>
@@ -635,15 +635,15 @@ export function AjustesClient({
           </div>
 
           {/* 5. Fidelidad */}
-          <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E6D9C8]">
               <div className="flex items-center gap-2">
                 <Gift className="w-4 h-4 text-emerald-600" />
                 <div>
-                  <h3 className="font-semibold text-sm text-[#101828]">
+                  <h3 className="font-semibold text-sm text-[#1E1620]">
                     Tarjeta de fidelidad y ruleta de premios
                   </h3>
-                  <p className="text-[11px] text-[#667085]">
+                  <p className="text-[11px] text-[#786673]">
                     Un sello por pedido entregado y, si lo activas, también por
                     cada carrera de mototaxi finalizada. Al completar la tarjeta,
                     el cliente gira la ruleta y gana un premio.
@@ -659,7 +659,7 @@ export function AjustesClient({
               </Link>
             </div>
 
-            <label className="flex items-start gap-3 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-3 cursor-pointer">
+            <label className="flex items-start gap-3 rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] px-3 py-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={loyaltyEnabled}
@@ -667,10 +667,10 @@ export function AjustesClient({
                 className="mt-0.5 w-4 h-4 accent-emerald-600"
               />
               <span>
-                <span className="block font-semibold text-[#344054]">
+                <span className="block font-semibold text-[#52434E]">
                   Programa de fidelidad activo
                 </span>
-                <span className="block text-[10px] text-[#667085]">
+                <span className="block text-[10px] text-[#786673]">
                   Si lo desactivas, no se entregan sellos ni se aplican premios en nuevos pedidos.
                 </span>
               </span>
@@ -678,7 +678,7 @@ export function AjustesClient({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Primera ruleta (servicio)
                 </label>
                 <input
@@ -690,16 +690,16 @@ export function AjustesClient({
                   onChange={(e) =>
                     setLoyaltyFirstPrizeAt(Number(e.target.value) || 7)
                   }
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Se activa en el servicio {loyaltyFirstPrizeAt}. No reinicia los
                   sellos: el cliente sigue avanzando a la ruleta final.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Ruleta final (servicio)
                 </label>
                 <input
@@ -715,16 +715,16 @@ export function AjustesClient({
                       setLoyaltyFirstPrizeAt(Math.max(2, value - 1));
                     }
                   }}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   La tarjeta se completa en el servicio {loyaltyStampsRequired} y
                   la ruleta final reinicia los sellos.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Texto del premio
                 </label>
                 <input
@@ -732,15 +732,15 @@ export function AjustesClient({
                   maxLength={120}
                   value={loyaltyRewardDescription}
                   onChange={(e) => setLoyaltyRewardDescription(e.target.value)}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Se muestra en la tarjeta pública y en el resumen del pedido.
                 </p>
               </div>
             </div>
 
-            <label className="flex items-start gap-3 rounded-xl border border-[#EAECF0] px-3 py-3 cursor-pointer">
+            <label className="flex items-start gap-3 rounded-xl border border-[#E6D9C8] px-3 py-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={loyaltyRewardFreeDelivery}
@@ -748,17 +748,17 @@ export function AjustesClient({
                 className="mt-0.5 w-4 h-4 accent-emerald-600"
               />
               <span>
-                <span className="block font-semibold text-[#344054]">
+                <span className="block font-semibold text-[#52434E]">
                   El premio también cubre el costo de envío
                 </span>
-                <span className="block text-[10px] text-[#667085]">
+                <span className="block text-[10px] text-[#786673]">
                   Si está desmarcado, el premio de envío gratis se cobra aparte.
                   Los demás premios de la ruleta no cambian.
                 </span>
               </span>
             </label>
 
-            <label className="flex items-start gap-3 rounded-xl border border-[#EAECF0] px-3 py-3 cursor-pointer">
+            <label className="flex items-start gap-3 rounded-xl border border-[#E6D9C8] px-3 py-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={loyaltyCountRides}
@@ -766,10 +766,10 @@ export function AjustesClient({
                 className="mt-0.5 w-4 h-4 accent-emerald-600"
               />
               <span>
-                <span className="block font-semibold text-[#344054]">
+                <span className="block font-semibold text-[#52434E]">
                   Las carreras de mototaxi también suman sellos
                 </span>
-                <span className="block text-[10px] text-[#667085]">
+                <span className="block text-[10px] text-[#786673]">
                   Si está marcado, cada carrera FINALIZADA suma 1 sello. Si lo
                   desmarcas, las carreras solo se muestran como dato adicional y
                   la tarjeta avanza únicamente con pedidos entregados.
@@ -779,28 +779,28 @@ export function AjustesClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="font-medium text-[#344054]">
+                <label className="font-medium text-[#52434E]">
                   Promoción de sellos dobles hasta
                 </label>
                 <input
                   type="date"
                   value={loyaltyDoubleStampsUntil}
                   onChange={(e) => setLoyaltyDoubleStampsUntil(e.target.value)}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
-                <p className="text-[10px] text-[#667085]">
+                <p className="text-[10px] text-[#786673]">
                   Déjalo vacío para desactivar. Mientras esté vigente, cada pedido
                   entregado o carrera finalizada suma 2 sellos.
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F9FAFB] border border-[#EAECF0] px-3 py-3">
-                <p className="text-[10px] font-bold uppercase text-[#667085]">
+              <div className="rounded-xl bg-[#FDF6EC] border border-[#E6D9C8] px-3 py-3">
+                <p className="text-[10px] font-bold uppercase text-[#786673]">
                   Niveles de fidelidad
                 </p>
-                <p className="mt-1 text-[11px] text-[#344054]">
+                <p className="mt-1 text-[11px] text-[#52434E]">
                   🥉 Bronce: 0-9 servicios · 🥈 Plata: 10-29 · 🥇 Oro: 30+
                 </p>
-                <p className="mt-1 text-[10px] text-[#667085]">
+                <p className="mt-1 text-[10px] text-[#786673]">
                   Los niveles son informativos y se muestran en la tarjeta y en el
                   contexto del asistente.
                 </p>
@@ -817,15 +817,15 @@ export function AjustesClient({
           </div>
 
           {/* 6. Métodos de pago y QR */}
-          <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E6D9C8]">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-emerald-600" />
                 <div>
-                  <h3 className="font-semibold text-sm text-[#101828]">
+                  <h3 className="font-semibold text-sm text-[#1E1620]">
                     Pagos por QR y billeteras digitales
                   </h3>
-                  <p className="text-[11px] text-[#667085]">
+                  <p className="text-[11px] text-[#786673]">
                     Activa los métodos que acepta TropiGO y carga el QR o los datos
                     de cuenta. El cliente paga desde el enlace público y reporta el
                     pago; un operador lo verifica.
@@ -844,7 +844,7 @@ export function AjustesClient({
                   className={`rounded-2xl border p-3 space-y-3 ${
                     method.enabled
                       ? "border-emerald-200 bg-emerald-50/40"
-                      : "border-[#EAECF0] bg-[#F9FAFB]"
+                      : "border-[#E6D9C8] bg-[#FDF6EC]"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -860,10 +860,10 @@ export function AjustesClient({
                         className="w-4 h-4 accent-emerald-600"
                       />
                       <span className="text-base">{method.emoji}</span>
-                      <span className="font-bold text-[#101828]">
+                      <span className="font-bold text-[#1E1620]">
                         {method.label}
                       </span>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase text-[#667085] border border-[#EAECF0]">
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase text-[#786673] border border-[#E6D9C8]">
                         {method.type === "CASH"
                           ? "Efectivo"
                           : method.type === "QR"
@@ -886,7 +886,7 @@ export function AjustesClient({
                     ) : (
                       <label
                         htmlFor={`qr-upload-${method.id}`}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#D0D5DD] bg-white px-2 py-1 text-[10px] font-bold text-[#344054]"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E6D9C8] bg-white px-2 py-1 text-[10px] font-bold text-[#52434E]"
                       >
                         <Upload className="w-3 h-3" />
                         Subir QR
@@ -905,7 +905,7 @@ export function AjustesClient({
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold uppercase text-[#667085]">
+                      <label className="text-[10px] font-bold uppercase text-[#786673]">
                         Nombre visible
                       </label>
                       <input
@@ -917,11 +917,11 @@ export function AjustesClient({
                             label: e.target.value,
                           })
                         }
-                        className="w-full rounded-xl border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[11px] text-[#101828]"
+                        className="w-full rounded-xl border border-[#E6D9C8] bg-white px-2.5 py-1.5 text-[11px] text-[#1E1620]"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold uppercase text-[#667085]">
+                      <label className="text-[10px] font-bold uppercase text-[#786673]">
                         Titular
                       </label>
                       <input
@@ -933,11 +933,11 @@ export function AjustesClient({
                             accountName: e.target.value,
                           })
                         }
-                        className="w-full rounded-xl border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[11px] text-[#101828]"
+                        className="w-full rounded-xl border border-[#E6D9C8] bg-white px-2.5 py-1.5 text-[11px] text-[#1E1620]"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold uppercase text-[#667085]">
+                      <label className="text-[10px] font-bold uppercase text-[#786673]">
                         Cuenta / celular
                       </label>
                       <input
@@ -949,11 +949,11 @@ export function AjustesClient({
                             accountNumber: e.target.value,
                           })
                         }
-                        className="w-full rounded-xl border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[11px] text-[#101828]"
+                        className="w-full rounded-xl border border-[#E6D9C8] bg-white px-2.5 py-1.5 text-[11px] text-[#1E1620]"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold uppercase text-[#667085]">
+                      <label className="text-[10px] font-bold uppercase text-[#786673]">
                         Instrucciones
                       </label>
                       <input
@@ -965,13 +965,13 @@ export function AjustesClient({
                             instructions: e.target.value,
                           })
                         }
-                        className="w-full rounded-xl border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[11px] text-[#101828]"
+                        className="w-full rounded-xl border border-[#E6D9C8] bg-white px-2.5 py-1.5 text-[11px] text-[#1E1620]"
                       />
                     </div>
                   </div>
 
                   {method.qrImage && (
-                    <div className="flex items-center gap-3 rounded-xl border border-[#EAECF0] bg-white p-2">
+                    <div className="flex items-center gap-3 rounded-xl border border-[#E6D9C8] bg-white p-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={method.qrImage}
@@ -982,7 +982,7 @@ export function AjustesClient({
                         <p className="text-[10px] font-bold text-emerald-700">
                           QR cargado
                         </p>
-                        <p className="text-[9px] text-[#667085]">
+                        <p className="text-[9px] text-[#786673]">
                           Se muestra en la página pública de pago.
                         </p>
                       </div>
@@ -1000,14 +1000,14 @@ export function AjustesClient({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[10px] text-[#667085]">
+              <p className="text-[10px] text-[#786673]">
                 Los QRs se guardan en la base de datos del negocio. No se envían a
                 servicios externos.
               </p>
               <button
                 type="button"
                 onClick={handleSavePayments}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#101828] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D2939]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1E1620] px-4 py-2 text-xs font-bold text-white hover:bg-[#2A1A2C]"
               >
                 {paymentSaved ? (
                   <Check className="w-4 h-4" />
@@ -1043,23 +1043,23 @@ export function AjustesClient({
       {/* SECCIÓN: USUARIOS DEL EQUIPO                                             */}
       {/* ========================================================================= */}
       {activeTab === "users" && (
-        <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+        <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E6D9C8]">
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-emerald-600" />
-              <h3 className="font-semibold text-sm text-[#101828]">Usuarios del Equipo TropiGO</h3>
+              <h3 className="font-semibold text-sm text-[#1E1620]">Usuarios del Equipo TropiGO</h3>
             </div>
-            <span className="text-xs bg-[#F2F4F7] text-[#475467] px-2.5 py-1 rounded-full font-medium">
+            <span className="text-xs bg-[#FDF6EC] text-[#475467] px-2.5 py-1 rounded-full font-medium">
               {users.length} usuario(s)
             </span>
           </div>
 
-          <div className="divide-y divide-[#EAECF0]">
+          <div className="divide-y divide-[#E6D9C8]">
             {users.map((u) => (
               <div key={u.id} className="py-3 flex items-center justify-between">
                 <div>
-                  <p className="font-semibold text-[#101828]">{u.name}</p>
-                  <p className="text-[11px] text-[#667085]">{u.email}</p>
+                  <p className="font-semibold text-[#1E1620]">{u.name}</p>
+                  <p className="text-[11px] text-[#786673]">{u.email}</p>
                 </div>
                 <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md font-bold uppercase">
                   {u.role}

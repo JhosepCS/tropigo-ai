@@ -252,20 +252,20 @@ export function LiquidacionesClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:font-display font-display text-2xl font-bold text-[#1E1620] tracking-tight">
               Cierre de Caja & Liquidaciones
             </h1>
             <span className="text-xs bg-[#573B59]/10 text-[#573B59] border border-[#573B59]/20 font-black px-2.5 py-0.5 rounded-full">
               Ivirgarzama
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-[#52434E] mt-1">
             Auditoría de recaudación de motorizados, cruce de efectivo vs QR y rendición con restaurantes.
           </p>
         </div>
 
         {/* Selector de periodo rápido */}
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200">
+        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#E6D9C8] border border-[#E6D9C8]">
           <button
             onClick={() => {
               setPeriodPreset("today");
@@ -273,8 +273,8 @@ export function LiquidacionesClient({
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
               periodPreset === "today"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-[#1E1620] shadow-sm"
+                : "text-slate-600 hover:text-[#1E1620]"
             }`}
           >
             Hoy
@@ -286,8 +286,8 @@ export function LiquidacionesClient({
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
               periodPreset === "yesterday"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-[#1E1620] shadow-sm"
+                : "text-slate-600 hover:text-[#1E1620]"
             }`}
           >
             Ayer
@@ -299,8 +299,8 @@ export function LiquidacionesClient({
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
               periodPreset === "week"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-[#1E1620] shadow-sm"
+                : "text-slate-600 hover:text-[#1E1620]"
             }`}
           >
             Últimos 7 días
@@ -310,7 +310,7 @@ export function LiquidacionesClient({
             variant="ghost"
             onClick={() => (activeTab === "live" ? fetchLiveAudit() : fetchHistory())}
             disabled={loading}
-            className="h-8 px-2 text-slate-600 hover:text-slate-900"
+            className="h-8 px-2 text-slate-600 hover:text-[#1E1620]"
             title="Recargar datos"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -340,22 +340,22 @@ export function LiquidacionesClient({
       {/* Tarjetas KPI de Resumen General */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Total Servicios */}
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400">
+        <div className="p-4 rounded-3xl bg-white border border-[#E6D9C8] shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-[#786673]">
             <span className="text-[11px] font-bold uppercase tracking-wider">Servicios Totales</span>
             <Package className="w-4 h-4 text-[#573B59]" />
           </div>
-          <p className="text-2xl font-black text-slate-900">
+          <p className="font-display font-display text-2xl font-bold text-[#1E1620]">
             {fleetAudit.totalServicesCount}
           </p>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-[#52434E]">
             {fleetAudit.totalOrdersCount} pedidos • {fleetAudit.totalRidesCount} viajes
           </p>
         </div>
 
         {/* KPI 2: Ganancia Bruta Flota */}
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400">
+        <div className="p-4 rounded-3xl bg-white border border-[#E6D9C8] shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-[#786673]">
             <span className="text-[11px] font-bold uppercase tracking-wider">Ganado por Flota</span>
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
@@ -363,12 +363,12 @@ export function LiquidacionesClient({
             {Number(fleetAudit.totalGrossEarnedByRiders || 0).toFixed(2)}{" "}
             <span className="text-xs font-bold">Bs.</span>
           </p>
-          <p className="text-[11px] text-slate-500">Tarifas de delivery y mototaxi</p>
+          <p className="text-[11px] text-[#52434E]">Tarifas de delivery y mototaxi</p>
         </div>
 
         {/* KPI 3: Efectivo Físico en Mano */}
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400">
+        <div className="p-4 rounded-3xl bg-white border border-[#E6D9C8] shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-[#786673]">
             <span className="text-[11px] font-bold uppercase tracking-wider">Efectivo en Bolsillo</span>
             <Wallet className="w-4 h-4 text-amber-600" />
           </div>
@@ -376,12 +376,12 @@ export function LiquidacionesClient({
             {Number(fleetAudit.totalCashCollectedInHand || 0).toFixed(2)}{" "}
             <span className="text-xs font-bold">Bs.</span>
           </p>
-          <p className="text-[11px] text-slate-500">Cobrado al cliente en mano</p>
+          <p className="text-[11px] text-[#52434E]">Cobrado al cliente en mano</p>
         </div>
 
         {/* KPI 4: Rendición a Central */}
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400">
+        <div className="p-4 rounded-3xl bg-white border border-[#E6D9C8] shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-[#786673]">
             <span className="text-[11px] font-bold uppercase tracking-wider">Comida a Rendir</span>
             <ArrowUpRight className="w-4 h-4 text-rose-600" />
           </div>
@@ -389,19 +389,19 @@ export function LiquidacionesClient({
             {Number(fleetAudit.totalRestaurantSubtotals || 0).toFixed(2)}{" "}
             <span className="text-xs font-bold">Bs.</span>
           </p>
-          <p className="text-[11px] text-slate-500">Subtotal que pertenece a cocina</p>
+          <p className="text-[11px] text-[#52434E]">Subtotal que pertenece a cocina</p>
         </div>
       </div>
 
       {/* Selector de Pestañas y Barra de Búsqueda */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6D9C8] pb-3">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setActiveTab("live")}
             className={`px-4 py-2 rounded-2xl text-xs font-black transition-all flex items-center gap-2 ${
               activeTab === "live"
                 ? "bg-slate-900 text-white shadow-sm"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                : "bg-[#E6D9C8] text-slate-600 hover:bg-slate-200"
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
@@ -419,7 +419,7 @@ export function LiquidacionesClient({
             className={`px-4 py-2 rounded-2xl text-xs font-black transition-all flex items-center gap-2 ${
               activeTab === "history"
                 ? "bg-slate-900 text-white shadow-sm"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                : "bg-[#E6D9C8] text-slate-600 hover:bg-slate-200"
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -431,12 +431,12 @@ export function LiquidacionesClient({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#786673]" />
           <Input
             placeholder="Buscar por conductor, placa..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-9 text-xs rounded-2xl bg-white border-slate-200"
+            className="pl-9 h-9 text-xs rounded-2xl bg-white border-[#E6D9C8]"
           />
         </div>
       </div>
@@ -445,12 +445,12 @@ export function LiquidacionesClient({
       {activeTab === "live" && (
         <div className="space-y-4">
           {filteredAudits.length === 0 ? (
-            <div className="p-12 text-center rounded-3xl bg-white border border-slate-200">
+            <div className="p-12 text-center rounded-3xl bg-white border border-[#E6D9C8]">
               <Bike className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-800">
+              <p className="text-sm font-bold text-[#1E1620]">
                 No hay conductores activos registrados
               </p>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+              <p className="text-xs text-[#52434E] mt-1 max-w-sm mx-auto">
                 Los conductores registrados aparecerán aquí para auditar sus cobros de carreras y pedidos.
               </p>
             </div>
@@ -463,20 +463,20 @@ export function LiquidacionesClient({
                 return (
                   <div
                     key={item.rider.id}
-                    className="p-5 rounded-3xl bg-white border border-slate-200 hover:border-slate-300 shadow-sm transition-all space-y-4 flex flex-col justify-between"
+                    className="p-5 rounded-3xl bg-white border border-[#E6D9C8] hover:border-slate-300 shadow-sm transition-all space-y-4 flex flex-col justify-between"
                   >
                     {/* Header Conductor */}
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center font-black text-slate-700 text-sm">
+                          <div className="w-10 h-10 rounded-2xl bg-[#E6D9C8] border border-[#E6D9C8] flex items-center justify-center font-black text-[#52434E] text-sm">
                             {item.rider.vehicleType === "TORITO_TRIMOVIL" ? "🛺" : "🏍️"}
                           </div>
                           <div>
-                            <h3 className="font-bold text-slate-900 text-sm leading-tight">
+                            <h3 className="font-bold text-[#1E1620] text-sm leading-tight">
                               {item.rider.name}
                             </h3>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-[11px] text-[#52434E]">
                               {item.rider.vehicleType} • Placa: {item.rider.plateNumber}
                             </p>
                           </div>
@@ -486,7 +486,7 @@ export function LiquidacionesClient({
                           className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
                             item.totalServicesCount > 0
                               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                              : "bg-slate-100 text-slate-500"
+                              : "bg-[#E6D9C8] text-[#52434E]"
                           }`}
                         >
                           {item.totalServicesCount} serv.
@@ -494,27 +494,27 @@ export function LiquidacionesClient({
                       </div>
 
                       {/* Cuadrícula de Números */}
-                      <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-100 text-xs">
-                        <div className="p-2.5 rounded-2xl bg-slate-50 space-y-0.5">
-                          <span className="text-[10px] text-slate-500 font-semibold block">
+                      <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-[#E6D9C8] text-xs">
+                        <div className="p-2.5 rounded-2xl bg-[#FDF6EC] space-y-0.5">
+                          <span className="text-[10px] text-[#52434E] font-semibold block">
                             Ganancia Neta
                           </span>
                           <span className="font-black text-emerald-700 text-sm">
                             {item.netEarned.toFixed(2)} Bs.
                           </span>
-                          <span className="text-[10px] text-slate-400 block">
+                          <span className="text-[10px] text-[#786673] block">
                             {item.totalOrdersCount} ent. • {item.totalRidesCount} viajes
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-2xl bg-slate-50 space-y-0.5">
-                          <span className="text-[10px] text-slate-500 font-semibold block">
+                        <div className="p-2.5 rounded-2xl bg-[#FDF6EC] space-y-0.5">
+                          <span className="text-[10px] text-[#52434E] font-semibold block">
                             Efectivo en Mano
                           </span>
                           <span className="font-black text-amber-700 text-sm">
                             {item.totalCashCollectedInHand.toFixed(2)} Bs.
                           </span>
-                          <span className="text-[10px] text-slate-400 block">
+                          <span className="text-[10px] text-[#786673] block">
                             Cobranza física
                           </span>
                         </div>
@@ -523,14 +523,14 @@ export function LiquidacionesClient({
                       {/* Desglose de comida vs QR */}
                       <div className="mt-3 space-y-1.5 text-[11px] text-slate-600">
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Comida adeudada a cocina:</span>
-                          <span className="font-bold text-slate-800">
+                          <span className="text-[#52434E]">Comida adeudada a cocina:</span>
+                          <span className="font-bold text-[#1E1620]">
                             {item.cashRestaurantSubtotalOwed.toFixed(2)} Bs.
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Servicios cobrados por QR:</span>
-                          <span className="font-bold text-slate-800">
+                          <span className="text-[#52434E]">Servicios cobrados por QR:</span>
+                          <span className="font-bold text-[#1E1620]">
                             {item.totalDigitalOwedToRider.toFixed(2)} Bs.
                           </span>
                         </div>
@@ -545,7 +545,7 @@ export function LiquidacionesClient({
                             ? "bg-rose-50 text-rose-900 border border-rose-200"
                             : isPayable
                             ? "bg-emerald-50 text-emerald-900 border border-emerald-200"
-                            : "bg-slate-100 text-slate-700 border border-slate-200"
+                            : "bg-[#E6D9C8] text-[#52434E] border border-[#E6D9C8]"
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
@@ -554,7 +554,7 @@ export function LiquidacionesClient({
                           ) : isPayable ? (
                             <ArrowDownLeft className="w-4 h-4 text-emerald-600 shrink-0" />
                           ) : (
-                            <CheckCircle2 className="w-4 h-4 text-slate-500 shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-[#52434E] shrink-0" />
                           )}
                           <span className="text-[11px] uppercase tracking-tight">
                             {isOwed
@@ -578,7 +578,7 @@ export function LiquidacionesClient({
                             setSelectedAudit(item);
                             setIsDetailModalOpen(true);
                           }}
-                          className="text-xs h-8 rounded-xl font-bold border-slate-200"
+                          className="text-xs h-8 rounded-xl font-bold border-[#E6D9C8]"
                         >
                           Ver Detalle
                         </Button>
@@ -623,23 +623,23 @@ export function LiquidacionesClient({
 
       {/* CONTENIDO PESTAÑA 2: HISTORIAL DE LIQUIDACIONES */}
       {activeTab === "history" && (
-        <Card className="rounded-3xl border-slate-200 overflow-hidden">
-          <CardHeader className="p-4 sm:p-5 border-b border-slate-100 flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-black text-slate-900 flex items-center gap-2">
+        <Card className="rounded-3xl border-[#E6D9C8] overflow-hidden">
+          <CardHeader className="p-4 sm:p-5 border-b border-[#E6D9C8] flex flex-row items-center justify-between">
+            <CardTitle className="text-sm font-black text-[#1E1620] flex items-center gap-2">
               <FileText className="w-4 h-4 text-[#573B59]" />
               <span>Cierres de Caja Registrados</span>
             </CardTitle>
-            <span className="text-xs text-slate-400">{filteredHistory.length} registros</span>
+            <span className="text-xs text-[#786673]">{filteredHistory.length} registros</span>
           </CardHeader>
 
           <CardContent className="p-0">
             {filteredHistory.length === 0 ? (
               <div className="p-12 text-center">
                 <FileText className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-bold text-slate-800">
+                <p className="text-sm font-bold text-[#1E1620]">
                   No hay cierres de caja registrados en el historial
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#52434E] mt-1">
                   Cuando guardes un cierre desde la pestaña "Cierre en Vivo", quedará archivado aquí.
                 </p>
               </div>
@@ -650,14 +650,14 @@ export function LiquidacionesClient({
                   return (
                     <div
                       key={s.id}
-                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FDF6EC] transition-colors"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-900 text-sm">
+                          <span className="font-bold text-[#1E1620] text-sm">
                             {s.rider.name}
                           </span>
-                          <span className="text-[10px] text-slate-500 px-2 py-0.5 rounded-full bg-slate-100 font-semibold">
+                          <span className="text-[10px] text-[#52434E] px-2 py-0.5 rounded-full bg-[#E6D9C8] font-semibold">
                             {s.rider.vehicleType} • {s.rider.plateNumber}
                           </span>
                           <span
@@ -671,14 +671,14 @@ export function LiquidacionesClient({
                           </span>
                         </div>
 
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-[#52434E]">
                           {s.totalOrdersCount} pedidos • {s.totalRidesCount} viajes • Ganancia:{" "}
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-[#1E1620]">
                             {Number(s.netPayout || 0).toFixed(2)} Bs.
                           </span>
                         </p>
 
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-[#786673]">
                           Registrado el {new Date(s.createdAt).toLocaleDateString("es-BO")}{" "}
                           {new Date(s.createdAt).toLocaleTimeString("es-BO", {
                             hour: "2-digit",
@@ -697,7 +697,7 @@ export function LiquidacionesClient({
                           onClick={() => handleTogglePaid(s.id, s.status)}
                           className={`text-xs h-8 rounded-xl font-bold ${
                             isPaid
-                              ? "border-slate-200 text-slate-700 hover:bg-slate-100"
+                              ? "border-[#E6D9C8] text-[#52434E] hover:bg-[#E6D9C8]"
                               : "bg-emerald-600 hover:bg-emerald-700 text-white"
                           }`}
                         >
@@ -723,16 +723,16 @@ export function LiquidacionesClient({
         {selectedAudit && (
           <div className="space-y-4 text-xs">
             {/* Header Conductor */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div className="p-3.5 rounded-2xl bg-[#FDF6EC] border border-[#E6D9C8] flex items-center justify-between">
               <div>
-                <p className="font-bold text-slate-900 text-sm">
+                <p className="font-bold text-[#1E1620] text-sm">
                   {selectedAudit.rider.name}
                 </p>
-                <p className="text-slate-500 text-[11px]">
+                <p className="text-[#52434E] text-[11px]">
                   {selectedAudit.rider.vehicleType} • Placa {selectedAudit.rider.plateNumber} • Cel: {selectedAudit.rider.phone}
                 </p>
               </div>
-              <span className="text-xs bg-white border border-slate-200 font-bold px-2.5 py-1 rounded-xl text-slate-700">
+              <span className="text-xs bg-white border border-[#E6D9C8] font-bold px-2.5 py-1 rounded-xl text-[#52434E]">
                 {selectedAudit.periodLabel}
               </span>
             </div>
@@ -769,7 +769,7 @@ export function LiquidacionesClient({
 
               <div className="pt-2 border-t border-white/10 flex items-center justify-between">
                 <div>
-                  <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                  <p className="text-[10px] uppercase tracking-wider text-[#786673] font-bold">
                     Balance Final
                   </p>
                   <p className="text-xs font-semibold text-white">
@@ -784,15 +784,15 @@ export function LiquidacionesClient({
 
             {/* Lista de Pedidos Entregados */}
             <div>
-              <h4 className="font-bold text-slate-900 mb-2 flex items-center justify-between">
+              <h4 className="font-bold text-[#1E1620] mb-2 flex items-center justify-between">
                 <span>Pedidos Entregados ({selectedAudit.orders.length})</span>
-                <span className="text-[11px] font-normal text-slate-500">
+                <span className="text-[11px] font-normal text-[#52434E]">
                   Total Delivery: {selectedAudit.ordersDeliveryFeeTotal.toFixed(2)} Bs.
                 </span>
               </h4>
 
               {selectedAudit.orders.length === 0 ? (
-                <p className="text-slate-400 text-center py-2 italic text-[11px]">
+                <p className="text-[#786673] text-center py-2 italic text-[11px]">
                   Sin pedidos de delivery entregados en este periodo.
                 </p>
               ) : (
@@ -800,12 +800,12 @@ export function LiquidacionesClient({
                   {selectedAudit.orders.map((o) => (
                     <div
                       key={o.id}
-                      className="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]"
+                      className="p-2 rounded-xl bg-[#FDF6EC] border border-[#E6D9C8] flex items-center justify-between text-[11px]"
                     >
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-black text-slate-900">{o.orderNumber}</span>
-                          <span className="text-slate-500">• {o.merchantName}</span>
+                          <span className="font-black text-[#1E1620]">{o.orderNumber}</span>
+                          <span className="text-[#52434E]">• {o.merchantName}</span>
                           <span
                             className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${
                               o.isCash
@@ -816,11 +816,11 @@ export function LiquidacionesClient({
                             {o.isCash ? "EFECTIVO" : "QR"}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-[10px] text-[#52434E]">
                           Comida: {o.subtotal.toFixed(2)} Bs. • Envío: {o.deliveryFee.toFixed(2)} Bs.
                         </p>
                       </div>
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-[#1E1620]">
                         {o.totalAmount.toFixed(2)} Bs.
                       </span>
                     </div>
@@ -831,15 +831,15 @@ export function LiquidacionesClient({
 
             {/* Lista de Carreras Finalizadas */}
             <div>
-              <h4 className="font-bold text-slate-900 mb-2 flex items-center justify-between">
+              <h4 className="font-bold text-[#1E1620] mb-2 flex items-center justify-between">
                 <span>Carreras de Mototaxi ({selectedAudit.rides.length})</span>
-                <span className="text-[11px] font-normal text-slate-500">
+                <span className="text-[11px] font-normal text-[#52434E]">
                   Total Carreras: {selectedAudit.ridesFareTotal.toFixed(2)} Bs.
                 </span>
               </h4>
 
               {selectedAudit.rides.length === 0 ? (
-                <p className="text-slate-400 text-center py-2 italic text-[11px]">
+                <p className="text-[#786673] text-center py-2 italic text-[11px]">
                   Sin carreras de mototaxi finalizadas en este periodo.
                 </p>
               ) : (
@@ -847,11 +847,11 @@ export function LiquidacionesClient({
                   {selectedAudit.rides.map((r) => (
                     <div
                       key={r.id}
-                      className="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]"
+                      className="p-2 rounded-xl bg-[#FDF6EC] border border-[#E6D9C8] flex items-center justify-between text-[11px]"
                     >
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-black text-slate-900">{r.tripNumber}</span>
+                          <span className="font-black text-[#1E1620]">{r.tripNumber}</span>
                           <span
                             className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${
                               r.isCash
@@ -862,11 +862,11 @@ export function LiquidacionesClient({
                             {r.isCash ? "EFECTIVO" : "QR"}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-500 truncate max-w-xs">
+                        <p className="text-[10px] text-[#52434E] truncate max-w-xs">
                           {r.origin} ➔ {r.destination}
                         </p>
                       </div>
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-[#1E1620]">
                         {r.fareAmount.toFixed(2)} Bs.
                       </span>
                     </div>
@@ -876,7 +876,7 @@ export function LiquidacionesClient({
             </div>
 
             {/* Botones de Acción */}
-            <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row gap-2 justify-end">
+            <div className="pt-3 border-t border-[#E6D9C8] flex flex-col sm:flex-row gap-2 justify-end">
               <Button
                 variant="outline"
                 size="sm"
@@ -919,7 +919,7 @@ export function LiquidacionesClient({
                 size="sm"
                 disabled={actionLoading}
                 onClick={() => handleCreateSettlement(selectedAudit, false)}
-                className="text-xs h-9 rounded-xl font-bold text-slate-700"
+                className="text-xs h-9 rounded-xl font-bold text-[#52434E]"
               >
                 Guardar como Pendiente
               </Button>

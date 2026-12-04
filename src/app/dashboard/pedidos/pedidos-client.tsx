@@ -236,13 +236,13 @@ export function PedidosClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#EAECF0] text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#E6D9C8] text-xs">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full text-[11px] flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
             Pedidos reales en base de datos ({orders.length})
           </span>
-          <span className="text-[#667085] hidden md:inline">
+          <span className="text-[#786673] hidden md:inline">
             Solo pedidos creados por el flujo oficial de WhatsApp tras confirmación explícita.
           </span>
         </div>
@@ -264,7 +264,7 @@ export function PedidosClient({
         </div>
       )}
 
-      <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] flex flex-col gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] flex flex-col gap-3">
         <div className="relative w-full">
           <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-3" />
           <input
@@ -272,7 +272,7 @@ export function PedidosClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por código TRP, cliente, teléfono o comercio..."
-            className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl pl-9 pr-3 py-2 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl pl-9 pr-3 py-2 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
         </div>
 
@@ -284,7 +284,7 @@ export function PedidosClient({
               className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors ${
                 statusFilter === tab.id
                   ? "bg-slate-900 text-white"
-                  : "bg-white border border-[#D0D5DD] text-[#475467] hover:bg-[#F2F4F7]"
+                  : "bg-white border border-[#E6D9C8] text-[#475467] hover:bg-[#FDF6EC]"
               }`}
             >
               {tab.label}
@@ -295,12 +295,12 @@ export function PedidosClient({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white border border-dashed border-[#D0D5DD] rounded-3xl p-10 text-center space-y-2">
+        <div className="bg-white border border-dashed border-[#E6D9C8] rounded-3xl p-10 text-center space-y-2">
           <ShoppingBag className="w-8 h-8 text-[#98A2B3] mx-auto" />
-          <p className="font-bold text-sm text-[#101828]">
+          <p className="font-bold text-sm text-[#1E1620]">
             No hay pedidos para mostrar
           </p>
-          <p className="text-xs text-[#667085] max-w-md mx-auto">
+          <p className="text-xs text-[#786673] max-w-md mx-auto">
             Los pedidos aparecen aquí cuando un cliente completa el flujo de WhatsApp:
             cotización oficial, resumen, confirmación explícita y registro atómico en la base de datos.
           </p>
@@ -310,7 +310,7 @@ export function PedidosClient({
           {filtered.map((order) => {
             const status = STATUS_META[order.status] || {
               label: order.status,
-              className: "bg-slate-100 text-slate-800 border-slate-200",
+              className: "bg-[#E6D9C8] text-[#1E1620] border-[#E6D9C8]",
             };
             const isBusy = busyOrderId === order.id;
             const history = order.statusHistory || [];
@@ -323,11 +323,11 @@ export function PedidosClient({
             return (
               <div
                 key={order.id}
-                className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-3 hover:border-emerald-300 transition-colors"
+                className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-3 hover:border-emerald-300 transition-colors"
               >
-                <div className="flex items-center justify-between border-b border-[#EAECF0] pb-2.5 gap-2">
+                <div className="flex items-center justify-between border-b border-[#E6D9C8] pb-2.5 gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono font-black text-sm text-[#101828]">
+                    <span className="font-mono font-black text-sm text-[#1E1620]">
                       {order.orderNumber}
                     </span>
                     <span className="text-[9px] font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-1.5 py-0.2 rounded">
@@ -342,19 +342,19 @@ export function PedidosClient({
                 </div>
 
                 <div className="space-y-1.5 text-xs">
-                  <p className="font-bold text-[#101828] flex items-center gap-1.5">
+                  <p className="font-bold text-[#1E1620] flex items-center gap-1.5">
                     <Store className="w-3.5 h-3.5 text-emerald-600" />
                     {order.merchant?.name || "Comercio no asignado"}
                   </p>
 
                   <p className="text-[#475467] flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
+                    <Phone className="w-3.5 h-3.5 text-[#786673]" />
                     {order.customer?.name || "Cliente WhatsApp"}{" "}
                     {order.customer?.phone ? `(${order.customer.phone})` : ""}
                   </p>
 
                   <p className="text-[#475467] flex items-start gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                    <MapPin className="w-3.5 h-3.5 text-[#786673] shrink-0 mt-0.5" />
                     <span className="line-clamp-2">
                       {order.deliveryAddressText}
                       {order.referencePoint ? ` (Ref: ${order.referencePoint})` : ""}
@@ -362,7 +362,7 @@ export function PedidosClient({
                   </p>
 
                   <p className="text-[#475467] flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    <Clock className="w-3.5 h-3.5 text-[#786673]" />
                     {dateTime(order.createdAt)}
                     {order.deliveryZone?.name ? ` • Zona: ${order.deliveryZone.name}` : ""}
                   </p>
@@ -401,12 +401,12 @@ export function PedidosClient({
                   )}
                 </div>
 
-                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs space-y-1">
+                <div className="bg-[#FDF6EC] p-3 rounded-2xl border border-[#E6D9C8] text-xs space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                    <span className="text-[10px] uppercase font-bold text-[#52434E] tracking-wider">
                       Detalle del pedido
                     </span>
-                    <span className="text-[9px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded">
+                    <span className="text-[9px] font-bold bg-slate-200 text-[#52434E] px-1.5 py-0.2 rounded">
                       {order.paymentMethod === "QR_BANCO" ? "QR Simple" : "Efectivo"}
                     </span>
                   </div>
@@ -422,7 +422,7 @@ export function PedidosClient({
                     }
 
                     return (
-                      <div key={item.id} className="text-slate-800 text-[11px] space-y-0.5">
+                      <div key={item.id} className="text-[#1E1620] text-[11px] space-y-0.5">
                         <div className="flex justify-between gap-2">
                           <span>
                             {item.quantity}x {item.productName}
@@ -440,7 +440,7 @@ export function PedidosClient({
                     );
                   })}
 
-                  <div className="border-t border-slate-200 pt-1 flex justify-between text-slate-600 text-[11px]">
+                  <div className="border-t border-[#E6D9C8] pt-1 flex justify-between text-slate-600 text-[11px]">
                     <span>Subtotal:</span>
                     <span>{money(order.subtotal)}</span>
                   </div>
@@ -454,7 +454,7 @@ export function PedidosClient({
                   </div>
                 </div>
 
-                <div className="border-t border-[#EAECF0] pt-2">
+                <div className="border-t border-[#E6D9C8] pt-2">
                   <button
                     type="button"
                     onClick={() =>
@@ -463,7 +463,7 @@ export function PedidosClient({
                         [order.id]: !prev[order.id],
                       }))
                     }
-                    className="flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-slate-800"
+                    className="flex items-center gap-1 text-[10px] font-bold text-[#52434E] hover:text-[#1E1620]"
                   >
                     <History className="w-3 h-3" />
                     Historial de estados ({history.length})
@@ -471,7 +471,7 @@ export function PedidosClient({
 
                   <div className="mt-1.5 space-y-1">
                     {visibleHistory.length === 0 ? (
-                      <p className="text-[10px] text-slate-400">Sin historial registrado.</p>
+                      <p className="text-[10px] text-[#786673]">Sin historial registrado.</p>
                     ) : (
                       visibleHistory.map((entry) => (
                         <div
@@ -495,7 +495,7 @@ export function PedidosClient({
 
                 <div className="pt-1 flex flex-wrap items-center gap-1.5">
                   {isBusy && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#52434E]">
                       <Loader2 className="w-3 h-3 animate-spin" />
                       Procesando...
                     </span>
@@ -543,7 +543,7 @@ export function PedidosClient({
                             [order.id]: e.target.value,
                           }))
                         }
-                        className="text-[11px] bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-2 py-1.5 text-[#101828] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="text-[11px] bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-2 py-1.5 text-[#1E1620] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       >
                         <option value="">Seleccionar repartidor...</option>
                         {availableRiders.map((rider) => (
@@ -600,7 +600,7 @@ export function PedidosClient({
                   )}
 
                   {(order.status === "ENTREGADO" || order.status === "CANCELADO") && !isBusy && (
-                    <span className="text-[10px] font-bold text-slate-400">
+                    <span className="text-[10px] font-bold text-[#786673]">
                       Pedido cerrado. No hay más transiciones disponibles.
                     </span>
                   )}

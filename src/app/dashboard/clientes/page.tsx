@@ -54,14 +54,14 @@ export default async function ClientesPage() {
     <div className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <h2 className="text-xl font-black text-[#101828]">
+          <h2 className="font-display text-xl font-bold text-[#1E1620]">
             Clientes & Memoria de WhatsApp
           </h2>
           <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
             TropiGO AI • Ivirgarzama
           </span>
         </div>
-        <p className="text-xs text-[#667085] mt-0.5">
+        <p className="text-xs text-[#786673] mt-0.5">
           Perfiles reales identificados por su número de WhatsApp. La IA conserva
           preferencias, direcciones habituales y resúmenes de conversaciones anteriores,
           siempre aislados por cliente. Desde aquí puedes revisar, editar o eliminar esa memoria.

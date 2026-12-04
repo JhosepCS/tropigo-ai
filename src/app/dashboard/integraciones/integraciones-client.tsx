@@ -146,21 +146,21 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
           return (
             <div
               key={intg.id}
-              className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs hover:border-[#D0D5DD] transition-all flex flex-col justify-between space-y-4"
+              className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs hover:border-[#E6D9C8] transition-all flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{meta.icon}</span>
                     <div>
-                      <h3 className="font-bold text-sm text-[#101828]">{meta.title}</h3>
+                      <h3 className="font-bold text-sm text-[#1E1620]">{meta.title}</h3>
                       <span
                         className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full border mt-0.5 ${
                           isConnected
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : isError
                             ? "bg-red-50 text-red-700 border-red-200"
-                            : "bg-[#F2F4F7] text-[#667085] border-[#EAECF0]"
+                            : "bg-[#FDF6EC] text-[#786673] border-[#E6D9C8]"
                         }`}
                       >
                         {isConnected
@@ -178,15 +178,15 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
                 </p>
 
                 {/* Resumen de capacidades activas */}
-                <div className="pt-2 border-t border-[#EAECF0]">
-                  <p className="text-[11px] font-semibold text-[#667085] mb-1.5">
+                <div className="pt-2 border-t border-[#E6D9C8]">
+                  <p className="text-[11px] font-semibold text-[#786673] mb-1.5">
                     Permisos para el asistente:
                   </p>
                   <div className="space-y-1">
                     {Object.entries(capabilities).map(([key, enabled]) => (
                       <div
                         key={key}
-                        className="flex items-center justify-between text-[11px] text-[#344054]"
+                        className="flex items-center justify-between text-[11px] text-[#52434E]"
                       >
                         <span className="capitalize">{key.replace(/([A-Z])/g, " $1")}</span>
                         <span className={enabled ? "text-emerald-700 font-bold" : "text-[#98A2B3]"}>
@@ -199,12 +199,12 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
               </div>
 
               {/* Botones de Acción */}
-              <div className="pt-3 border-t border-[#EAECF0] flex items-center gap-2">
+              <div className="pt-3 border-t border-[#E6D9C8] flex items-center gap-2">
                 <button
                   onClick={() => handleToggleConnection(intg)}
                   className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                     isConnected
-                      ? "bg-[#F9FAFB] hover:bg-red-50 text-red-700 border border-[#D0D5DD] hover:border-red-300"
+                      ? "bg-[#FDF6EC] hover:bg-red-50 text-red-700 border border-[#E6D9C8] hover:border-red-300"
                       : "bg-teal-700 hover:bg-teal-800 text-white shadow-xs"
                   }`}
                 >
@@ -214,7 +214,7 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
                 <button
                   onClick={() => setSelectedIntegration(intg)}
                   title="Configurar integración"
-                  className="p-2 border border-[#D0D5DD] rounded-xl text-[#667085] hover:text-[#101828] hover:bg-[#F2F4F7] transition-colors"
+                  className="p-2 border border-[#E6D9C8] rounded-xl text-[#786673] hover:text-[#1E1620] hover:bg-[#FDF6EC] transition-colors"
                 >
                   <Settings2 className="w-4 h-4" />
                 </button>
@@ -225,24 +225,24 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
       </div>
 
       {/* Guía Explicativa de Google Cloud (Requerimiento Prompt) */}
-      <div className="bg-white rounded-2xl border border-teal-200 p-6 shadow-2xs space-y-3 text-xs text-[#344054]">
+      <div className="bg-white rounded-2xl border border-teal-200 p-6 shadow-2xs space-y-3 text-xs text-[#52434E]">
         <div className="flex items-center gap-2">
           <Info className="w-5 h-5 text-teal-700" />
-          <h3 className="font-bold text-sm text-[#101828]">
+          <h3 className="font-bold text-sm text-[#1E1620]">
             Configuración del Cliente OAuth de Google (Calendar, Gmail y Sheets)
           </h3>
         </div>
         <p className="leading-relaxed">
           Las tres integraciones de Google comparten un único cliente OAuth con autorización incremental (<strong>include_granted_scopes: true</strong>). Cada tarjeta solicita únicamente sus permisos específicos.
         </p>
-        <div className="bg-[#F9FAFB] p-4 rounded-xl border border-[#EAECF0] space-y-2 font-mono text-[11px]">
+        <div className="bg-[#FDF6EC] p-4 rounded-xl border border-[#E6D9C8] space-y-2 font-mono text-[11px]">
           <p>
             <strong>URL de redireccionamiento autorizada (Localhost):</strong>
           </p>
-          <p className="text-teal-800 bg-white p-2 rounded border border-[#EAECF0]">
+          <p className="text-teal-800 bg-white p-2 rounded border border-[#E6D9C8]">
             http://localhost:3000/api/integrations/google/callback
           </p>
-          <p className="text-[#667085] font-sans text-xs">
+          <p className="text-[#786673] font-sans text-xs">
             ⚠️ <strong>Importante para producción:</strong> En Google Cloud Console, configura la pantalla de consentimiento como <em>Externa</em> y publícala <em>«En producción»</em>. Si se deja en modo «Testing / Prueba», Google caduca los tokens de actualización (refresh token) cada 7 días y el asistente se desconectaría solo. Al publicar sin verificar saldrá un aviso informativo de «Aplicación no verificada por Google», que el usuario puede aceptar pulsando en Opciones Avanzadas.
           </p>
         </div>
@@ -251,19 +251,19 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
       {/* Modal de Configuración Individual */}
       {selectedIntegration && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#EAECF0] space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E6D9C8] space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6D9C8]">
               <div className="flex items-center gap-2">
                 <span className="text-xl">
                   {getCardMetadata(selectedIntegration.provider).icon}
                 </span>
-                <h3 className="font-bold text-sm text-[#101828]">
+                <h3 className="font-bold text-sm text-[#1E1620]">
                   Configurar {getCardMetadata(selectedIntegration.provider).title}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedIntegration(null)}
-                className="p-1 text-[#667085] hover:text-[#101828] rounded-lg"
+                className="p-1 text-[#786673] hover:text-[#1E1620] rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -273,28 +273,28 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
             {selectedIntegration.provider === "google_calendar" && (
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-[#344054]">Calendario ID</label>
+                  <label className="font-semibold text-[#52434E]">Calendario ID</label>
                   <input
                     type="text"
                     defaultValue="primary"
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-[#344054]">Duración cita (min)</label>
+                    <label className="font-semibold text-[#52434E]">Duración cita (min)</label>
                     <input
                       type="number"
                       defaultValue={30}
-                      className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                      className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-[#344054]">Margen entre citas (min)</label>
+                    <label className="font-semibold text-[#52434E]">Margen entre citas (min)</label>
                     <input
                       type="number"
                       defaultValue={10}
-                      className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                      className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                     />
                   </div>
                 </div>
@@ -304,11 +304,11 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
             {selectedIntegration.provider === "slack" && (
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-[#344054]">Incoming Webhook URL de Slack</label>
+                  <label className="font-semibold text-[#52434E]">Incoming Webhook URL de Slack</label>
                   <input
                     type="url"
                     placeholder="https://hooks.slack.com/services/..."
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                   />
                 </div>
                 <button
@@ -325,24 +325,24 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
             {selectedIntegration.provider === "stripe" && (
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-[#344054]">
+                  <label className="font-semibold text-[#52434E]">
                     Clave Restringida de Stripe (Restricted API Key)
                   </label>
                   <input
                     type="password"
                     placeholder="rk_test_... o rk_live_..."
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                   />
-                  <p className="text-[10px] text-[#667085]">
+                  <p className="text-[10px] text-[#786673]">
                     🔒 Se almacena cifrada con AES-256-GCM. Detecta automáticamente si es de modo de prueba.
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-[#344054]">Importe de la señal por defecto (€)</label>
+                  <label className="font-semibold text-[#52434E]">Importe de la señal por defecto (€)</label>
                   <input
                     type="number"
                     defaultValue={20}
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                   />
                 </div>
               </div>
@@ -351,20 +351,20 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
             {selectedIntegration.provider === "webhooks" && (
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-[#344054]">URL de destino (n8n, Make, Zapier)</label>
+                  <label className="font-semibold text-[#52434E]">URL de destino (n8n, Make, Zapier)</label>
                   <input
                     type="url"
                     placeholder="https://webhook.site/..."
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-[#344054]">Clave Secreta de Firma (HMAC SHA-256)</label>
+                  <label className="font-semibold text-[#52434E]">Clave Secreta de Firma (HMAC SHA-256)</label>
                   <input
                     type="text"
                     readOnly
                     value="whsec_atiende_demo_2025"
-                    className="w-full bg-[#F2F4F7] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#667085] font-mono"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#786673] font-mono"
                   />
                 </div>
                 <button
@@ -384,10 +384,10 @@ export function IntegracionesClient({ initialIntegrations }: IntegracionesClient
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#EAECF0]">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E6D9C8]">
               <button
                 onClick={() => setSelectedIntegration(null)}
-                className="px-4 py-2 border border-[#D0D5DD] rounded-xl text-xs font-semibold text-[#344054]"
+                className="px-4 py-2 border border-[#E6D9C8] rounded-xl text-xs font-semibold text-[#52434E]"
               >
                 Cerrar
               </button>

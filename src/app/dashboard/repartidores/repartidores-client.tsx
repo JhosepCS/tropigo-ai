@@ -223,10 +223,10 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
       {/* Encabezado */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h2 className="text-xl sm:font-display font-display text-2xl font-bold text-[#1E1620] tracking-tight">
             Flota de Repartidores
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#52434E] mt-0.5">
             Conductores de delivery en Ivirgarzama. Aprueba los registros web,
             enciende o apaga su turno, envía su enlace por WhatsApp y carga el
             QR personal de cobro.
@@ -247,7 +247,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
             placeholder="Buscar conductor o placa..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            leftIcon={<Search className="w-4 h-4 text-slate-400" />}
+            leftIcon={<Search className="w-4 h-4 text-[#786673]" />}
           />
         </div>
       </div>
@@ -288,12 +288,12 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
 
           return (
             <Card key={r.id} className="hover:border-emerald-300 transition-all">
-              <CardHeader className="bg-slate-50 pb-3 flex flex-row items-center justify-between">
+              <CardHeader className="bg-[#FDF6EC] pb-3 flex flex-row items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <span className="text-[10px] font-bold text-[#786673] uppercase tracking-wider">
                     {isMoto ? "🛵 Motocicleta" : "🛺 Torito Trimóvil"}
                   </span>
-                  <CardTitle className="text-base text-slate-900">{r.name}</CardTitle>
+                  <CardTitle className="text-base text-[#1E1620]">{r.name}</CardTitle>
                 </div>
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border ${
@@ -305,7 +305,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                       ? "bg-slate-800 text-white border-slate-700"
                       : r.isAvailable
                       ? "bg-emerald-100 text-emerald-800 border-emerald-200"
-                      : "bg-slate-100 text-slate-600 border-slate-200"
+                      : "bg-[#E6D9C8] text-slate-600 border-[#E6D9C8]"
                   }`}
                 >
                   <span
@@ -337,35 +337,35 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
 
               <CardContent className="p-4 space-y-3 text-xs text-slate-600">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-[#52434E]">
                     {r.vehicleModel || (isMoto ? "Bajaj Pulsar 150" : "Torito RE")}
                   </span>
-                  <span className="font-mono text-[11px] font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded border border-slate-200">
+                  <span className="font-mono text-[11px] font-bold bg-[#E6D9C8] text-[#1E1620] px-2 py-0.5 rounded border border-[#E6D9C8]">
                     {r.plateNumber}
                   </span>
                 </div>
 
                 <div className="space-y-1 text-[11px]">
                   <p className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
+                    <Phone className="w-3.5 h-3.5 text-[#786673]" />
                     <a href={`tel:${r.phone}`} className="text-emerald-700 font-bold hover:underline">
                       {r.phone}
                     </a>
                   </p>
                   <p className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <MapPin className="w-3.5 h-3.5 text-[#786673]" />
                     <span>{r.city?.name || "Ivirgarzama"}</span>
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-[10px]">
-                  <div className="p-1.5 rounded-lg bg-slate-50">
-                    <span className="text-slate-400 block font-medium">Entregas</span>
-                    <span className="text-xs font-bold text-slate-900">{r.totalDeliveries}</span>
+                <div className="pt-2 border-t border-[#E6D9C8] grid grid-cols-3 gap-2 text-center text-[10px]">
+                  <div className="p-1.5 rounded-lg bg-[#FDF6EC]">
+                    <span className="text-[#786673] block font-medium">Entregas</span>
+                    <span className="text-xs font-bold text-[#1E1620]">{r.totalDeliveries}</span>
                   </div>
-                  <div className="p-1.5 rounded-lg bg-slate-50">
-                    <span className="text-slate-400 block font-medium">Carreras</span>
-                    <span className="text-xs font-bold text-slate-900">{r.totalRides}</span>
+                  <div className="p-1.5 rounded-lg bg-[#FDF6EC]">
+                    <span className="text-[#786673] block font-medium">Carreras</span>
+                    <span className="text-xs font-bold text-[#1E1620]">{r.totalRides}</span>
                   </div>
                   <div className="p-1.5 rounded-lg bg-amber-50">
                     <span className="text-amber-700 block font-medium">Calificación</span>
@@ -375,7 +375,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="space-y-2 border-t border-[#E6D9C8] pt-2">
                   {r.status === "PENDIENTE_APROBACION" ? (
                     <>
                       <p className="text-[10px] font-black uppercase tracking-wide text-amber-700">
@@ -455,7 +455,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                           type="button"
                           onClick={() => changeStatus(r.id, "regenerate-link")}
                           disabled={statusBusy === `${r.id}:regenerate-link`}
-                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#E6D9C8] bg-white px-2 py-2 text-[10px] font-bold text-[#52434E] hover:bg-[#FDF6EC] disabled:opacity-60"
                         >
                           {statusBusy === `${r.id}:regenerate-link` ? (
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -480,7 +480,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                           type="button"
                           onClick={() => changeStatus(r.id, "suspend")}
                           disabled={statusBusy === `${r.id}:suspend`}
-                          className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-[10px] font-bold text-slate-500 hover:border-red-200 hover:text-red-700 disabled:opacity-60"
+                          className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-[#E6D9C8] px-2 py-1.5 text-[10px] font-bold text-[#52434E] hover:border-red-200 hover:text-red-700 disabled:opacity-60"
                         >
                           <UserX className="h-3 w-3" />
                           Suspender
@@ -490,8 +490,8 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                   )}
 
                   {accessLinks[r.id] && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                      <p className="text-[9px] font-black uppercase tracking-wide text-slate-400">
+                    <div className="rounded-lg border border-[#E6D9C8] bg-[#FDF6EC] p-2">
+                      <p className="text-[9px] font-black uppercase tracking-wide text-[#786673]">
                         Enlace de acceso
                       </p>
                       <div className="flex items-center gap-1">
@@ -506,7 +506,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                         <button
                           type="button"
                           onClick={() => navigator.clipboard?.writeText(accessLinks[r.id])}
-                          className="shrink-0 rounded p-1 text-slate-500 hover:bg-white"
+                          className="shrink-0 rounded p-1 text-[#52434E] hover:bg-white"
                           aria-label="Copiar enlace"
                         >
                           <Copy className="h-3 w-3" />
@@ -516,11 +516,11 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-slate-100">
+                <div className="pt-2 border-t border-[#E6D9C8]">
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`inline-flex items-center gap-1 text-[10px] font-bold ${
-                        paymentQr ? "text-emerald-700" : "text-slate-400"
+                        paymentQr ? "text-emerald-700" : "text-[#786673]"
                       }`}
                     >
                       <QrCode className="w-3.5 h-3.5" />
@@ -529,14 +529,14 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                     <button
                       type="button"
                       onClick={() => (isEditing ? setEditingId(null) : openEditor(r))}
-                      className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-700 hover:border-emerald-300 hover:text-emerald-700"
+                      className="rounded-lg border border-[#E6D9C8] px-2 py-1 text-[10px] font-bold text-[#52434E] hover:border-emerald-300 hover:text-emerald-700"
                     >
                       {isEditing ? "Cerrar" : paymentQr ? "Editar QR" : "Cargar QR"}
                     </button>
                   </div>
 
                   {isEditing && (
-                    <div className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="mt-3 space-y-2 rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] p-3">
                       <div className="grid grid-cols-2 gap-2">
                         <input
                           value={draft.label}
@@ -597,7 +597,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                       />
 
                       <div className="flex items-center gap-2">
-                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[10px] font-bold text-[#52434E]">
                           <Upload className="h-3 w-3" />
                           Subir imagen del QR
                           <input
@@ -612,7 +612,7 @@ export function RepartidoresClient({ riders }: { riders: any[] }) {
                           <img
                             src={draft.qrImage}
                             alt="Vista previa del QR"
-                            className="h-10 w-10 rounded border border-slate-200 bg-white object-contain"
+                            className="h-10 w-10 rounded border border-[#E6D9C8] bg-white object-contain"
                           />
                         )}
                       </div>

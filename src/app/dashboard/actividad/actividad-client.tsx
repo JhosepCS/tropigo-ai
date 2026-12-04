@@ -36,7 +36,7 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-[#EAECF0] shadow-2xs p-6 space-y-6">
+    <div className="bg-white rounded-2xl border border-[#E6D9C8] shadow-2xs p-6 space-y-6">
       {/* Filtros */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative flex-1 w-full">
@@ -46,7 +46,7 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por acción o detalles..."
-            className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl pl-9 pr-3 py-2 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+            className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl pl-9 pr-3 py-2 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
           />
         </div>
 
@@ -55,7 +55,7 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
           <select
             value={providerFilter}
             onChange={(e) => setProviderFilter(e.target.value)}
-            className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828]"
+            className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620]"
           >
             <option value="ALL">Todas las integraciones</option>
             <option value="assistant">Asistente</option>
@@ -72,7 +72,7 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828]"
+            className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620]"
           >
             <option value="ALL">Todos los resultados</option>
             <option value="success">Éxito</option>
@@ -86,7 +86,7 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#EAECF0] text-[#667085] bg-[#F9FAFB]">
+            <tr className="border-b border-[#E6D9C8] text-[#786673] bg-[#FDF6EC]">
               <th className="py-2.5 px-3">Fecha y Hora</th>
               <th className="py-2.5 px-3">Acción</th>
               <th className="py-2.5 px-3">Integración</th>
@@ -95,7 +95,7 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
               <th className="py-2.5 px-3 text-right">Detalles</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAECF0]">
+          <tbody className="divide-y divide-[#E6D9C8]">
             {filteredLogs.length === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-8 text-xs text-[#98A2B3]">
@@ -111,8 +111,8 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
                 } catch (e) {}
 
                 return (
-                  <tr key={log.id} className="hover:bg-[#F9FAFB] transition-colors">
-                    <td className="py-3 px-3 text-[#667085] font-mono text-[11px] whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-[#FDF6EC] transition-colors">
+                    <td className="py-3 px-3 text-[#786673] font-mono text-[11px] whitespace-nowrap">
                       {new Date(log.createdAt).toLocaleString("es-ES", {
                         timeZone: "Europe/Madrid",
                         day: "2-digit",
@@ -121,16 +121,16 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
                         minute: "2-digit",
                       })}
                     </td>
-                    <td className="py-3 px-3 font-semibold text-[#101828]">
+                    <td className="py-3 px-3 font-semibold text-[#1E1620]">
                       {log.action}
                       {isExpanded && parsedDetails && (
-                        <pre className="mt-2 bg-[#101828] text-[#E4E7EC] p-3 rounded-xl font-mono text-[10px] overflow-x-auto whitespace-pre-wrap">
+                        <pre className="mt-2 bg-[#1E1620] text-[#E4E7EC] p-3 rounded-xl font-mono text-[10px] overflow-x-auto whitespace-pre-wrap">
                           {JSON.stringify(parsedDetails, null, 2)}
                         </pre>
                       )}
                     </td>
                     <td className="py-3 px-3">
-                      <span className="capitalize text-[11px] font-medium bg-[#F2F4F7] text-[#344054] px-2 py-0.5 rounded-md">
+                      <span className="capitalize text-[11px] font-medium bg-[#FDF6EC] text-[#52434E] px-2 py-0.5 rounded-md">
                         {log.provider.replace("_", " ")}
                       </span>
                     </td>
@@ -158,7 +158,7 @@ export function ActividadClient({ initialLogs }: ActividadClientProps) {
                       {parsedDetails && (
                         <button
                           onClick={() => setExpandedRow(isExpanded ? null : log.id)}
-                          className="text-[#667085] hover:text-[#101828] p-1 rounded hover:bg-[#F2F4F7]"
+                          className="text-[#786673] hover:text-[#1E1620] p-1 rounded hover:bg-[#FDF6EC]"
                         >
                           {isExpanded ? (
                             <ChevronUp className="w-4 h-4" />

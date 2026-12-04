@@ -160,11 +160,11 @@ REGLAS DE OPERACIÓN:
   return (
     <div className="space-y-6 max-w-4xl">
       {/* 1. Identidad del Asistente */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6D9C8]">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-teal-600" />
-            <h3 className="font-semibold text-sm text-[#101828]">Identidad y Tono</h3>
+            <h3 className="font-semibold text-sm text-[#1E1620]">Identidad y Tono</h3>
           </div>
 
           {/* Botón Ver el prompt completo */}
@@ -179,18 +179,18 @@ REGLAS DE OPERACIÓN:
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="space-y-1.5">
-            <label className="font-medium text-[#344054]">Nombre del Asistente</label>
+            <label className="font-medium text-[#52434E]">Nombre del Asistente</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+              className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-medium text-[#344054]">Tono de Comunicación</label>
-            <div className="flex bg-[#F2F4F7] p-1 rounded-xl border border-[#EAECF0]">
+            <label className="font-medium text-[#52434E]">Tono de Comunicación</label>
+            <div className="flex bg-[#FDF6EC] p-1 rounded-xl border border-[#E6D9C8]">
               {(["cercano", "profesional", "directo"] as const).map((t) => (
                 <button
                   key={t}
@@ -198,8 +198,8 @@ REGLAS DE OPERACIÓN:
                   onClick={() => setTone(t)}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
                     tone === t
-                      ? "bg-white text-[#101828] shadow-xs"
-                      : "text-[#667085] hover:text-[#101828]"
+                      ? "bg-white text-[#1E1620] shadow-xs"
+                      : "text-[#786673] hover:text-[#1E1620]"
                   }`}
                 >
                   {t}
@@ -210,54 +210,54 @@ REGLAS DE OPERACIÓN:
         </div>
 
         <div className="space-y-1.5 text-xs">
-          <label className="font-medium text-[#344054]">Mensaje de Bienvenida</label>
+          <label className="font-medium text-[#52434E]">Mensaje de Bienvenida</label>
           <textarea
             rows={3}
             value={welcomeMessage}
             onChange={(e) => setWelcomeMessage(e.target.value)}
-            className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl p-3 text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+            className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
           />
         </div>
       </div>
 
       {/* 2. Instrucciones y Límites */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-        <h3 className="font-semibold text-sm text-[#101828] pb-3 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+        <h3 className="font-semibold text-sm text-[#1E1620] pb-3 border-b border-[#E6D9C8]">
           Instrucciones y Cosas Prohibidas
         </h3>
 
         <div className="space-y-1.5">
-          <label className="font-medium text-[#344054]">Instrucciones en texto libre</label>
+          <label className="font-medium text-[#52434E]">Instrucciones en texto libre</label>
           <textarea
             rows={4}
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
-            className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl p-3 text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+            className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="font-medium text-[#344054]">Lista de cosas que NUNCA debe hacer</label>
+          <label className="font-medium text-[#52434E]">Lista de cosas que NUNCA debe hacer</label>
           <textarea
             rows={4}
             value={prohibitedActions}
             onChange={(e) => setProhibitedActions(e.target.value)}
-            className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl p-3 text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+            className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
           />
         </div>
       </div>
 
       {/* 3. Horarios y Política Fuera de Horario */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-        <div className="flex items-center gap-2 pb-3 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+        <div className="flex items-center gap-2 pb-3 border-b border-[#E6D9C8]">
           <Clock className="w-5 h-5 text-teal-600" />
-          <h3 className="font-semibold text-sm text-[#101828]">Horario de Atención</h3>
+          <h3 className="font-semibold text-sm text-[#1E1620]">Horario de Atención</h3>
         </div>
 
-        <div className="p-4 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2 text-[#475467]">
+        <div className="p-4 bg-[#FDF6EC] rounded-xl border border-[#E6D9C8] space-y-2 text-[#475467]">
           <div className="flex justify-between font-medium">
             <span>Lunes a Viernes:</span>
-            <span className="text-[#101828] font-bold">09:00 a 14:00 y 16:00 a 20:00</span>
+            <span className="text-[#1E1620] font-bold">09:00 a 14:00 y 16:00 a 20:00</span>
           </div>
           <div className="flex justify-between font-medium">
             <span>Sábados y Domingos:</span>
@@ -266,7 +266,7 @@ REGLAS DE OPERACIÓN:
         </div>
 
         <div className="space-y-2 pt-2">
-          <label className="font-medium text-[#344054]">¿Qué contesta el asistente fuera de horario?</label>
+          <label className="font-medium text-[#52434E]">¿Qué contesta el asistente fuera de horario?</label>
           <div className="space-y-2">
             <label className="flex items-center gap-2.5 cursor-pointer">
               <input
@@ -295,10 +295,10 @@ REGLAS DE OPERACIÓN:
       </div>
 
       {/* 4. Reglas de Pase a una Persona */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-        <div className="flex items-center gap-2 pb-3 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+        <div className="flex items-center gap-2 pb-3 border-b border-[#E6D9C8]">
           <UserCheck className="w-5 h-5 text-teal-600" />
-          <h3 className="font-semibold text-sm text-[#101828]">Cuándo pasar a una persona</h3>
+          <h3 className="font-semibold text-sm text-[#1E1620]">Cuándo pasar a una persona</h3>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -310,7 +310,7 @@ REGLAS DE OPERACIÓN:
           ].map((item) => (
             <label
               key={item.id}
-              className="flex items-center gap-2.5 p-3 rounded-xl border border-[#EAECF0] hover:bg-[#F9FAFB] cursor-pointer"
+              className="flex items-center gap-2.5 p-3 rounded-xl border border-[#E6D9C8] hover:bg-[#FDF6EC] cursor-pointer"
             >
               <input
                 type="checkbox"
@@ -318,19 +318,19 @@ REGLAS DE OPERACIÓN:
                 onChange={() => toggleHandoffRule(item.id)}
                 className="rounded text-teal-600 focus:ring-teal-500"
               />
-              <span className="font-medium text-[#344054]">{item.label}</span>
+              <span className="font-medium text-[#52434E]">{item.label}</span>
             </label>
           ))}
         </div>
 
         <div className="space-y-1.5 pt-2">
-          <label className="font-medium text-[#344054]">Regla libre adicional:</label>
+          <label className="font-medium text-[#52434E]">Regla libre adicional:</label>
           <input
             type="text"
             value={customHandoffRule}
             onChange={(e) => setCustomHandoffRule(e.target.value)}
             placeholder="Ej: Presupuestos combinados de ortodoncia e implantes..."
-            className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+            className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
           />
         </div>
       </div>
@@ -350,32 +350,32 @@ REGLAS DE OPERACIÓN:
       {/* Modal: Ver el prompt completo (Sólo lectura) */}
       {showPromptModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-[#EAECF0] space-y-4 flex flex-col max-h-[85vh]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-[#E6D9C8] space-y-4 flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6D9C8]">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-teal-600" />
-                <h3 className="font-bold text-sm text-[#101828]">Prompt Completo del Asistente (Solo lectura)</h3>
+                <h3 className="font-bold text-sm text-[#1E1620]">Prompt Completo del Asistente (Solo lectura)</h3>
               </div>
               <button
                 onClick={() => setShowPromptModal(false)}
-                className="p-1 text-[#667085] hover:text-[#101828] rounded-lg"
+                className="p-1 text-[#786673] hover:text-[#1E1620] rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-[#667085]">
+            <p className="text-xs text-[#786673]">
               Este es el texto exacto compilado que se envía como instrucción de sistema (system prompt) a OpenRouter en cada llamada.
             </p>
 
-            <pre className="flex-1 bg-[#101828] text-[#E4E7EC] p-4 rounded-xl text-[11px] font-mono overflow-y-auto whitespace-pre-wrap leading-relaxed">
+            <pre className="flex-1 bg-[#1E1620] text-[#E4E7EC] p-4 rounded-xl text-[11px] font-mono overflow-y-auto whitespace-pre-wrap leading-relaxed">
               {fullSystemPrompt}
             </pre>
 
             <div className="flex justify-between items-center pt-2">
               <button
                 onClick={handleCopyPrompt}
-                className="flex items-center gap-1.5 text-xs text-[#344054] hover:text-[#101828] border border-[#D0D5DD] px-3 py-1.5 rounded-lg"
+                className="flex items-center gap-1.5 text-xs text-[#52434E] hover:text-[#1E1620] border border-[#E6D9C8] px-3 py-1.5 rounded-lg"
               >
                 {copiedPrompt ? <Check className="w-3.5 h-3.5 text-teal-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedPrompt ? "Copiado al portapapeles" : "Copiar prompt"}</span>

@@ -164,71 +164,71 @@ export function ConocimientoClient({
       </div>
 
       {/* 1. Datos del Negocio */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-4 text-xs">
-        <div className="flex items-center gap-2 pb-3 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4 text-xs">
+        <div className="flex items-center gap-2 pb-3 border-b border-[#E6D9C8]">
           <Building className="w-5 h-5 text-teal-600" />
-          <h3 className="font-semibold text-sm text-[#101828]">Datos de la Empresa</h3>
+          <h3 className="font-semibold text-sm text-[#1E1620]">Datos de la Empresa</h3>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="font-medium text-[#344054]">Nombre del negocio</label>
+            <label className="font-medium text-[#52434E]">Nombre del negocio</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+              className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-medium text-[#344054]">A qué se dedica</label>
+            <label className="font-medium text-[#52434E]">A qué se dedica</label>
             <input
               type="text"
               value={activity}
               onChange={(e) => setActivity(e.target.value)}
-              className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+              className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-medium text-[#344054]">Dirección física</label>
+            <label className="font-medium text-[#52434E]">Dirección física</label>
             <input
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+              className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-medium text-[#344054]">Teléfono público</label>
+            <label className="font-medium text-[#52434E]">Teléfono público</label>
             <input
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+              className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
             />
           </div>
 
           <div className="space-y-1.5 md:col-span-2">
-            <label className="font-medium text-[#344054]">Sitio web oficial</label>
+            <label className="font-medium text-[#52434E]">Sitio web oficial</label>
             <input
               type="text"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
-              className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+              className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
             />
           </div>
         </div>
       </div>
 
       {/* 2. Catálogo de Servicios y Precios */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6D9C8]">
           <div>
-            <h3 className="font-semibold text-sm text-[#101828]">Servicios y Tratamientos</h3>
-            <p className="text-xs text-[#667085]">
+            <h3 className="font-semibold text-sm text-[#1E1620]">Servicios y Tratamientos</h3>
+            <p className="text-xs text-[#786673]">
               El asistente consulta esta lista para informar de tarifas y duración, y para dar citas.
             </p>
           </div>
@@ -240,19 +240,19 @@ export function ConocimientoClient({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#EAECF0] text-[#667085] bg-[#F9FAFB]">
+              <tr className="border-b border-[#E6D9C8] text-[#786673] bg-[#FDF6EC]">
                 <th className="py-2.5 px-3">Servicio</th>
                 <th className="py-2.5 px-3">Duración</th>
                 <th className="py-2.5 px-3">Precio</th>
                 <th className="py-2.5 px-3 text-center">Requiere valoración</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAECF0]">
+            <tbody className="divide-y divide-[#E6D9C8]">
               {services.map((s, idx) => (
-                <tr key={s.id || idx} className="hover:bg-[#F9FAFB]">
+                <tr key={s.id || idx} className="hover:bg-[#FDF6EC]">
                   <td className="py-3 px-3">
-                    <p className="font-semibold text-xs text-[#101828]">{s.name}</p>
-                    <p className="text-[11px] text-[#667085] line-clamp-1">{s.description}</p>
+                    <p className="font-semibold text-xs text-[#1E1620]">{s.name}</p>
+                    <p className="text-[11px] text-[#786673] line-clamp-1">{s.description}</p>
                   </td>
                   <td className="py-3 px-3 text-[#475467]">{s.durationMinutes} min</td>
                   <td className="py-3 px-3 font-semibold text-teal-800">
@@ -275,13 +275,13 @@ export function ConocimientoClient({
       </div>
 
       {/* 3. Preguntas Frecuentes */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6D9C8]">
           <div className="flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-teal-600" />
-            <h3 className="font-semibold text-sm text-[#101828]">Preguntas Frecuentes (FAQs)</h3>
+            <h3 className="font-semibold text-sm text-[#1E1620]">Preguntas Frecuentes (FAQs)</h3>
           </div>
-          <span className="text-xs bg-[#F2F4F7] text-[#475467] px-2.5 py-1 rounded-full font-medium border border-[#EAECF0]">
+          <span className="text-xs bg-[#FDF6EC] text-[#475467] px-2.5 py-1 rounded-full font-medium border border-[#E6D9C8]">
             {faqs.length} preguntas
           </span>
         </div>
@@ -290,11 +290,11 @@ export function ConocimientoClient({
           {faqs.map((f, i) => (
             <div
               key={f.id || i}
-              className="p-4 rounded-xl border border-[#EAECF0] bg-[#FAFAFA] space-y-1.5 text-xs"
+              className="p-4 rounded-xl border border-[#E6D9C8] bg-[#FAFAFA] space-y-1.5 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="font-bold text-[#101828]">{f.question}</p>
-                <span className="text-[10px] bg-white border border-[#EAECF0] text-[#667085] px-1.5 py-0.5 rounded shrink-0">
+                <p className="font-bold text-[#1E1620]">{f.question}</p>
+                <span className="text-[10px] bg-white border border-[#E6D9C8] text-[#786673] px-1.5 py-0.5 rounded shrink-0">
                   {f.category}
                 </span>
               </div>
@@ -305,21 +305,21 @@ export function ConocimientoClient({
       </div>
 
       {/* 4. Texto libre con todo lo demás */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-2xs space-y-3 text-xs">
-        <div className="flex items-center gap-2 pb-2 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] p-6 shadow-2xs space-y-3 text-xs">
+        <div className="flex items-center gap-2 pb-2 border-b border-[#E6D9C8]">
           <FileText className="w-5 h-5 text-teal-600" />
-          <h3 className="font-semibold text-sm text-[#101828]">
+          <h3 className="font-semibold text-sm text-[#1E1620]">
             Texto libre con información adicional del negocio
           </h3>
         </div>
-        <p className="text-[11px] text-[#667085]">
+        <p className="text-[11px] text-[#786673]">
           Añade detalles sobre el equipo médico, premios, certificaciones, instalaciones o cualquier dato que el asistente deba conocer.
         </p>
         <textarea
           rows={5}
           value={freeText}
           onChange={(e) => setFreeText(e.target.value)}
-          className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl p-3 text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 leading-relaxed"
+          className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 leading-relaxed"
         />
       </div>
 
@@ -337,22 +337,22 @@ export function ConocimientoClient({
       {/* Modal: Importar desde una Web */}
       {showCrawlerModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-[#EAECF0] space-y-5 flex flex-col max-h-[85vh]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-[#E6D9C8] space-y-5 flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6D9C8]">
               <div className="flex items-center gap-2">
                 <DownloadCloud className="w-5 h-5 text-teal-700" />
-                <h3 className="font-bold text-sm text-[#101828]">Importar desde una web</h3>
+                <h3 className="font-bold text-sm text-[#1E1620]">Importar desde una web</h3>
               </div>
               <button
                 onClick={() => setShowCrawlerModal(false)}
-                className="p-1 text-[#667085] hover:text-[#101828] rounded-lg"
+                className="p-1 text-[#786673] hover:text-[#1E1620] rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-2 text-xs">
-              <label className="font-medium text-[#344054]">
+              <label className="font-medium text-[#52434E]">
                 URL de la página web del negocio:
               </label>
               <div className="flex gap-2">
@@ -361,12 +361,12 @@ export function ConocimientoClient({
                   value={crawlUrl}
                   onChange={(e) => setCrawlUrl(e.target.value)}
                   placeholder="https://clinicalumen.es"
-                  className="flex-1 bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-[#101828]"
+                  className="flex-1 bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620]"
                 />
                 <button
                   onClick={handleStartCrawl}
                   disabled={crawling}
-                  className="bg-teal-700 hover:bg-teal-800 disabled:bg-[#D0D5DD] text-white px-4 py-2 rounded-xl text-xs font-semibold transition-colors"
+                  className="bg-teal-700 hover:bg-teal-800 disabled:bg-[#E6D9C8] text-white px-4 py-2 rounded-xl text-xs font-semibold transition-colors"
                 >
                   {crawling ? "Rastreando..." : "Analizar Web"}
                 </button>
@@ -376,7 +376,7 @@ export function ConocimientoClient({
             {/* Resultado de la Propuesta */}
             <div className="flex-1 overflow-y-auto space-y-4">
               {crawling ? (
-                <div className="h-48 flex flex-col items-center justify-center space-y-3 text-xs text-[#667085]">
+                <div className="h-48 flex flex-col items-center justify-center space-y-3 text-xs text-[#786673]">
                   <div className="w-8 h-8 rounded-full border-2 border-teal-600 border-t-transparent animate-spin" />
                   <p>Descargando páginas internas y estructurando con IA...</p>
                 </div>
@@ -393,7 +393,7 @@ export function ConocimientoClient({
 
                   {/* Servicios Propuestos */}
                   <div className="space-y-2">
-                    <h4 className="font-bold text-[#101828]">Servicios encontrados:</h4>
+                    <h4 className="font-bold text-[#1E1620]">Servicios encontrados:</h4>
                     <div className="space-y-2">
                       {crawlResult.proposal?.services?.map((s: any, idx: number) => {
                         const isChecked = selectedProposedServices.includes(idx);
@@ -401,7 +401,7 @@ export function ConocimientoClient({
                           <label
                             key={idx}
                             className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${
-                              isChecked ? "bg-teal-50/50 border-teal-500" : "bg-[#FAFAFA] border-[#EAECF0]"
+                              isChecked ? "bg-teal-50/50 border-teal-500" : "bg-[#FAFAFA] border-[#E6D9C8]"
                             }`}
                           >
                             <input
@@ -419,10 +419,10 @@ export function ConocimientoClient({
                               className="mt-0.5 rounded text-teal-600 focus:ring-teal-500"
                             />
                             <div className="min-w-0">
-                              <p className="font-semibold text-[#101828]">
+                              <p className="font-semibold text-[#1E1620]">
                                 {s.name} — {s.price === 0 ? "Gratis" : `${s.price} €`} ({s.durationMinutes} min)
                               </p>
-                              <p className="text-[11px] text-[#667085]">{s.description}</p>
+                              <p className="text-[11px] text-[#786673]">{s.description}</p>
                             </div>
                           </label>
                         );
@@ -432,7 +432,7 @@ export function ConocimientoClient({
 
                   {/* FAQs Propuestas */}
                   <div className="space-y-2">
-                    <h4 className="font-bold text-[#101828]">Preguntas Frecuentes detectadas:</h4>
+                    <h4 className="font-bold text-[#1E1620]">Preguntas Frecuentes detectadas:</h4>
                     <div className="space-y-2">
                       {crawlResult.proposal?.faqs?.map((f: any, idx: number) => {
                         const isChecked = selectedProposedFaqs.includes(idx);
@@ -440,7 +440,7 @@ export function ConocimientoClient({
                           <label
                             key={idx}
                             className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${
-                              isChecked ? "bg-teal-50/50 border-teal-500" : "bg-[#FAFAFA] border-[#EAECF0]"
+                              isChecked ? "bg-teal-50/50 border-teal-500" : "bg-[#FAFAFA] border-[#E6D9C8]"
                             }`}
                           >
                             <input
@@ -458,8 +458,8 @@ export function ConocimientoClient({
                               className="mt-0.5 rounded text-teal-600 focus:ring-teal-500"
                             />
                             <div className="min-w-0">
-                              <p className="font-semibold text-[#101828]">{f.question}</p>
-                              <p className="text-[11px] text-[#667085]">{f.answer}</p>
+                              <p className="font-semibold text-[#1E1620]">{f.question}</p>
+                              <p className="text-[11px] text-[#786673]">{f.answer}</p>
                             </div>
                           </label>
                         );
@@ -468,17 +468,17 @@ export function ConocimientoClient({
                   </div>
                 </div>
               ) : (
-                <div className="h-40 flex flex-col items-center justify-center text-xs text-[#98A2B3] border border-dashed border-[#EAECF0] rounded-xl text-center p-4">
+                <div className="h-40 flex flex-col items-center justify-center text-xs text-[#98A2B3] border border-dashed border-[#E6D9C8] rounded-xl text-center p-4">
                   Introduce la URL de tu clínica o negocio para iniciar el análisis automático.
                 </div>
               )}
             </div>
 
             {crawlResult && (
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#EAECF0]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E6D9C8]">
                 <button
                   onClick={() => setShowCrawlerModal(false)}
-                  className="px-4 py-2 border border-[#D0D5DD] rounded-xl text-xs font-semibold text-[#344054]"
+                  className="px-4 py-2 border border-[#E6D9C8] rounded-xl text-xs font-semibold text-[#52434E]"
                 >
                   Cancelar
                 </button>

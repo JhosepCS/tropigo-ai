@@ -165,14 +165,14 @@ export function RidesClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-[#101828]">
+            <h1 className="font-display text-xl font-bold text-[#1E1620]">
               Despacho de Mototaxis & Toritos
             </h1>
             <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
               Ivirgarzama Movilidad
             </span>
           </div>
-          <p className="text-xs text-[#667085] mt-0.5">
+          <p className="text-xs text-[#786673] mt-0.5">
             Asignación de carreras urbanas e interprovinciales con tarifas calculadas en Bs.
           </p>
         </div>
@@ -196,7 +196,7 @@ export function RidesClient({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                 selectedStatus === st
                   ? "bg-emerald-600 text-white"
-                  : "bg-white text-[#475467] border border-[#EAECF0] hover:bg-[#F2F4F7]"
+                  : "bg-white text-[#475467] border border-[#E6D9C8] hover:bg-[#FDF6EC]"
               }`}
             >
               {st === "TODOS"
@@ -213,21 +213,21 @@ export function RidesClient({
             placeholder="Buscar por código o destino..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-[#D0D5DD] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-[#E6D9C8] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
         </div>
       </div>
 
       {/* Lista de Carreras */}
-      <div className="bg-white rounded-2xl border border-[#EAECF0] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E6D9C8] shadow-xs overflow-hidden">
         {filteredTrips.length === 0 ? (
           <div className="p-12 text-center text-xs text-[#98A2B3] space-y-2">
-            <Navigation className="w-8 h-8 text-[#D0D5DD] mx-auto" />
-            <p className="font-bold text-[#344054]">No hay carreras registradas</p>
+            <Navigation className="w-8 h-8 text-[#E6D9C8] mx-auto" />
+            <p className="font-bold text-[#52434E]">No hay carreras registradas</p>
             <p>Las solicitudes de mototaxi de WhatsApp y la web aparecerán aquí.</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#EAECF0]">
+          <div className="divide-y divide-[#E6D9C8]">
             {filteredTrips.map((trip) => {
               const cfg = statusConfig[trip.status] || {
                 label: trip.status,
@@ -237,7 +237,7 @@ export function RidesClient({
               return (
                 <div
                   key={trip.id}
-                  className="p-4 sm:p-5 hover:bg-[#F9FAFB] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs"
+                  className="p-4 sm:p-5 hover:bg-[#FDF6EC] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs"
                 >
                   {/* Datos del Viaje */}
                   <div className="space-y-1.5 min-w-0 flex-1">
@@ -258,22 +258,22 @@ export function RidesClient({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828]">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#1E1620]">
                       <User className="w-3.5 h-3.5 text-emerald-600" />
                       <span>{trip.customer?.name || "Pasajero WhatsApp"}</span>
-                      <span className="text-xs text-[#667085] font-normal">
+                      <span className="text-xs text-[#786673] font-normal">
                         ({trip.customer?.phone})
                       </span>
                     </div>
 
                     {/* Ruta Origen -> Destino */}
-                    <div className="flex items-center gap-2 text-xs text-[#344054]">
+                    <div className="flex items-center gap-2 text-xs text-[#52434E]">
                       <div className="flex items-center gap-1 font-medium">
                         <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                         <span className="truncate">{trip.originAddress}</span>
                       </div>
                       <ChevronRight className="w-3.5 h-3.5 text-[#98A2B3] shrink-0" />
-                      <div className="flex items-center gap-1 font-bold text-[#101828]">
+                      <div className="flex items-center gap-1 font-bold text-[#1E1620]">
                         <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span className="truncate">{trip.destinationAddress}</span>
                       </div>
@@ -283,7 +283,7 @@ export function RidesClient({
                   {/* Vehículo y Tarifa */}
                   <div className="flex items-center gap-4 text-right">
                     <div>
-                      <span className="text-[11px] font-bold text-[#667085] block">
+                      <span className="text-[11px] font-bold text-[#786673] block">
                         {trip.vehicleType === "TORITO" ? "🛺 Torito / Trimóvil" : "🛵 Mototaxi"}
                       </span>
                       <span className="font-black text-base text-emerald-700">
@@ -298,7 +298,7 @@ export function RidesClient({
                         onChange={(e) =>
                           handleAssignDriver(trip.id, e.target.value)
                         }
-                        className="w-full text-[11px] bg-[#F2F4F7] border border-[#D0D5DD] rounded-xl px-2 py-1.5 text-[#101828] font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="w-full text-[11px] bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-2 py-1.5 text-[#1E1620] font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       >
                         <option value="">-- Asignar Conductor --</option>
                         {drivers.map((d) => (
@@ -337,14 +337,14 @@ export function RidesClient({
       {/* Modal Nueva Carrera Manual */}
       {isManualModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-2xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#EAECF0] space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-[#EAECF0]">
-              <h3 className="font-bold text-sm text-[#101828]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E6D9C8] space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E6D9C8]">
+              <h3 className="font-bold text-sm text-[#1E1620]">
                 Registrar Carrera de Mototaxi Manual
               </h3>
               <button
                 onClick={() => setIsManualModalOpen(false)}
-                className="text-[#667085] hover:text-[#101828]"
+                className="text-[#786673] hover:text-[#1E1620]"
               >
                 ✕
               </button>
@@ -353,56 +353,56 @@ export function RidesClient({
             <form onSubmit={handleCreateManualRide} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="font-bold text-[#344054]">Nombre Pasajero</label>
+                  <label className="font-bold text-[#52434E]">Nombre Pasajero</label>
                   <input
                     type="text"
                     required
                     placeholder="Ej: Marcelo Rojas"
                     value={manualPassengerName}
                     onChange={(e) => setManualPassengerName(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#D0D5DD] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full px-3 py-1.5 border border-[#E6D9C8] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-[#344054]">WhatsApp</label>
+                  <label className="font-bold text-[#52434E]">WhatsApp</label>
                   <input
                     type="tel"
                     required
                     placeholder="Ej: 71239845"
                     value={manualPassengerPhone}
                     onChange={(e) => setManualPassengerPhone(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#D0D5DD] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full px-3 py-1.5 border border-[#E6D9C8] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-[#344054]">Punto de Partida (Origen)</label>
+                <label className="font-bold text-[#52434E]">Punto de Partida (Origen)</label>
                 <input
                   type="text"
                   required
                   placeholder="Ej: Mercado Central de Ivirgarzama"
                   value={manualOrigin}
                   onChange={(e) => setManualOrigin(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#D0D5DD] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full px-3 py-1.5 border border-[#E6D9C8] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-[#344054]">Punto de Llegada (Destino)</label>
+                <label className="font-bold text-[#52434E]">Punto de Llegada (Destino)</label>
                 <input
                   type="text"
                   required
                   placeholder="Ej: Sindicato San Salvador, Villa 14"
                   value={manualDestination}
                   onChange={(e) => setManualDestination(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#D0D5DD] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full px-3 py-1.5 border border-[#E6D9C8] rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="font-bold text-[#344054]">Vehículo</label>
+                  <label className="font-bold text-[#52434E]">Vehículo</label>
                   <select
                     value={manualVehicle}
                     onChange={(e) => {
@@ -410,7 +410,7 @@ export function RidesClient({
                       setManualVehicle(v);
                       setManualFare(v === "MOTO" ? 4.0 : 5.0);
                     }}
-                    className="w-full px-3 py-1.5 border border-[#D0D5DD] rounded-xl font-medium"
+                    className="w-full px-3 py-1.5 border border-[#E6D9C8] rounded-xl font-medium"
                   >
                     <option value="MOTO">🛵 Mototaxi</option>
                     <option value="TORITO">🛺 Torito</option>
@@ -418,14 +418,14 @@ export function RidesClient({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-[#344054]">Tarifa (Bs.)</label>
+                  <label className="font-bold text-[#52434E]">Tarifa (Bs.)</label>
                   <input
                     type="number"
                     step="1"
                     required
                     value={manualFare}
                     onChange={(e) => setManualFare(Number(e.target.value))}
-                    className="w-full px-3 py-1.5 border border-[#D0D5DD] rounded-xl font-bold text-emerald-800"
+                    className="w-full px-3 py-1.5 border border-[#E6D9C8] rounded-xl font-bold text-emerald-800"
                   />
                 </div>
               </div>
@@ -434,7 +434,7 @@ export function RidesClient({
                 <button
                   type="button"
                   onClick={() => setIsManualModalOpen(false)}
-                  className="flex-1 py-2 border border-[#D0D5DD] rounded-xl text-[#344054] font-bold"
+                  className="flex-1 py-2 border border-[#E6D9C8] rounded-xl text-[#52434E] font-bold"
                 >
                   Cancelar
                 </button>

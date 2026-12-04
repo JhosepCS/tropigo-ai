@@ -264,11 +264,11 @@ export function MerchantDetailClient({
   return (
     <div className="space-y-6">
       {/* Header / Banner de Perfil de Comercio */}
-      <div className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 rounded-3xl bg-white border border-[#E6D9C8]/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <Link
             href="/dashboard/comercios"
-            className="p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors mt-0.5"
+            className="p-2.5 rounded-2xl bg-[#E6D9C8] hover:bg-slate-200 text-[#52434E] transition-colors mt-0.5"
             title="Volver a lista de comercios"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -283,7 +283,7 @@ export function MerchantDetailClient({
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
                   merchant.isOpen
                     ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                    : "bg-slate-100 text-slate-600 border border-slate-200"
+                    : "bg-[#E6D9C8] text-slate-600 border border-[#E6D9C8]"
                 }`}
               >
                 <span
@@ -298,18 +298,18 @@ export function MerchantDetailClient({
               </span>
             </div>
 
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1.5">
+            <h1 className="font-display font-display text-2xl font-bold text-[#1E1620] tracking-tight mt-1.5">
               {merchant.name}
             </h1>
 
-            <p className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-3">
+            <p className="text-xs text-[#52434E] mt-0.5 flex flex-wrap items-center gap-3">
               <span className="flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-emerald-600" />
                 {merchant.address || "Ivirgarzama Centro"}
               </span>
               {merchant.phone && (
-                <span className="flex items-center gap-1 font-semibold text-slate-700">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                <span className="flex items-center gap-1 font-semibold text-[#52434E]">
+                  <Phone className="w-3.5 h-3.5 text-[#786673]" />
                   {merchant.phone}
                 </span>
               )}
@@ -330,13 +330,13 @@ export function MerchantDetailClient({
       </div>
 
       {/* Tabs de Navegación del Perfil */}
-      <div className="flex gap-2 border-b border-slate-200 overflow-x-auto pb-1">
+      <div className="flex gap-2 border-b border-[#E6D9C8] overflow-x-auto pb-1">
         <button
           onClick={() => setActiveTab("info")}
           className={`flex items-center gap-2 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap ${
             activeTab === "info"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-[#52434E] hover:text-[#1E1620]"
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -348,7 +348,7 @@ export function MerchantDetailClient({
           className={`flex items-center gap-2 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap ${
             activeTab === "sucursales"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-[#52434E] hover:text-[#1E1620]"
           }`}
         >
           <Building2 className="w-4 h-4" />
@@ -360,7 +360,7 @@ export function MerchantDetailClient({
           className={`flex items-center gap-2 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap ${
             activeTab === "horarios"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-[#52434E] hover:text-[#1E1620]"
           }`}
         >
           <Clock className="w-4 h-4" />
@@ -372,7 +372,7 @@ export function MerchantDetailClient({
           className={`flex items-center gap-2 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap ${
             activeTab === "pedidos"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-[#52434E] hover:text-[#1E1620]"
           }`}
         >
           <Package className="w-4 h-4" />
@@ -384,7 +384,7 @@ export function MerchantDetailClient({
           className={`flex items-center gap-2 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap ${
             activeTab === "metricas"
               ? "border-emerald-600 text-emerald-800"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-[#52434E] hover:text-[#1E1620]"
           }`}
         >
           <TrendingUp className="w-4 h-4" />
@@ -397,8 +397,8 @@ export function MerchantDetailClient({
       {/* PESTAÑA 1: INFORMACIÓN GENERAL & UBICACIÓN */}
       {activeTab === "info" && (
         <Card>
-          <CardHeader className="border-b border-slate-100">
-            <CardTitle className="text-sm font-black text-slate-900">
+          <CardHeader className="border-b border-[#E6D9C8]">
+            <CardTitle className="text-sm font-black text-[#1E1620]">
               Datos Comerciales, Facturación y Ubicación
             </CardTitle>
           </CardHeader>
@@ -414,22 +414,22 @@ export function MerchantDetailClient({
             <form onSubmit={handleSaveInfo} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Nombre Comercial</label>
+                  <label className="font-semibold text-[#52434E]">Nombre Comercial</label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Categoría Comercial</label>
+                  <label className="font-semibold text-[#52434E]">Categoría Comercial</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -442,121 +442,121 @@ export function MerchantDetailClient({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Razón Social</label>
+                  <label className="font-semibold text-[#52434E]">Razón Social</label>
                   <input
                     type="text"
                     value={legalName}
                     onChange={(e) => setLegalName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">NIT / Facturación</label>
+                  <label className="font-semibold text-[#52434E]">NIT / Facturación</label>
                   <input
                     type="text"
                     value={nit}
                     onChange={(e) => setNit(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Teléfono / WhatsApp</label>
+                  <label className="font-semibold text-[#52434E]">Teléfono / WhatsApp</label>
                   <input
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1 sm:col-span-2">
-                  <label className="font-semibold text-slate-700">Dirección Oficial en Ivirgarzama</label>
+                  <label className="font-semibold text-[#52434E]">Dirección Oficial en Ivirgarzama</label>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Comisión TropiGO (%)</label>
+                  <label className="font-semibold text-[#52434E]">Comisión TropiGO (%)</label>
                   <input
                     type="number"
                     min="0"
                     max="50"
                     value={commissionRate}
                     onChange={(e) => setCommissionRate(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Latitud GPS</label>
+                  <label className="font-semibold text-[#52434E]">Latitud GPS</label>
                   <input
                     type="number"
                     step="any"
                     placeholder="-17.0298"
                     value={latitude}
                     onChange={(e) => setLatitude(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Longitud GPS</label>
+                  <label className="font-semibold text-[#52434E]">Longitud GPS</label>
                   <input
                     type="number"
                     step="any"
                     placeholder="-64.8580"
                     value={longitude}
                     onChange={(e) => setLongitude(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">URL del Logotipo</label>
+                  <label className="font-semibold text-[#52434E]">URL del Logotipo</label>
                   <input
                     type="text"
                     placeholder="https://... o /logos/comercio.png"
                     value={logoUrl}
                     onChange={(e) => setLogoUrl(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">URL de Portada / Banner</label>
+                  <label className="font-semibold text-[#52434E]">URL de Portada / Banner</label>
                   <input
                     type="text"
                     placeholder="https://... o /banners/portada.jpg"
                     value={bannerUrl}
                     onChange={(e) => setBannerUrl(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Descripción Comercial</label>
+                <label className="font-semibold text-[#52434E]">Descripción Comercial</label>
                 <textarea
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-end">
+              <div className="pt-3 border-t border-[#E6D9C8] flex justify-end">
                 <Button
                   type="submit"
                   variant="primary"
@@ -569,13 +569,13 @@ export function MerchantDetailClient({
               </div>
             </form>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-2xl border border-[#E6D9C8] bg-[#FDF6EC] p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-xs font-black text-slate-900">
+                  <p className="text-xs font-black text-[#1E1620]">
                     Enlace de cocina (sin contraseña)
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#52434E]">
                     Comparte este enlace con el comercio para que acepte pedidos y
                     marque &quot;listo para recojo&quot; desde el celular. Cada pedido
                     nuevo también llega por WhatsApp con este botón.
@@ -594,7 +594,7 @@ export function MerchantDetailClient({
                     type="button"
                     onClick={() => handleKitchenLink(true)}
                     disabled={kitchenLinkBusy}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-[#52434E] hover:bg-[#E6D9C8] disabled:opacity-60"
                   >
                     Regenerar
                   </button>
@@ -602,7 +602,7 @@ export function MerchantDetailClient({
               </div>
 
               {kitchenLink && (
-                <div className="mt-3 rounded-xl border border-slate-200 bg-white p-2.5">
+                <div className="mt-3 rounded-xl border border-[#E6D9C8] bg-white p-2.5">
                   <a
                     href={kitchenLink}
                     target="_blank"
@@ -627,7 +627,7 @@ export function MerchantDetailClient({
       {activeTab === "sucursales" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-slate-900">
+            <h3 className="text-sm font-black text-[#1E1620]">
               Sucursales y Puntos de Venta
             </h3>
             <Button
@@ -641,21 +641,21 @@ export function MerchantDetailClient({
           </div>
 
           {branches.length === 0 ? (
-            <Card className="p-8 text-center text-xs text-slate-500">
-              <Building2 className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-              <p className="font-bold text-slate-700">No hay sucursales registradas</p>
+            <Card className="p-8 text-center text-xs text-[#52434E]">
+              <Building2 className="w-8 h-8 text-[#786673] mx-auto mb-2" />
+              <p className="font-bold text-[#52434E]">No hay sucursales registradas</p>
               <p>Este comercio opera únicamente desde su dirección principal.</p>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {branches.map((b) => (
                 <Card key={b.id}>
-                  <CardHeader className="bg-slate-50/70 pb-3 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-[#FDF6EC]/70 pb-3 flex flex-row items-center justify-between">
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">
+                      <span className="text-[10px] font-bold text-[#786673] uppercase">
                         Sucursal
                       </span>
-                      <CardTitle className="text-sm font-black text-slate-900">
+                      <CardTitle className="text-sm font-black text-[#1E1620]">
                         {b.name}
                       </CardTitle>
                     </div>
@@ -671,16 +671,16 @@ export function MerchantDetailClient({
                   </CardHeader>
                   <CardContent className="p-4 space-y-2 text-xs text-slate-600">
                     <p className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#786673] shrink-0" />
                       <span>{b.address}</span>
                     </p>
                     {b.phone && (
-                      <p className="flex items-center gap-1.5 font-semibold text-slate-700">
-                        <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <p className="flex items-center gap-1.5 font-semibold text-[#52434E]">
+                        <Phone className="w-3.5 h-3.5 text-[#786673] shrink-0" />
                         <span>{b.phone}</span>
                       </p>
                     )}
-                    <div className="pt-2 border-t border-slate-100 flex justify-end">
+                    <div className="pt-2 border-t border-[#E6D9C8] flex justify-end">
                       <button
                         onClick={() => handleDeleteBranch(b.id)}
                         className="text-[11px] font-bold text-rose-600 hover:text-rose-800 flex items-center gap-1"
@@ -705,41 +705,41 @@ export function MerchantDetailClient({
           >
             <form onSubmit={handleCreateBranch} className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Nombre de la Sucursal *</label>
+                <label className="font-semibold text-[#52434E]">Nombre de la Sucursal *</label>
                 <input
                   type="text"
                   required
                   placeholder="Ej: Sucursal Mercado Central"
                   value={branchName}
                   onChange={(e) => setBranchName(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Teléfono Directo</label>
+                <label className="font-semibold text-[#52434E]">Teléfono Directo</label>
                 <input
                   type="text"
                   placeholder="+591XXXXXXXX"
                   value={branchPhone}
                   onChange={(e) => setBranchPhone(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Dirección de la Sucursal *</label>
+                <label className="font-semibold text-[#52434E]">Dirección de la Sucursal *</label>
                 <input
                   type="text"
                   required
                   placeholder="Ej: Calle Bolívar frente al mercado"
                   value={branchAddress}
                   onChange={(e) => setBranchAddress(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[#1E1620] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+              <div className="pt-3 border-t border-[#E6D9C8] flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -765,8 +765,8 @@ export function MerchantDetailClient({
       {/* PESTAÑA 3: HORARIOS SEMANALES */}
       {activeTab === "horarios" && (
         <Card>
-          <CardHeader className="border-b border-slate-100 flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-black text-slate-900 flex items-center gap-2">
+          <CardHeader className="border-b border-[#E6D9C8] flex flex-row items-center justify-between">
+            <CardTitle className="text-sm font-black text-[#1E1620] flex items-center gap-2">
               <Clock className="w-4 h-4 text-emerald-600" />
               <span>Horarios de Apertura y Cierre Semanal</span>
             </CardTitle>
@@ -794,16 +794,16 @@ export function MerchantDetailClient({
               {schedules.map((sch, idx) => (
                 <div
                   key={sch.dayOfWeek}
-                  className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-slate-700"
+                  className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[#52434E]"
                 >
-                  <div className="w-32 font-bold text-slate-900 flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  <div className="w-32 font-bold text-[#1E1620] flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 text-[#786673]" />
                     <span>{DAYS_OF_WEEK[sch.dayOfWeek]}</span>
                   </div>
 
                   <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
-                      <label className="text-[11px] text-slate-400">Apertura:</label>
+                      <label className="text-[11px] text-[#786673]">Apertura:</label>
                       <input
                         type="time"
                         disabled={sch.isClosed}
@@ -816,12 +816,12 @@ export function MerchantDetailClient({
                             )
                           );
                         }}
-                        className="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono disabled:opacity-40"
+                        className="px-2 py-1 bg-[#FDF6EC] border border-[#E6D9C8] rounded-lg text-xs font-mono disabled:opacity-40"
                       />
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <label className="text-[11px] text-slate-400">Cierre:</label>
+                      <label className="text-[11px] text-[#786673]">Cierre:</label>
                       <input
                         type="time"
                         disabled={sch.isClosed}
@@ -834,7 +834,7 @@ export function MerchantDetailClient({
                             )
                           );
                         }}
-                        className="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono disabled:opacity-40"
+                        className="px-2 py-1 bg-[#FDF6EC] border border-[#E6D9C8] rounded-lg text-xs font-mono disabled:opacity-40"
                       />
                     </div>
 
@@ -865,22 +865,22 @@ export function MerchantDetailClient({
       {/* PESTAÑA 4: PEDIDOS ASOCIADOS */}
       {activeTab === "pedidos" && (
         <Card>
-          <CardHeader className="border-b border-slate-100">
-            <CardTitle className="text-sm font-black text-slate-900">
+          <CardHeader className="border-b border-[#E6D9C8]">
+            <CardTitle className="text-sm font-black text-[#1E1620]">
               Historial de Pedidos Registrados para {merchant.name}
             </CardTitle>
           </CardHeader>
 
           <CardContent className="p-0 text-xs">
             {(!merchant.orders || merchant.orders.length === 0) ? (
-              <div className="p-8 text-center text-slate-400">
+              <div className="p-8 text-center text-[#786673]">
                 <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
                 <p>No hay pedidos registrados para este comercio todavía.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
-                  <thead className="bg-slate-50 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-200">
+                  <thead className="bg-[#FDF6EC] text-[10px] uppercase font-bold text-[#786673] border-b border-[#E6D9C8]">
                     <tr>
                       <th className="p-3.5">Orden</th>
                       <th className="p-3.5">Cliente</th>
@@ -892,20 +892,20 @@ export function MerchantDetailClient({
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {merchant.orders.map((order: any) => (
-                      <tr key={order.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="p-3.5 font-mono font-bold text-slate-900">
+                      <tr key={order.id} className="hover:bg-[#FDF6EC]/70 transition-colors">
+                        <td className="p-3.5 font-mono font-bold text-[#1E1620]">
                           {order.orderNumber}
                         </td>
-                        <td className="p-3.5 font-medium text-slate-800">
+                        <td className="p-3.5 font-medium text-[#1E1620]">
                           {order.customer?.name || order.customer?.phone || "Cliente"}
                         </td>
-                        <td className="p-3.5 text-slate-500 max-w-xs truncate">
+                        <td className="p-3.5 text-[#52434E] max-w-xs truncate">
                           {order.deliveryAddressText}
                         </td>
                         <td className="p-3.5 text-slate-600">
                           {order.assignedRider?.name || "Sin asignar"}
                         </td>
-                        <td className="p-3.5 font-black text-slate-900">
+                        <td className="p-3.5 font-black text-[#1E1620]">
                           {order.totalAmount.toFixed(2)} Bs.
                         </td>
                         <td className="p-3.5 text-right">
@@ -961,14 +961,14 @@ export function MerchantDetailClient({
               </p>
             </Card>
 
-            <Card className="p-5 bg-gradient-to-br from-slate-50 to-gray-50 border-slate-200">
-              <span className="text-[10px] font-bold text-slate-500 uppercase block">
+            <Card className="p-5 bg-gradient-to-br from-slate-50 to-gray-50 border-[#E6D9C8]">
+              <span className="text-[10px] font-bold text-[#52434E] uppercase block">
                 Volumen de Pedidos
               </span>
-              <p className="text-2xl font-black text-slate-900 mt-1">
+              <p className="font-display font-display text-2xl font-bold text-[#1E1620] mt-1">
                 {stats.completedOrdersCount} / {stats.totalOrders}
               </p>
-              <p className="text-[10px] text-slate-500 mt-0.5">
+              <p className="text-[10px] text-[#52434E] mt-0.5">
                 Completados / Registrados
               </p>
             </Card>

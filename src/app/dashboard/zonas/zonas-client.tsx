@@ -355,15 +355,15 @@ export function ZonasClient({
   return (
     <div className="space-y-6">
       {/* Encabezado */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-[#E6D9C8]/80 dark:border-slate-800 shadow-xs">
         <div>
           <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
             Logística & Cobertura Geográfica
           </span>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5">
+          <h2 className="text-xl sm:font-display font-display text-2xl font-bold text-[#1E1620] dark:text-white tracking-tight mt-1.5">
             Zonas de Cobertura & Tarifas
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#52434E] dark:text-[#786673] mt-0.5">
             Configuración geográfica con Google Maps y tarifas oficiales en Bolivianos (Bs.) para el Trópico.
           </p>
           <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-3 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
@@ -400,17 +400,17 @@ export function ZonasClient({
       )}
 
       {/* 1. Visor de Google Maps Integrado dentro de la página */}
-      <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+      <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-[#E6D9C8]/80 dark:border-slate-800 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
               <MapIcon className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-[#1E1620] dark:text-white">
                 Visor Satelital y Callejero (Google Maps)
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#52434E] dark:text-[#786673]">
                 {selectedMapCoords?.title || "Plaza Principal de Ivirgarzama"}
               </p>
             </div>
@@ -419,7 +419,7 @@ export function ZonasClient({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSelectedMapCoords(OFFICIAL_CENTER)}
-              className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300"
+              className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#E6D9C8] dark:bg-slate-800 hover:bg-slate-200 text-[#52434E] dark:text-slate-300"
             >
               Centrar en Plaza Principal
             </button>
@@ -438,7 +438,7 @@ export function ZonasClient({
         </div>
 
         {/* Embebido interactivo de Google Maps */}
-        <div className="w-full h-64 sm:h-80 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-inner">
+        <div className="w-full h-64 sm:h-80 rounded-2xl overflow-hidden border border-[#E6D9C8] dark:border-slate-700 shadow-inner">
           <iframe
             title="Google Maps Ivirgarzama"
             width="100%"
@@ -454,7 +454,7 @@ export function ZonasClient({
 
       {/* 2. Localidades del Trópico */}
       <div className="space-y-3">
-        <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+        <h3 className="text-xs font-black uppercase tracking-wider text-[#52434E] dark:text-[#786673] flex items-center gap-1.5">
           <Building2 className="w-3.5 h-3.5 text-emerald-600" />
           <span>Localidades del Trópico de Cochabamba</span>
         </h3>
@@ -466,7 +466,7 @@ export function ZonasClient({
               className={`p-4 rounded-2xl border transition-all ${
                 city.isActive
                   ? "bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-800 shadow-2xs"
-                  : "bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-60"
+                  : "bg-[#FDF6EC]/70 dark:bg-slate-900/40 border-[#E6D9C8] dark:border-slate-800 opacity-60"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -475,14 +475,14 @@ export function ZonasClient({
                   className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
                     city.isActive
                       ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                      : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                      : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-[#786673]"
                   }`}
                 >
                   {city.isActive ? "Operación Activa" : "Próxima Expansión"}
                 </span>
               </div>
-              <h4 className="font-black text-slate-900 dark:text-white text-sm mt-2">{city.name}</h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <h4 className="font-black text-[#1E1620] dark:text-white text-sm mt-2">{city.name}</h4>
+              <p className="text-[11px] text-[#52434E] dark:text-[#786673] mt-0.5">
                 {city.department || "Cochabamba"}
               </p>
             </div>
@@ -493,25 +493,25 @@ export function ZonasClient({
       {/* 3. Zonas Tarifarias de Ivirgarzama */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+          <h3 className="text-xs font-black uppercase tracking-wider text-[#52434E] dark:text-[#786673] flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-emerald-600" />
             <span>Zonas y Tarifas Activas ({filteredZones.length} de {zones.length} zonas)</span>
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#786673] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar calle, barrio o comercio..."
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-52"
+                className="bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-[#52434E] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-52"
               />
             </div>
             <select
               value={difficultyFilter}
               onChange={(e) => setDifficultyFilter(e.target.value)}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#52434E] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="TODAS">Toda dificultad</option>
               <option value="FACIL">🟢 Terreno Fácil</option>
@@ -521,7 +521,7 @@ export function ZonasClient({
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#52434E] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -545,23 +545,23 @@ export function ZonasClient({
 
             return (
               <Card key={z.id} className="hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col justify-between">
-                <CardHeader className="bg-slate-50/70 dark:bg-slate-800/40 pb-3 flex flex-row items-start justify-between gap-2">
+                <CardHeader className="bg-[#FDF6EC]/70 dark:bg-slate-800/40 pb-3 flex flex-row items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                      <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                      <span className="text-[10px] font-bold text-[#786673] dark:text-[#52434E] uppercase tracking-wider">
                         {CATEGORY_LABELS[zoneCategory] || "Zona Tarifaria"}
                       </span>
                       <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${terrainInfo.cls}`}>
                         {terrainInfo.label}
                       </span>
                     </div>
-                    <CardTitle className="text-base text-slate-900 dark:text-white">{z.name}</CardTitle>
+                    <CardTitle className="text-base text-[#1E1620] dark:text-white">{z.name}</CardTitle>
                   </div>
                   {isEditing ? (
                     <button
                       type="button"
                       onClick={cancelEdit}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+                      className="p-1.5 rounded-lg text-[#786673] hover:text-[#52434E] dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700"
                       title="Cancelar edición"
                     >
                       <X className="w-4 h-4" />
@@ -593,21 +593,21 @@ export function ZonasClient({
                   {isEditing ? (
                     <div className="space-y-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Nombre / Ubicación</label>
+                        <label className="text-[10px] font-bold text-[#52434E] uppercase">Nombre / Ubicación</label>
                         <input
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white"
+                          className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs font-bold text-[#1E1620] dark:text-white"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Calles / Referencias</label>
+                        <label className="text-[10px] font-bold text-[#52434E] uppercase">Calles / Referencias</label>
                         <input
                           type="text"
                           value={editStreets}
                           onChange={(e) => setEditStreets(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs text-slate-900 dark:text-white"
+                          className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs text-[#1E1620] dark:text-white"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -621,7 +621,7 @@ export function ZonasClient({
                             step={0.5}
                             value={deliveryCost}
                             onChange={(e) => setDeliveryCost(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm font-bold text-slate-900 dark:text-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm font-bold text-[#1E1620] dark:text-white"
                           />
                         </div>
                         <div className="space-y-1">
@@ -634,20 +634,20 @@ export function ZonasClient({
                             step={0.5}
                             value={rideCost}
                             onChange={(e) => setRideCost(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm font-bold text-slate-900 dark:text-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm font-bold text-[#1E1620] dark:text-white"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">
+                          <label className="text-[10px] font-bold text-[#52434E] uppercase">
                             Dificultad Terreno
                           </label>
                           <select
                             value={editDifficulty}
                             onChange={(e) => setEditDifficulty(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs font-bold text-[#1E1620] dark:text-white"
                           >
                             <option value="FACIL">🟢 Fácil</option>
                             <option value="MEDIA">🟡 Media</option>
@@ -655,7 +655,7 @@ export function ZonasClient({
                           </select>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">
+                          <label className="text-[10px] font-bold text-[#52434E] uppercase">
                             Tiempo (min)
                           </label>
                           <input
@@ -665,7 +665,7 @@ export function ZonasClient({
                             step={1}
                             value={estimatedMinutes}
                             onChange={(e) => setEstimatedMinutes(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm font-bold text-slate-900 dark:text-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm font-bold text-[#1E1620] dark:text-white"
                           />
                         </div>
                       </div>
@@ -689,27 +689,27 @@ export function ZonasClient({
                               setDeliveryCost(String(Math.max(5, Math.round(5 + Math.max(0, km - 0.8) * 2.2 + diffDel))));
                             }
                           }}
-                          className="w-full rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] text-slate-900 dark:text-white"
+                          className="w-full rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] text-[#1E1620] dark:text-white"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Latitud</label>
+                          <label className="text-[10px] font-bold text-[#52434E] uppercase">Latitud</label>
                           <input
                             type="text"
                             value={editLat}
                             onChange={(e) => setEditLat(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-slate-900 dark:text-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-[#1E1620] dark:text-white"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Longitud</label>
+                          <label className="text-[10px] font-bold text-[#52434E] uppercase">Longitud</label>
                           <input
                             type="text"
                             value={editLng}
                             onChange={(e) => setEditLng(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-slate-900 dark:text-white"
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-[#1E1620] dark:text-white"
                           />
                         </div>
                       </div>
@@ -731,7 +731,7 @@ export function ZonasClient({
                   ) : (
                     <>
                       {geo.streets && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                        <p className="text-[11px] text-[#52434E] dark:text-[#786673] leading-snug">
                           🛣️ {geo.streets}
                         </p>
                       )}
@@ -768,12 +768,12 @@ export function ZonasClient({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                        <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <div className="flex items-center justify-between pt-2 border-t border-[#E6D9C8] dark:border-slate-800 text-[11px]">
+                        <span className="flex items-center gap-1 text-[#52434E] dark:text-[#786673] font-medium">
+                          <Clock className="w-3.5 h-3.5 text-[#786673]" />
                           {geo.distanceKm !== null ? `${geo.distanceKm} km · ` : ""}~{z.estimatedMinutes || 25} min
                         </span>
-                        <span className="text-[10px] text-slate-400 font-semibold">
+                        <span className="text-[10px] text-[#786673] font-semibold">
                           {geo.terrainNote || (z.city?.name || "Ivirgarzama")}
                         </span>
                       </div>
@@ -796,10 +796,10 @@ export function ZonasClient({
                             <span>Ver en Google Maps</span>
                           </button>
                         ) : (
-                          <span className="text-[10px] text-slate-400">Radio céntrico</span>
+                          <span className="text-[10px] text-[#786673]">Radio céntrico</span>
                         )}
 
-                        <span className="text-[10px] font-semibold text-slate-400">
+                        <span className="text-[10px] font-semibold text-[#786673]">
                           {z.city?.name || "Ivirgarzama"}
                         </span>
                       </div>
@@ -823,23 +823,23 @@ export function ZonasClient({
         <form onSubmit={handleCreateZone} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Nombre de la Zona *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Nombre de la Zona *</label>
               <input
                 type="text"
                 required
                 placeholder="Ej: Villa 14, Senda III, Casco Viejo"
                 value={newZoneName}
                 onChange={(e) => setNewZoneName(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Tipo de Zona / Cobertura *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Tipo de Zona / Cobertura *</label>
               <select
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               >
                 <option value="RESIDENCIAL">🏘️ Barrio / Urbanización</option>
                 <option value="CALLE">🛣️ Calle / Avenida</option>
@@ -857,11 +857,11 @@ export function ZonasClient({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Localidad *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Localidad *</label>
               <select
                 value={newCityId}
                 onChange={(e) => setNewCityId(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               >
                 {cities.map((city) => (
                   <option key={city.id} value={city.id}>
@@ -872,11 +872,11 @@ export function ZonasClient({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Dificultad de Terreno *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Dificultad de Terreno *</label>
               <select
                 value={newTerrainDifficulty}
                 onChange={(e) => setNewTerrainDifficulty(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               >
                 <option value="FACIL">🟢 Fácil (Asfalto / Centro)</option>
                 <option value="MEDIA">🟡 Media (Ripio / Tierra / Periferia)</option>
@@ -886,13 +886,13 @@ export function ZonasClient({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Calles / Negocios de Referencia</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Calles / Negocios de Referencia</label>
             <input
               type="text"
               placeholder="Ej: Av. Mortensen, Calle La Paz, frente a Farmacia..."
               value={newStreets}
               onChange={(e) => setNewStreets(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
             />
           </div>
 
@@ -906,7 +906,7 @@ export function ZonasClient({
                 required
                 value={newDeliveryCost}
                 onChange={(e) => setNewDeliveryCost(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
               />
             </div>
 
@@ -919,27 +919,27 @@ export function ZonasClient({
                 required
                 value={newRideCost}
                 onChange={(e) => setNewRideCost(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Tiempo Estimado (min)</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Tiempo Estimado (min)</label>
               <input
                 type="number"
                 min="5"
                 max="240"
                 value={newMinutes}
                 onChange={(e) => setNewMinutes(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
 
           {/* Selector de Coordenadas en Google Maps */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div className="p-3.5 rounded-2xl bg-[#FDF6EC] dark:bg-slate-800/60 border border-[#E6D9C8] dark:border-slate-700 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-white">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E1620] dark:text-white">
                 <Compass className="w-4 h-4 text-emerald-600" />
                 <span>Ubicación en Google Maps</span>
               </div>
@@ -973,39 +973,39 @@ export function ZonasClient({
                     setNewDeliveryCost(String(Math.max(5, Math.round(5 + Math.max(0, km - 0.8) * 2.2 + diffDel))));
                   }
                 }}
-                className="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                className="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5 text-xs text-[#1E1620] dark:text-white"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-500 uppercase">Latitud</label>
+                <label className="text-[10px] font-bold text-[#52434E] uppercase">Latitud</label>
                 <input
                   type="number"
                   step="any"
                   value={newLat}
                   onChange={(e) => setNewLat(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="-17.035028"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-mono"
+                  className="w-full bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-[#1E1620] dark:text-white font-mono"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-500 uppercase">Longitud</label>
+                <label className="text-[10px] font-bold text-[#52434E] uppercase">Longitud</label>
                 <input
                   type="number"
                   step="any"
                   value={newLng}
                   onChange={(e) => setNewLng(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="-64.860098"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-mono"
+                  className="w-full bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-[#1E1620] dark:text-white font-mono"
                 />
               </div>
             </div>
 
             {typeof newLat === "number" && typeof newLng === "number" && (
               <div className="space-y-1.5">
-                <div className="w-full h-36 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                <div className="w-full h-36 rounded-xl overflow-hidden border border-[#E6D9C8] dark:border-slate-700">
                   <iframe
                     title="Ubicación de la nueva zona"
                     width="100%"
@@ -1015,7 +1015,7 @@ export function ZonasClient({
                     src={`https://maps.google.com/maps?q=${newLat},${newLng}&z=14&output=embed`}
                   />
                 </div>
-                <div className="flex justify-between items-center text-[10px] text-slate-400">
+                <div className="flex justify-between items-center text-[10px] text-[#786673]">
                   <span>Pin de zona fijado en {newLat}, {newLng}</span>
                   <a
                     href={`https://www.google.com/maps?q=${newLat},${newLng}`}
@@ -1032,17 +1032,17 @@ export function ZonasClient({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Descripción o Referencias</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Descripción o Referencias</label>
             <textarea
               rows={2}
               placeholder="Ej: Abarca desde el puente de acceso hasta la rotonda..."
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+          <div className="pt-3 border-t border-[#E6D9C8] dark:border-slate-800 flex justify-end gap-2">
             <Button
               type="button"
               variant="outline"

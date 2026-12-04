@@ -14,10 +14,10 @@ export default async function ConocimientoPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-black text-[#101828]">
+        <h2 className="font-display text-xl font-bold text-[#1E1620]">
           Base de Conocimiento de TropiGO
         </h2>
-        <p className="text-xs text-[#667085] mt-0.5">
+        <p className="text-xs text-[#786673] mt-0.5">
           Toda la información con la que TropiBot atiende consultas: datos de Ivirgarzama, tarifas en Bs., políticas de lluvia y preguntas frecuentes.
         </p>
       </div>

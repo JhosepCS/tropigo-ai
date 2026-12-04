@@ -374,14 +374,14 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
   return (
     <div className="space-y-6">
       {/* Pestañas de Navegación del Módulo */}
-      <div className="flex border-b border-[#EAECF0] gap-4">
+      <div className="flex border-b border-[#E6D9C8] gap-4">
         <button
           type="button"
           onClick={() => setActiveTab("studio")}
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "studio"
               ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-[#667085] hover:text-[#101828]"
+              : "border-transparent text-[#786673] hover:text-[#1E1620]"
           }`}
         >
           <Sparkles className="w-4 h-4" />
@@ -394,7 +394,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "providers"
               ? "border-emerald-600 text-emerald-700 dark:text-emerald-400"
-              : "border-transparent text-[#667085] hover:text-[#101828] dark:hover:text-white"
+              : "border-transparent text-[#786673] hover:text-[#1E1620] dark:hover:text-white"
           }`}
         >
           <Cpu className="w-4 h-4" />
@@ -410,7 +410,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "metrics"
               ? "border-emerald-600 text-emerald-700 dark:text-emerald-400"
-              : "border-transparent text-[#667085] hover:text-[#101828] dark:hover:text-white"
+              : "border-transparent text-[#786673] hover:text-[#1E1620] dark:hover:text-white"
           }`}
         >
           <BarChart3 className="w-4 h-4" />
@@ -426,7 +426,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
           {/* Columna Izquierda: Formulario de Personalización (7 columnas) */}
           <div className="lg:col-span-7 space-y-6">
             {/* Barra superior de acciones de guardado */}
-            <div className="bg-white p-4 rounded-3xl border border-[#EAECF0] shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-white p-4 rounded-3xl border border-[#E6D9C8] shadow-2xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <img
                   src={config.avatarUrl || "/avatar-tropigo.png"}
@@ -437,13 +437,13 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                   }}
                 />
                 <div>
-                  <h3 className="text-sm font-black text-[#101828] flex items-center gap-1.5">
+                  <h3 className="text-sm font-black text-[#1E1620] flex items-center gap-1.5">
                     {config.name}
                     <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
                       Tono: {config.tone.toUpperCase()}
                     </span>
                   </h3>
-                  <p className="text-[11px] text-[#667085]">
+                  <p className="text-[11px] text-[#786673]">
                     Proveedor activo: <span className="font-semibold text-emerald-800 font-mono">{config.activeProvider}</span> ({config.activeModel})
                   </p>
                 </div>
@@ -454,7 +454,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                   type="button"
                   onClick={handleResetDefaults}
                   disabled={savingConfig}
-                  className="text-xs text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl font-bold flex items-center gap-1 transition-colors"
+                  className="text-xs text-slate-600 hover:text-[#1E1620] bg-[#E6D9C8] hover:bg-slate-200 px-3 py-2 rounded-xl font-bold flex items-center gap-1 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Restaurar</span>
@@ -464,7 +464,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                   type="button"
                   onClick={handleSaveConfig}
                   disabled={savingConfig}
-                  className="text-xs text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-[#D0D5DD] px-4 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                  className="text-xs text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-[#E6D9C8] px-4 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-xs transition-colors"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{savingConfig ? "Guardando..." : "Guardar Cambios"}</span>
@@ -491,31 +491,31 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
             )}
 
             {/* SECCIÓN 1: IDENTIDAD DEL ASISTENTE */}
-            <div className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#EAECF0] pb-2.5">
+            <div className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E6D9C8] pb-2.5">
                 <Bot className="w-4 h-4 text-emerald-600" />
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#101828]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#1E1620]">
                   1. Identidad del Asistente
                 </h4>
               </div>
 
               {/* Nombre */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-800">Nombre Oficial del Asistente</label>
+                <label className="text-xs font-bold text-[#1E1620]">Nombre Oficial del Asistente</label>
                 <input
                   type="text"
                   value={config.name}
                   onChange={(e) => setConfig({ ...config, name: e.target.value })}
                   placeholder="Ej: TropiBot, Asistente TropiGO..."
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               {/* Selector de Avatar */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
+                <label className="text-xs font-bold text-[#1E1620] flex items-center justify-between">
                   <span>Avatar o Imagen de Perfil</span>
-                  <span className="text-[10px] text-slate-400 font-normal">
+                  <span className="text-[10px] text-[#786673] font-normal">
                     Selecciona un preset o escribe una URL
                   </span>
                 </label>
@@ -532,11 +532,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                         className={`p-2 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
                           isSelected
                             ? "border-emerald-500 bg-emerald-50 shadow-xs"
-                            : "border-slate-200 bg-slate-50/50 hover:bg-slate-100"
+                            : "border-[#E6D9C8] bg-[#FDF6EC]/50 hover:bg-[#E6D9C8]"
                         }`}
                       >
                         <span className="text-xl">{preset.icon}</span>
-                        <span className="text-[11px] font-bold text-slate-700 leading-tight">
+                        <span className="text-[11px] font-bold text-[#52434E] leading-tight">
                           {preset.label}
                         </span>
                       </button>
@@ -551,7 +551,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     value={config.avatarUrl}
                     onChange={(e) => setConfig({ ...config, avatarUrl: e.target.value })}
                     placeholder="O pega una URL de imagen (https://...)"
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs font-mono text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs font-mono text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
@@ -566,22 +566,22 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
               {/* Descripción y Función */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-800">Descripción y Función Principal</label>
+                <label className="text-xs font-bold text-[#1E1620]">Descripción y Función Principal</label>
                 <input
                   type="text"
                   value={config.description}
                   onChange={(e) => setConfig({ ...config, description: e.target.value })}
                   placeholder="Ej: Asistente virtual de pedidos, delivery y atención en Ivirgarzama"
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
             </div>
 
             {/* SECCIÓN 2: PERSONALIDAD Y TONO */}
-            <div className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#EAECF0] pb-2.5">
+            <div className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E6D9C8] pb-2.5">
                 <Smile className="w-4 h-4 text-emerald-600" />
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#101828]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#1E1620]">
                   2. Personalidad y Tono de Comunicación
                 </h4>
               </div>
@@ -624,11 +624,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       className={`p-3 rounded-2xl border text-left transition-all ${
                         isSelected
                           ? "border-emerald-600 bg-emerald-50/70 shadow-xs"
-                          : "border-slate-200 bg-slate-50/40 hover:bg-slate-100"
+                          : "border-[#E6D9C8] bg-[#FDF6EC]/40 hover:bg-[#E6D9C8]"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-bold text-slate-900">{item.title}</span>
+                        <span className="text-xs font-bold text-[#1E1620]">{item.title}</span>
                         {item.recommended && (
                           <span className="text-[9px] bg-emerald-200 text-emerald-900 font-extrabold px-1.5 py-0.2 rounded">
                             Ivirgarzama
@@ -643,10 +643,10 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
             </div>
 
             {/* SECCIÓN 3: CONFIGURACIÓN DE LENGUAJE Y LOCALISMOS */}
-            <div className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#EAECF0] pb-2.5">
+            <div className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E6D9C8] pb-2.5">
                 <Compass className="w-4 h-4 text-emerald-600" />
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#101828]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#1E1620]">
                   3. Lenguaje, Regionalismos y Precios (Bolivia)
                 </h4>
               </div>
@@ -678,10 +678,10 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       className={`p-3 rounded-2xl border text-left transition-all ${
                         isSelected
                           ? "border-emerald-600 bg-emerald-50/70 shadow-xs"
-                          : "border-slate-200 bg-slate-50/40 hover:bg-slate-100"
+                          : "border-[#E6D9C8] bg-[#FDF6EC]/40 hover:bg-[#E6D9C8]"
                       }`}
                     >
-                      <span className="text-xs font-bold text-slate-900 block mb-1">
+                      <span className="text-xs font-bold text-[#1E1620] block mb-1">
                         {item.title}
                       </span>
                       <p className="text-[11px] text-slate-600 leading-snug">{item.desc}</p>
@@ -692,56 +692,56 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
             </div>
 
             {/* SECCIÓN 4: SALUDO INICIAL Y DESPEDIDA */}
-            <div className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#EAECF0] pb-2.5">
+            <div className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E6D9C8] pb-2.5">
                 <MessageSquare className="w-4 h-4 text-emerald-600" />
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#101828]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#1E1620]">
                   4. Mensajes de Bienvenida y Despedida
                 </h4>
               </div>
 
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800">
+                  <label className="text-xs font-bold text-[#1E1620]">
                     Mensaje de Saludo Inicial (Al recibir el primer mensaje)
                   </label>
                   <textarea
                     rows={2}
                     value={config.welcomeMessage}
                     onChange={(e) => setConfig({ ...config, welcomeMessage: e.target.value })}
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl p-3 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800">
+                  <label className="text-xs font-bold text-[#1E1620]">
                     Mensaje de Despedida (Al concluir pedido o atención)
                   </label>
                   <textarea
                     rows={2}
                     value={config.goodbyeMessage}
                     onChange={(e) => setConfig({ ...config, goodbyeMessage: e.target.value })}
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl p-3 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
               </div>
             </div>
 
             {/* SECCIÓN 5: INSTRUCCIONES PERSONALIZADAS (EDITOR DEL SYSTEM PROMPT) */}
-            <div className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-              <div className="flex items-center justify-between border-b border-[#EAECF0] pb-2.5">
+            <div className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E6D9C8] pb-2.5">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-emerald-600" />
-                  <h4 className="text-xs font-black uppercase tracking-wider text-[#101828]">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-[#1E1620]">
                     5. Instrucciones Personalizadas (Prompt Editor)
                   </h4>
                 </div>
-                <span className="text-[10px] text-slate-400 font-mono">
+                <span className="text-[10px] text-[#786673] font-mono">
                   {config.instructions.length} caracteres
                 </span>
               </div>
 
-              <p className="text-xs text-[#667085]">
+              <p className="text-xs text-[#786673]">
                 Escribe aquí exactamente cómo quieres que actúe el asistente. Estas instrucciones se compilan dinámicamente en el System Prompt de cada llamada a Groq, Gemini o el Simulador.
               </p>
 
@@ -749,22 +749,22 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                 rows={5}
                 value={config.instructions}
                 onChange={(e) => setConfig({ ...config, instructions: e.target.value })}
-                className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-2xl p-3.5 text-xs text-[#101828] font-mono leading-relaxed focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-2xl p-3.5 text-xs text-[#1E1620] font-mono leading-relaxed focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
             {/* SECCIÓN 6: REGLAS COMERCIALES, TRANSFERENCIA HUMANA Y SEGURIDAD */}
-            <div className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#EAECF0] pb-2.5">
+            <div className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E6D9C8] pb-2.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#101828]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#1E1620]">
                   6. Reglas Comerciales y Transferencia a Operador
                 </h4>
               </div>
 
               {/* Política de Cotización */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-800">
+                <label className="text-xs font-bold text-[#1E1620]">
                   Política de Cotización de Tarifas
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -774,7 +774,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     className={`p-2.5 rounded-xl border text-left text-xs ${
                       config.quotePolicy === "require_zone"
                         ? "border-emerald-600 bg-emerald-50 font-bold text-emerald-950"
-                        : "border-slate-200 bg-slate-50 text-slate-700"
+                        : "border-[#E6D9C8] bg-[#FDF6EC] text-[#52434E]"
                     }`}
                   >
                     Exigir zona o referencia de Ivirgarzama
@@ -785,7 +785,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     className={`p-2.5 rounded-xl border text-left text-xs ${
                       config.quotePolicy === "flexible"
                         ? "border-emerald-600 bg-emerald-50 font-bold text-emerald-950"
-                        : "border-slate-200 bg-slate-50 text-slate-700"
+                        : "border-[#E6D9C8] bg-[#FDF6EC] text-[#52434E]"
                     }`}
                   >
                     Cotización orientativa flexible
@@ -795,7 +795,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
               {/* Confirmación de Pedidos */}
               <div className="space-y-1.5 pt-1">
-                <label className="text-xs font-bold text-slate-800">
+                <label className="text-xs font-bold text-[#1E1620]">
                   Confirmación de Pedidos
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -805,7 +805,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     className={`p-2.5 rounded-xl border text-left text-xs ${
                       config.orderPolicy === "strict_confirmation"
                         ? "border-emerald-600 bg-emerald-50 font-bold text-emerald-950"
-                        : "border-slate-200 bg-slate-50 text-slate-700"
+                        : "border-[#E6D9C8] bg-[#FDF6EC] text-[#52434E]"
                     }`}
                   >
                     Confirmación obligatoria con resumen y precio en Bs.
@@ -816,7 +816,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     className={`p-2.5 rounded-xl border text-left text-xs ${
                       config.orderPolicy === "standard"
                         ? "border-emerald-600 bg-emerald-50 font-bold text-emerald-950"
-                        : "border-slate-200 bg-slate-50 text-slate-700"
+                        : "border-[#E6D9C8] bg-[#FDF6EC] text-[#52434E]"
                     }`}
                   >
                     Confirmación estándar
@@ -826,9 +826,9 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
               {/* Palabras clave de pase a humano */}
               <div className="space-y-2 pt-2">
-                <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
+                <label className="text-xs font-bold text-[#1E1620] flex items-center justify-between">
                   <span>Palabras Clave para Transferir a Operador Humano (Handoff)</span>
-                  <span className="text-[10px] text-slate-400">Pausa la IA y notifica</span>
+                  <span className="text-[10px] text-[#786673]">Pausa la IA y notifica</span>
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {config.handoffRules.map((tag) => (
@@ -855,7 +855,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     onChange={(e) => setNewHandoffTag(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addHandoffTag())}
                     placeholder="Agregar palabra clave (ej: queja, lluvia, factura)..."
-                    className="flex-1 bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-1.5 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="flex-1 bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-1.5 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                   <button
                     type="button"
@@ -869,29 +869,29 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
               {/* Prohibiciones */}
               <div className="space-y-1 pt-2">
-                <label className="text-xs font-bold text-slate-800 dark:text-slate-200">Prohibiciones Estrictas de Seguridad</label>
+                <label className="text-xs font-bold text-[#1E1620] dark:text-slate-200">Prohibiciones Estrictas de Seguridad</label>
                 <textarea
                   rows={3}
                   value={config.prohibitedActions}
                   onChange={(e) => setConfig({ ...config, prohibitedActions: e.target.value })}
-                  className="w-full bg-[#F9FAFB] dark:bg-slate-800 border border-[#D0D5DD] dark:border-slate-700 rounded-xl p-3 text-xs text-red-900 dark:text-red-300 font-mono focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-red-400"
+                  className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl p-3 text-xs text-red-900 dark:text-red-300 font-mono focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-red-400"
                 />
               </div>
 
               {/* Horario Inteligente & Respuestas Fuera de Turno (Mejora A1) */}
-              <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+              <div className="space-y-3 pt-3 border-t border-[#E6D9C8] dark:border-slate-700">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-emerald-600" />
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <label className="text-xs font-bold text-[#1E1620] dark:text-slate-200">
                     Horario Inteligente & Respuestas Automáticas Fuera de Turno (A1)
                   </label>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[#52434E] dark:text-[#786673]">
                   Controla qué responde TropiBot a los clientes cuando escriben fuera del horario de atención comercial de Ivirgarzama (hora Bolivia UTC-4).
                 </p>
 
                 <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <label className="text-[11px] font-bold text-[#52434E] dark:text-slate-300">
                     Política al recibir mensajes fuera de horario:
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -901,11 +901,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       className={`p-3 rounded-xl border text-left text-xs transition-colors ${
                         config.offHoursPolicy === "TAKE_MESSAGE"
                           ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 font-bold text-emerald-950 dark:text-emerald-300"
-                          : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                          : "border-[#E6D9C8] dark:border-slate-700 bg-[#FDF6EC] dark:bg-slate-800 text-[#52434E] dark:text-slate-300"
                       }`}
                     >
                       <p className="font-bold">Tomar mensaje / Aviso formal</p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">
+                      <p className="text-[10px] text-[#52434E] dark:text-[#786673] font-normal mt-0.5">
                         Informa que el local está cerrado y registra la consulta para el turno de apertura.
                       </p>
                     </button>
@@ -915,11 +915,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       className={`p-3 rounded-xl border text-left text-xs transition-colors ${
                         config.offHoursPolicy === "CONTINUE_AND_BOOK"
                           ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 font-bold text-emerald-950 dark:text-emerald-300"
-                          : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                          : "border-[#E6D9C8] dark:border-slate-700 bg-[#FDF6EC] dark:bg-slate-800 text-[#52434E] dark:text-slate-300"
                       }`}
                     >
                       <p className="font-bold">Agendamiento 24/7</p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">
+                      <p className="text-[10px] text-[#52434E] dark:text-[#786673] font-normal mt-0.5">
                         Permite cotizar y agendar pedidos anticipados para la mañana siguiente.
                       </p>
                     </button>
@@ -927,12 +927,12 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                 </div>
 
                 {/* Activación del horario y configuración por día */}
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6D9C8] dark:border-slate-700 bg-[#FDF6EC] dark:bg-slate-800/60 p-3">
                   <div>
-                    <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                    <p className="text-[11px] font-bold text-[#1E1620] dark:text-slate-200">
                       Activar horario de atención
                     </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] text-[#52434E] dark:text-[#786673]">
                       Si está desactivado, TropiBot atiende 24/7 y no envía avisos de cierre.
                     </p>
                   </div>
@@ -956,7 +956,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
                 {config.operatingHoursEnabled && (
                   <div className="space-y-2">
-                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    <label className="text-[11px] font-bold text-[#52434E] dark:text-slate-300">
                       Horario por día (hora Bolivia UTC-4)
                     </label>
                     {WEEKDAYS.map(({ key, label }) => {
@@ -965,9 +965,9 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       return (
                         <div
                           key={key}
-                          className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5"
+                          className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E6D9C8] dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5"
                         >
-                          <span className="w-20 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                          <span className="w-20 text-[11px] font-bold text-[#52434E] dark:text-slate-200">
                             {label}
                           </span>
                           <label className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
@@ -986,15 +986,15 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                             value={day?.open || "08:00"}
                             disabled={closed}
                             onChange={(e) => updateDaySchedule(key, { open: e.target.value })}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-slate-800 dark:text-slate-100 disabled:opacity-40"
+                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-[#FDF6EC] dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-[#1E1620] dark:text-slate-100 disabled:opacity-40"
                           />
-                          <span className="text-[10px] text-slate-400">a</span>
+                          <span className="text-[10px] text-[#786673]">a</span>
                           <input
                             type="time"
                             value={day?.close || "22:00"}
                             disabled={closed}
                             onChange={(e) => updateDaySchedule(key, { close: e.target.value })}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-slate-800 dark:text-slate-100 disabled:opacity-40"
+                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-[#FDF6EC] dark:bg-slate-800 px-2 py-1 text-[11px] font-mono text-[#1E1620] dark:text-slate-100 disabled:opacity-40"
                           />
                         </div>
                       );
@@ -1003,7 +1003,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                 )}
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <label className="text-[11px] font-bold text-[#52434E] dark:text-slate-300">
                     Mensaje automático fuera de horario (opcional)
                   </label>
                   <textarea
@@ -1013,9 +1013,9 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       setConfig({ ...config, offHoursMessage: e.target.value })
                     }
                     placeholder="🌙 ¡Hola! En este momento TropiGO está cerrado. Te atendemos de nuevo {nextOpen}. Déjanos tu pedido y lo programamos."
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl p-3 text-xs text-[#1E1620] dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] text-[#52434E] dark:text-[#786673]">
                     Variables disponibles: <code>{"{nextOpen}"}</code>, <code>{"{dia}"}</code> y{" "}
                     <code>{"{hora}"}</code>. Si lo dejas vacío se usa el mensaje estándar.
                   </p>
@@ -1023,11 +1023,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
               </div>
 
               {/* Respuestas rápidas configurables del menú principal */}
-              <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+              <div className="space-y-3 pt-3 border-t border-[#E6D9C8] dark:border-slate-700">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <MessageSquare className="w-4 h-4 text-emerald-600" />
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <label className="text-xs font-bold text-[#1E1620] dark:text-slate-200">
                       Respuestas Automáticas del Menú Principal
                     </label>
                   </div>
@@ -1040,7 +1040,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     + Añadir botón
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[#52434E] dark:text-[#786673]">
                   Estos botones aparecen cuando el cliente saluda. Cada uno envía un mensaje
                   canónico al asistente. WhatsApp permite máximo 3 botones y 20 caracteres por título.
                 </p>
@@ -1048,10 +1048,10 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                 {(config.quickReplies || []).map((qr, index) => (
                   <div
                     key={index}
-                    className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3"
+                    className="space-y-2 rounded-xl border border-[#E6D9C8] dark:border-slate-700 bg-[#FDF6EC] dark:bg-slate-800/60 p-3"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#52434E] dark:text-[#786673]">
                         Botón {index + 1}
                       </span>
                       <button
@@ -1070,7 +1070,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                         updateQuickReply(index, { label: e.target.value })
                       }
                       placeholder="🍕 Pedir comida"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-[#1E1620] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <input
                       type="text"
@@ -1079,7 +1079,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                         updateQuickReply(index, { message: e.target.value })
                       }
                       placeholder="Quiero ver los restaurantes y pedir comida"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-[#1E1620] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <label className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                       <input
@@ -1100,14 +1100,14 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
           {/* Columna Derecha: Vista Previa y Simulador en Tiempo Real (5 columnas) */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="sticky top-6 bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-[#EAECF0] pb-3">
+            <div className="sticky top-6 bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E6D9C8] pb-3">
                 <div className="flex items-center gap-2">
                   <Zap className="w-4 h-4 text-emerald-600" />
-                  <h3 className="text-sm font-black text-[#101828]">Simulador de Vista Previa</h3>
+                  <h3 className="text-sm font-black text-[#1E1620]">Simulador de Vista Previa</h3>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] bg-slate-100 text-slate-700 font-mono px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] bg-[#E6D9C8] text-[#52434E] font-mono px-2 py-0.5 rounded-md">
                     {config.activeProvider}
                   </span>
                   <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">
@@ -1116,13 +1116,13 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                 </div>
               </div>
 
-              <p className="text-xs text-[#667085]">
+              <p className="text-xs text-[#786673]">
                 Prueba preguntas reales de Ivirgarzama para verificar cómo responde el asistente con tu configuración actual antes o después de guardar.
               </p>
 
               {/* Botones rápidos de prueba de Ivirgarzama */}
               <div className="space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-[#786673] tracking-wider">
                   Pruebas Rápidas de Ivirgarzama
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -1140,7 +1140,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                         setTestPrompt(preset);
                         handleTestChat(preset);
                       }}
-                      className="text-[11px] bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg text-left transition-colors"
+                      className="text-[11px] bg-[#FDF6EC] hover:bg-[#E6D9C8] text-[#52434E] border border-[#E6D9C8] px-2.5 py-1 rounded-lg text-left transition-colors"
                     >
                       {preset}
                     </button>
@@ -1149,7 +1149,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
               </div>
 
               {/* Entrada de Prueba Interactiva */}
-              <div className="space-y-2 pt-2 border-t border-slate-100">
+              <div className="space-y-2 pt-2 border-t border-[#E6D9C8]">
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -1157,13 +1157,13 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     onChange={(e) => setTestPrompt(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleTestChat())}
                     placeholder="Escribe una pregunta para probar..."
-                    className="flex-1 bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="flex-1 bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                   <button
                     type="button"
                     onClick={() => handleTestChat()}
                     disabled={testing || !testPrompt.trim()}
-                    className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-[#D0D5DD] text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 flex items-center gap-1"
+                    className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-[#E6D9C8] text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 flex items-center gap-1"
                   >
                     {testing ? "..." : <Send className="w-3.5 h-3.5" />}
                   </button>
@@ -1172,14 +1172,14 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
               {/* Salida del Simulador */}
               {testResult && (
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs space-y-2.5 max-h-[360px] overflow-y-auto">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                    <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                <div className="bg-[#FDF6EC] p-4 rounded-2xl border border-[#E6D9C8] text-xs space-y-2.5 max-h-[360px] overflow-y-auto">
+                  <div className="flex items-center justify-between border-b border-[#E6D9C8] pb-1.5">
+                    <span className="font-bold text-[#1E1620] flex items-center gap-1.5">
                       <Bot className="w-3.5 h-3.5 text-emerald-600" />
                       {config.name} responde:
                     </span>
                     {testResult.latencyMs && (
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-[#52434E]">
                         {testResult.latencyMs} ms • {testResult.provider?.toUpperCase()}
                       </span>
                     )}
@@ -1205,19 +1205,19 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     <p className="text-red-600 font-medium">{testResult.error}</p>
                   ) : (
                     <div className="space-y-2">
-                      <p className="text-slate-800 whitespace-pre-wrap leading-relaxed text-[11px]">
+                      <p className="text-[#1E1620] whitespace-pre-wrap leading-relaxed text-[11px]">
                         {testResult.content}
                       </p>
 
                       {/* Herramientas invocadas */}
                       {testResult.toolCalls && testResult.toolCalls.length > 0 && (
-                        <div className="bg-white p-2 rounded-xl border border-slate-200 text-[10px] space-y-1">
+                        <div className="bg-white p-2 rounded-xl border border-[#E6D9C8] text-[10px] space-y-1">
                           <span className="font-bold text-emerald-800 flex items-center gap-1">
                             <Cpu className="w-3 h-3" />
                             Herramientas Backend Utilizadas:
                           </span>
                           {testResult.toolCalls.map((tc: any, i: number) => (
-                            <div key={i} className="font-mono text-slate-700">
+                            <div key={i} className="font-mono text-[#52434E]">
                               {tc.tool}({JSON.stringify(tc.args)})
                             </div>
                           ))}
@@ -1249,11 +1249,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
           </div>
 
           {/* SELECTOR DE PROVEEDOR PRINCIPAL Y MODELO */}
-          <div className="bg-white p-6 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#EAECF0] pb-3">
+          <div className="bg-white p-6 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E6D9C8] pb-3">
               <div className="flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-emerald-600" />
-                <h3 className="text-sm font-black text-[#101828]">
+                <h3 className="text-sm font-black text-[#1E1620]">
                   Selección de Proveedor y Modelo Activo
                 </h3>
               </div>
@@ -1265,7 +1265,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
               {/* Proveedor Principal */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-800">Proveedor Principal</label>
+                <label className="font-bold text-[#1E1620]">Proveedor Principal</label>
                 <select
                   value={config.activeProvider}
                   onChange={(e) => {
@@ -1282,7 +1282,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       activeModel: defaultModel,
                     });
                   }}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2.5 text-xs text-[#101828] font-bold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2.5 text-xs text-[#1E1620] font-bold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 >
                   <option value="GROQ">Groq Cloud (GPT-OSS 120B & 20B) - Recomendado</option>
                   <option value="GEMINI">Google Gemini (3.x Flash Lite)</option>
@@ -1294,11 +1294,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
               {/* Modelo Principal */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-800">Modelo Principal Asociado</label>
+                <label className="font-bold text-[#1E1620]">Modelo Principal Asociado</label>
                 <select
                   value={config.activeModel}
                   onChange={(e) => setConfig({ ...config, activeModel: e.target.value })}
-                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2.5 text-xs text-[#101828] font-mono focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2.5 text-xs text-[#1E1620] font-mono focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 >
                   {config.activeProvider === "GROQ" &&
                     VERIFIED_MODELS_CATALOG.groq.map((m) => (
@@ -1335,15 +1335,15 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
               {/* Cascada de Respaldo */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-800">Cascada de Respaldo Automática</label>
-                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px] text-slate-700 flex items-center gap-1 flex-wrap">
+                <label className="font-bold text-[#1E1620]">Cascada de Respaldo Automática</label>
+                <div className="bg-[#FDF6EC] p-2.5 rounded-xl border border-[#E6D9C8] text-[11px] text-[#52434E] flex items-center gap-1 flex-wrap">
                   <span className="font-bold text-emerald-800">1. {config.activeProvider}</span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <ArrowRight className="w-3 h-3 text-[#786673]" />
                   <span>2. GEMINI</span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                  <ArrowRight className="w-3 h-3 text-[#786673]" />
                   <span>3. OPENROUTER</span>
-                  <ArrowRight className="w-3 h-3 text-slate-400" />
-                  <span className="font-bold text-slate-900">4. SIMULADOR</span>
+                  <ArrowRight className="w-3 h-3 text-[#786673]" />
+                  <span className="font-bold text-[#1E1620]">4. SIMULADOR</span>
                 </div>
               </div>
             </div>
@@ -1360,11 +1360,11 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
               return (
                 <div
                   key={p.provider}
-                  className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-3 relative hover:border-emerald-300 transition-colors flex flex-col justify-between"
+                  className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-3 relative hover:border-emerald-300 transition-colors flex flex-col justify-between"
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#EAECF0] pb-2.5">
-                      <span className="font-bold text-xs text-[#101828] flex items-center gap-1.5">
+                    <div className="flex items-center justify-between border-b border-[#E6D9C8] pb-2.5">
+                      <span className="font-bold text-xs text-[#1E1620] flex items-center gap-1.5">
                         <Bot className="w-4 h-4 text-emerald-600" />
                         {p.name}
                       </span>
@@ -1375,7 +1375,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : isTrial
                             ? "bg-amber-50 text-amber-800 border-amber-200"
-                            : "bg-slate-100 text-slate-700 border-slate-200"
+                            : "bg-[#E6D9C8] text-[#52434E] border-[#E6D9C8]"
                         }`}
                       >
                         {isActive ? "Conectado" : isTrial ? "Prueba 30d" : "En espera de Key"}
@@ -1385,18 +1385,18 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     <div className="space-y-1 text-xs">
                       <div className="flex justify-between text-slate-600 text-[11px]">
                         <span>Modelo configurado:</span>
-                        <span className="font-mono font-bold text-slate-900">{p.configuredModel}</span>
+                        <span className="font-mono font-bold text-[#1E1620]">{p.configuredModel}</span>
                       </div>
 
                       <div className="flex justify-between text-slate-600 text-[11px]">
                         <span>Clave cifrada:</span>
-                        <span className="font-mono text-slate-500">
+                        <span className="font-mono text-[#52434E]">
                           {p.maskedKey || "Sin configurar (usa simulador)"}
                         </span>
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-[#667085] bg-slate-50 p-2.5 rounded-xl border border-slate-100 leading-relaxed">
+                    <p className="text-[11px] text-[#786673] bg-[#FDF6EC] p-2.5 rounded-xl border border-[#E6D9C8] leading-relaxed">
                       {p.notes}
                     </p>
 
@@ -1434,12 +1434,12 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                   </div>
 
                   {/* Botón de prueba de conexión en vivo */}
-                  <div className="pt-2 border-t border-slate-100 mt-2">
+                  <div className="pt-2 border-t border-[#E6D9C8] mt-2">
                     <button
                       type="button"
                       onClick={() => handleTestProvider(p.provider)}
                       disabled={isTestingThis}
-                      className="w-full bg-slate-50 hover:bg-slate-100 disabled:bg-slate-100 text-slate-800 border border-slate-200 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                      className="w-full bg-[#FDF6EC] hover:bg-[#E6D9C8] disabled:bg-[#E6D9C8] text-[#1E1620] border border-[#E6D9C8] py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Activity className={`w-3.5 h-3.5 text-emerald-600 ${isTestingThis ? "animate-spin" : ""}`} />
                       <span>{isTestingThis ? "Probando conexión..." : "Probar Conexión"}</span>
@@ -1452,10 +1452,10 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
 
           {/* Formulario de Configuración Segura de API Keys */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#EAECF0] pb-3">
+            <div className="bg-white p-6 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E6D9C8] pb-3">
                 <Key className="w-4 h-4 text-emerald-600" />
-                <h3 className="text-sm font-black text-[#101828]">
+                <h3 className="text-sm font-black text-[#1E1620]">
                   Cargar o Actualizar API Keys Cifradas en el Servidor
                 </h3>
               </div>
@@ -1463,7 +1463,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
               <form onSubmit={handleSaveKeysAndModels} className="space-y-4 text-xs">
                 {/* Groq Key */}
                 <div className="space-y-1">
-                  <label className="font-bold text-[#101828] flex items-center justify-between">
+                  <label className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>Groq API Key (Llama 3.3)</span>
                     <span className="text-[10px] text-emerald-700 font-normal">Recomendada (Ultra rápida)</span>
                   </label>
@@ -1472,16 +1472,16 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     value={groqKeyInput}
                     onChange={(e) => setGroqKeyInput(e.target.value)}
                     placeholder="gsk_..."
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs font-mono text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs font-mono text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
-                  <p className="text-[11px] text-[#667085]">
+                  <p className="text-[11px] text-[#786673]">
                     Cifrada con AES-256-GCM. 30 RPM y 1,000 req/día gratis.
                   </p>
                 </div>
 
                 {/* Gemini Key */}
                 <div className="space-y-1">
-                  <label className="font-bold text-[#101828] flex items-center justify-between">
+                  <label className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>Google Gemini API Key (AI Studio)</span>
                     <span className="text-[10px] text-teal-700 font-normal">Para visión y fallback</span>
                   </label>
@@ -1490,13 +1490,13 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     value={geminiKeyInput}
                     onChange={(e) => setGeminiKeyInput(e.target.value)}
                     placeholder="AIzaSy..."
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs font-mono text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs font-mono text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
                 {/* OpenRouter Key */}
                 <div className="space-y-1">
-                  <label className="font-bold text-[#101828] flex items-center justify-between">
+                  <label className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>OpenRouter API Key (:free tier)</span>
                     <span className="text-[10px] text-blue-700 font-normal">Garantía estricta 0 Bs.</span>
                   </label>
@@ -1505,13 +1505,13 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     value={openRouterKeyInput}
                     onChange={(e) => setOpenRouterKeyInput(e.target.value)}
                     placeholder="sk-or-v1-..."
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs font-mono text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs font-mono text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
                 {/* Cerebras Key */}
                 <div className="space-y-1">
-                  <label className="font-bold text-[#101828] flex items-center justify-between">
+                  <label className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>Cerebras API Key (Developer Trial)</span>
                     <span className="text-[10px] text-amber-700 font-normal">Inferencia Wafer-Scale</span>
                   </label>
@@ -1520,12 +1520,12 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                     value={cerebrasKeyInput}
                     onChange={(e) => setCerebrasKeyInput(e.target.value)}
                     placeholder="csk-..."
-                    className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3.5 py-2 text-xs font-mono text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3.5 py-2 text-xs font-mono text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
                 {keysStatus && (
-                  <p className="text-xs font-bold p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <p className="text-xs font-bold p-2.5 rounded-xl bg-[#FDF6EC] border border-[#E6D9C8]">
                     {keysStatus}
                   </p>
                 )}
@@ -1533,7 +1533,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                 <button
                   type="submit"
                   disabled={savingKeys}
-                  className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-[#D0D5DD] text-white py-2.5 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+                  className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-[#E6D9C8] text-white py-2.5 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   <span>{savingKeys ? "Cifrando y Guardando..." : "Guardar Selección y Claves Cifradas"}</span>
@@ -1542,15 +1542,15 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
             </div>
 
             {/* Guía Rápida para Obtener Credenciales Gratuitas */}
-            <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200 space-y-3.5 text-xs text-slate-700">
-              <div className="flex items-center gap-1.5 font-bold text-slate-900 text-sm border-b border-slate-200 pb-2.5">
+            <div className="bg-[#FDF6EC] p-6 rounded-3xl border border-[#E6D9C8] space-y-3.5 text-xs text-[#52434E]">
+              <div className="flex items-center gap-1.5 font-bold text-[#1E1620] text-sm border-b border-[#E6D9C8] pb-2.5">
                 <HelpCircle className="w-4 h-4 text-emerald-600" />
                 <span>¿Cómo obtener tus claves gratuitas? (0 Bs.)</span>
               </div>
 
               <div className="space-y-2">
-                <div className="bg-white p-3 rounded-2xl border border-slate-200 space-y-1">
-                  <p className="font-bold text-slate-900 flex items-center justify-between">
+                <div className="bg-white p-3 rounded-2xl border border-[#E6D9C8] space-y-1">
+                  <p className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>1. Groq Cloud (Ultra Rápido)</span>
                     <a
                       href="https://console.groq.com/keys"
@@ -1566,8 +1566,8 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                   </p>
                 </div>
 
-                <div className="bg-white p-3 rounded-2xl border border-slate-200 space-y-1">
-                  <p className="font-bold text-slate-900 flex items-center justify-between">
+                <div className="bg-white p-3 rounded-2xl border border-[#E6D9C8] space-y-1">
+                  <p className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>2. Google AI Studio (Gemini Flash)</span>
                     <a
                       href="https://aistudio.google.com/app/apikey"
@@ -1583,8 +1583,8 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                   </p>
                 </div>
 
-                <div className="bg-white p-3 rounded-2xl border border-slate-200 space-y-1">
-                  <p className="font-bold text-slate-900 flex items-center justify-between">
+                <div className="bg-white p-3 rounded-2xl border border-[#E6D9C8] space-y-1">
+                  <p className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>3. OpenRouter (:free tier)</span>
                     <a
                       href="https://openrouter.ai/keys"
@@ -1600,8 +1600,8 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                   </p>
                 </div>
 
-                <div className="bg-white p-3 rounded-2xl border border-slate-200 space-y-1">
-                  <p className="font-bold text-slate-900 flex items-center justify-between">
+                <div className="bg-white p-3 rounded-2xl border border-[#E6D9C8] space-y-1">
+                  <p className="font-bold text-[#1E1620] flex items-center justify-between">
                     <span>4. Cerebras Cloud (Developer)</span>
                     <a
                       href="https://cloud.cerebras.ai"
@@ -1627,22 +1627,22 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
       {/* ========================================================================= */}
       {activeTab === "metrics" && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-[#E6D9C8]/80 dark:border-slate-800 shadow-xs">
             <div>
               <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
                 Métricas de IA en Tiempo Real
               </span>
-              <h3 className="text-lg font-black text-slate-900 dark:text-white mt-1">
+              <h3 className="text-lg font-black text-[#1E1620] dark:text-white mt-1">
                 Rendimiento Autónomo, Encuestas & Herramientas
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[#52434E] dark:text-[#786673] mt-0.5">
                 Datos de actividad en vivo generados en los canales oficiales de WhatsApp y Web.
               </p>
             </div>
             <button
               onClick={fetchMetrics}
               disabled={loadingMetrics}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E6D9C8] dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold text-[#52434E] dark:text-slate-300 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingMetrics ? "animate-spin" : ""}`} />
               <span>Actualizar Métricas</span>
@@ -1650,7 +1650,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
           </div>
 
           {loadingMetrics && !metrics ? (
-            <div className="p-12 text-center text-slate-400 text-xs animate-pulse">
+            <div className="p-12 text-center text-[#786673] text-xs animate-pulse">
               Calculando estadísticas de IA y encuestas de satisfacción...
             </div>
           ) : (
@@ -1658,22 +1658,22 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
               {/* 5 KPIs Principales */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <Card className="p-4 border-l-4 border-l-emerald-500">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#786673] block tracking-wider">
                     Satisfacción Clientes (Encuesta A2)
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">
+                    <span className="font-display font-display text-2xl font-bold text-[#1E1620] dark:text-white">
                       ★ {metrics?.satisfaccionClientes?.promedioEstrellas || "5.0"}
                     </span>
                     <span className="text-[11px] text-amber-500 font-bold">/ 5.0</span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[10px] text-[#52434E] dark:text-[#786673] mt-1">
                     {metrics?.satisfaccionClientes?.totalCalificaciones || 0} encuestas post-entrega
                   </p>
                 </Card>
 
                 <Card className="p-4 border-l-4 border-l-teal-500">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#786673] block tracking-wider">
                     Resolución Autónoma IA
                   </span>
                   <div className="flex items-center gap-2 mt-1">
@@ -1681,27 +1681,27 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       {metrics?.aiResolutionRate || "100%"}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[10px] text-[#52434E] dark:text-[#786673] mt-1">
                     Sin intervención de operador humano
                   </p>
                 </Card>
 
                 <Card className="p-4 border-l-4 border-l-blue-500">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#786673] block tracking-wider">
                     Total Conversaciones
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">
+                    <span className="font-display font-display text-2xl font-bold text-[#1E1620] dark:text-white">
                       {metrics?.totalConversations || 0}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[10px] text-[#52434E] dark:text-[#786673] mt-1">
                     {metrics?.handoffsCount || 0} transferencias a humano
                   </p>
                 </Card>
 
                 <Card className="p-4 border-l-4 border-l-purple-500">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#786673] block tracking-wider">
                     Consumo de Tokens (7 días)
                   </span>
                   <div className="flex items-center gap-2 mt-1">
@@ -1709,21 +1709,21 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       {Number(metrics?.tokensTotal || 0).toLocaleString("es-BO")}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[10px] text-[#52434E] dark:text-[#786673] mt-1">
                     ~{Number(metrics?.promedioTokensPorMensaje || 0).toLocaleString("es-BO")} tokens por respuesta
                   </p>
                 </Card>
 
                 <Card className="p-4 border-l-4 border-l-amber-500">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#786673] block tracking-wider">
                     Periodo Analizado
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xl font-black text-slate-900 dark:text-white">
+                    <span className="font-display text-xl font-bold text-[#1E1620] dark:text-white">
                       {metrics?.period || "Últimos 7 días"}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[10px] text-[#52434E] dark:text-[#786673] mt-1">
                     Actualizado en tiempo real
                   </p>
                 </Card>
@@ -1732,15 +1732,15 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
               {/* Herramientas Más Usadas y Latencias */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card className="p-5 space-y-3">
-                  <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold uppercase text-[#52434E] tracking-wider flex items-center gap-1.5">
                     <TrendingUp className="w-4 h-4 text-emerald-600" />
                     <span>Herramientas de IA Más Invocadas</span>
                   </h4>
                   {metrics?.herramientasMasUsadas && metrics.herramientasMasUsadas.length > 0 ? (
                     <div className="space-y-2 text-xs">
                       {metrics.herramientasMasUsadas.map((t: any, idx: number) => (
-                        <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-                          <span className="font-mono text-slate-700 dark:text-slate-200 font-bold">
+                        <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-[#FDF6EC] dark:bg-slate-800/60">
+                          <span className="font-mono text-[#52434E] dark:text-slate-200 font-bold">
                             {t.herramienta}
                           </span>
                           <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
@@ -1750,30 +1750,30 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 py-4 text-center">
+                    <p className="text-xs text-[#786673] py-4 text-center">
                       Aún no hay ejecuciones registradas en este periodo.
                     </p>
                   )}
                 </Card>
 
                 <Card className="p-5 space-y-3">
-                  <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold uppercase text-[#52434E] tracking-wider flex items-center gap-1.5">
                     <Cpu className="w-4 h-4 text-emerald-600" />
                     <span>Latencia, Mensajes y Tokens por Modelo</span>
                   </h4>
                   {metrics?.promedioLatenciaMs && metrics.promedioLatenciaMs.length > 0 ? (
                     <div className="space-y-2 text-xs">
                       {metrics.promedioLatenciaMs.map((l: any, idx: number) => (
-                        <div key={idx} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1">
+                        <div key={idx} className="p-2.5 rounded-xl bg-[#FDF6EC] dark:bg-slate-800/60 space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-slate-700 dark:text-slate-200 font-bold truncate">
+                            <span className="font-mono text-[#52434E] dark:text-slate-200 font-bold truncate">
                               {l.modelo}
                             </span>
-                            <span className="font-bold text-slate-900 dark:text-white shrink-0">
+                            <span className="font-bold text-[#1E1620] dark:text-white shrink-0">
                               ~{l.latenciaMs} ms
                             </span>
                           </div>
-                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center justify-between text-[10px] text-[#52434E] dark:text-[#786673]">
                             <span>{l.mensajes || 0} respuestas</span>
                             <span className="font-bold text-purple-600 dark:text-purple-400">
                               {Number(l.tokens || 0).toLocaleString("es-BO")} tokens
@@ -1783,7 +1783,7 @@ export function IAClient({ initialProviders, initialAssistantConfig }: IAClientP
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 py-4 text-center">
+                    <p className="text-xs text-[#786673] py-4 text-center">
                       Sin datos de latencia acumulados aún.
                     </p>
                   )}

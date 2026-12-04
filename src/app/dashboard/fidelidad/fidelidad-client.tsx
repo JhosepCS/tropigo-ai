@@ -181,10 +181,10 @@ export function FidelidadClient({
 
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h2 className="text-xl sm:font-display font-display text-2xl font-bold text-[#1E1620] tracking-tight">
             Fidelidad & Tarjetas de Sellos
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#52434E] mt-0.5">
             Un sello por pedido entregado. En el servicio{" "}
             {settings.firstPrizeAt} el cliente gira su primera ruleta (sin
             perder sellos) y en el {settings.stampsRequired} la ruleta final.
@@ -196,7 +196,7 @@ export function FidelidadClient({
             Ruletas en los servicios {settings.firstPrizeAt} y{" "}
             {settings.stampsRequired}
           </span>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-600">
+          <span className="rounded-full border border-[#E6D9C8] bg-white px-3 py-1 font-semibold text-slate-600">
             {settings.rewardDescription}
           </span>
         </div>
@@ -234,16 +234,16 @@ export function FidelidadClient({
 
       <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4">
         {/* Lista de clientes */}
-        <div className="bg-white rounded-3xl border border-[#EAECF0] p-4 shadow-2xs space-y-3 no-print">
+        <div className="bg-white rounded-3xl border border-[#E6D9C8] p-4 shadow-2xs space-y-3 no-print">
           <form action="/dashboard/fidelidad" className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#786673] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 name="search"
                 defaultValue={search}
                 placeholder="Nombre, teléfono o código..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-400"
+                className="w-full rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] pl-8 pr-3 py-2 text-xs text-[#1E1620] outline-none focus:border-emerald-400"
               />
             </div>
             <button
@@ -254,13 +254,13 @@ export function FidelidadClient({
             </button>
           </form>
 
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#786673] px-1">
             {customers.length} cliente(s)
           </div>
 
           <div className="space-y-1.5 max-h-[620px] overflow-y-auto pr-1">
             {customers.length === 0 && (
-              <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-[11px] text-slate-500">
+              <div className="rounded-xl border border-dashed border-[#E6D9C8] p-5 text-center text-[11px] text-[#52434E]">
                 No se encontraron clientes con ese criterio.
               </div>
             )}
@@ -277,18 +277,18 @@ export function FidelidadClient({
                   className={`block rounded-2xl border px-3 py-2.5 transition-all ${
                     isSelected
                       ? "border-emerald-300 bg-emerald-50/70"
-                      : "border-slate-100 bg-white hover:border-emerald-200 hover:bg-slate-50"
+                      : "border-[#E6D9C8] bg-white hover:border-emerald-200 hover:bg-[#FDF6EC]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">
+                      <p className="truncate text-xs font-bold text-[#1E1620]">
                         {customer.name || "Cliente TropiGO"}
                       </p>
-                      <p className="truncate text-[10px] text-slate-500">
+                      <p className="truncate text-[10px] text-[#52434E]">
                         {customer.phone}
                       </p>
-                      <p className="mt-0.5 truncate font-mono text-[9px] text-slate-400">
+                      <p className="mt-0.5 truncate font-mono text-[9px] text-[#786673]">
                         {customer.loyaltyCode}
                       </p>
                     </div>
@@ -339,13 +339,13 @@ export function FidelidadClient({
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_190px] gap-4 p-5">
                 <div className="space-y-4">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#786673]">
                       Cliente
                     </p>
-                    <p className="text-base font-black text-slate-900">
+                    <p className="text-base font-black text-[#1E1620]">
                       {selectedCard.customerName}
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#52434E]">
                       <Phone className="w-3 h-3" />
                       {selectedCard.phone}
                     </p>
@@ -353,7 +353,7 @@ export function FidelidadClient({
 
                   <div>
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#786673]">
                         Sellos
                       </p>
                       <p className="text-[10px] font-bold text-emerald-700">
@@ -391,7 +391,7 @@ export function FidelidadClient({
                               className={`relative flex aspect-square items-center justify-center rounded-full border-2 text-[10px] font-black ${
                                 filled
                                   ? "border-emerald-600 bg-emerald-600 text-white"
-                                  : "border-dashed border-slate-300 bg-slate-50 text-slate-300"
+                                  : "border-dashed border-slate-300 bg-[#FDF6EC] text-slate-300"
                               }`}
                               title={
                                 isFirstWheel
@@ -414,7 +414,7 @@ export function FidelidadClient({
                         }
                       )}
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[9px] font-bold text-slate-400">
+                    <div className="mt-1.5 flex items-center justify-between text-[9px] font-bold text-[#786673]">
                       <span>🎁 Ruleta {selectedCard.firstPrizeAt}</span>
                       <span>🏆 Ruleta {selectedCard.stampsRequired}</span>
                     </div>
@@ -469,42 +469,42 @@ export function FidelidadClient({
                   )}
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                    <div className="rounded-xl border border-slate-100 bg-slate-50 px-2 py-1.5">
-                      <p className="text-[9px] font-bold uppercase text-slate-400">
+                    <div className="rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] px-2 py-1.5">
+                      <p className="text-[9px] font-bold uppercase text-[#786673]">
                         Pedidos entregados
                       </p>
-                      <p className="text-sm font-black text-slate-800">
+                      <p className="text-sm font-black text-[#1E1620]">
                         {selectedCard.completedOrders}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50 px-2 py-1.5">
-                      <p className="text-[9px] font-bold uppercase text-slate-400">
+                    <div className="rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] px-2 py-1.5">
+                      <p className="text-[9px] font-bold uppercase text-[#786673]">
                         Carreras
                       </p>
-                      <p className="text-sm font-black text-slate-800">
+                      <p className="text-sm font-black text-[#1E1620]">
                         {selectedCard.completedRides}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50 px-2 py-1.5">
-                      <p className="text-[9px] font-bold uppercase text-slate-400">
+                    <div className="rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] px-2 py-1.5">
+                      <p className="text-[9px] font-bold uppercase text-[#786673]">
                         Sellos ganados
                       </p>
-                      <p className="text-sm font-black text-slate-800">
+                      <p className="text-sm font-black text-[#1E1620]">
                         {selectedCard.totalEarned}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50 px-2 py-1.5">
-                      <p className="text-[9px] font-bold uppercase text-slate-400">
+                    <div className="rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] px-2 py-1.5">
+                      <p className="text-[9px] font-bold uppercase text-[#786673]">
                         Premios canjeados
                       </p>
-                      <p className="text-sm font-black text-slate-800">
+                      <p className="text-sm font-black text-[#1E1620]">
                         {selectedCard.rewardsRedeemed}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#E6D9C8] bg-[#FDF6EC]/70 p-3">
                   <img
                     src={selectedCard.qrDataUrl}
                     alt={`QR de fidelidad de ${selectedCard.customerName}`}
@@ -513,14 +513,14 @@ export function FidelidadClient({
                   <p className="text-center font-mono text-[10px] font-bold text-slate-600">
                     {selectedCard.code}
                   </p>
-                  <p className="flex items-center gap-1 text-center text-[9px] text-slate-400">
+                  <p className="flex items-center gap-1 text-center text-[9px] text-[#786673]">
                     <QrCode className="w-3 h-3" />
                     Escanea para abrir la tarjeta
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-2.5 text-[9px] text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6D9C8] bg-[#FDF6EC]/60 px-5 py-2.5 text-[9px] text-[#786673]">
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3 h-3" />
                   {settings.businessAddress}
@@ -588,7 +588,7 @@ export function FidelidadClient({
               <button
                 type="button"
                 onClick={copyLink}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-[11px] font-bold text-[#52434E] hover:bg-[#FDF6EC]"
               >
                 <Copy className="w-3.5 h-3.5" />
                 Copiar enlace
@@ -597,7 +597,7 @@ export function FidelidadClient({
               <button
                 type="button"
                 onClick={printCard}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-[11px] font-bold text-[#52434E] hover:bg-[#FDF6EC]"
               >
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir tarjeta
@@ -615,12 +615,12 @@ export function FidelidadClient({
             </div>
           </div>
         ) : (
-          <div className="flex min-h-[320px] flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white p-8 text-center">
+          <div className="flex min-h-[320px] flex-col items-center justify-center rounded-3xl border border-dashed border-[#E6D9C8] bg-white p-8 text-center">
             <User className="w-10 h-10 text-slate-300" />
-            <p className="mt-2 text-sm font-bold text-slate-700">
+            <p className="mt-2 text-sm font-bold text-[#52434E]">
               Selecciona un cliente
             </p>
-            <p className="mt-1 max-w-sm text-[11px] text-slate-500">
+            <p className="mt-1 max-w-sm text-[11px] text-[#52434E]">
               Busca por nombre, teléfono o código para ver su tarjeta de sellos,
               su QR personal y asignar premios de la ruleta.
             </p>

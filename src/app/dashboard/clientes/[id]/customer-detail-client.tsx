@@ -137,7 +137,7 @@ const SOURCE_LABELS: Record<string, string> = {
 const CONVERSATION_STATUS: Record<string, { label: string; className: string }> = {
   AI_ACTIVE: { label: "IA activa", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
   HUMAN_TAKEOVER: { label: "Atención humana", className: "bg-amber-50 text-amber-800 border-amber-200" },
-  CLOSED: { label: "Cerrada", className: "bg-slate-100 text-slate-700 border-slate-200" },
+  CLOSED: { label: "Cerrada", className: "bg-[#E6D9C8] text-[#52434E] border-[#E6D9C8]" },
 };
 
 function formatDateTime(value: string | null | undefined) {
@@ -171,7 +171,7 @@ function formatDate(value: string | null | undefined) {
 function senderMeta(sender: string) {
   const normalized = String(sender || "").toUpperCase();
   if (normalized === "CUSTOMER") {
-    return { label: "Cliente", icon: User, className: "bg-slate-100 text-slate-700" };
+    return { label: "Cliente", icon: User, className: "bg-[#E6D9C8] text-[#52434E]" };
   }
   if (normalized === "ASSISTANT") {
     return { label: "TropiBot", icon: Bot, className: "bg-emerald-100 text-emerald-800" };
@@ -404,14 +404,14 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
         <div className="flex items-start gap-3">
           <Link
             href="/dashboard/clientes"
-            className="mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-xl border border-[#D0D5DD] bg-white hover:bg-[#F2F4F7] text-[#475467]"
+            className="mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-xl border border-[#E6D9C8] bg-white hover:bg-[#FDF6EC] text-[#475467]"
             aria-label="Volver a clientes"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl font-black text-[#101828]">
+              <h2 className="font-display text-xl font-bold text-[#1E1620]">
                 {customer.name || "Cliente WhatsApp"}
               </h2>
               {customer.memoryOptOut ? (
@@ -426,7 +426,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3 text-xs text-[#667085] mt-1 flex-wrap">
+            <div className="flex items-center gap-3 text-xs text-[#786673] mt-1 flex-wrap">
               <span className="flex items-center gap-1">
                 <Phone className="w-3 h-3" />
                 {customer.phone}
@@ -436,7 +436,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                 Cliente desde {formatDate(customer.createdAt)}
               </span>
             </div>
-            <p className="text-xs text-[#667085] flex items-start gap-1 mt-1">
+            <p className="text-xs text-[#786673] flex items-start gap-1 mt-1">
               <MapPin className="w-3 h-3 text-emerald-600 shrink-0 mt-0.5" />
               <span>
                 {customer.defaultAddress || "Sin dirección registrada"}
@@ -455,11 +455,11 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
           ].map((stat) => (
             <div
               key={stat.label}
-              className="bg-white border border-[#EAECF0] rounded-xl px-3 py-2 min-w-[74px]"
+              className="bg-white border border-[#E6D9C8] rounded-xl px-3 py-2 min-w-[74px]"
             >
               <stat.icon className="w-3.5 h-3.5 text-emerald-600 mx-auto mb-0.5" />
-              <p className="text-sm font-black text-[#101828]">{stat.value}</p>
-              <p className="text-[9px] uppercase tracking-wider font-bold text-[#667085]">
+              <p className="text-sm font-black text-[#1E1620]">{stat.value}</p>
+              <p className="text-[9px] uppercase tracking-wider font-bold text-[#786673]">
                 {stat.label}
               </p>
             </div>
@@ -467,8 +467,8 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
         </div>
       </div>
 
-      <div className="flex items-start gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl text-[11px] text-[#475467]">
-        <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2 p-3 bg-[#FDF6EC] border border-[#E6D9C8] rounded-2xl text-[11px] text-[#475467]">
+        <Info className="w-4 h-4 text-[#52434E] shrink-0 mt-0.5" />
         <p>
           La memoria se usa únicamente para este cliente. No se guardan tarjetas, cuentas,
           documentos, contraseñas ni diagnósticos. Al desactivarla, la IA deja de leer y escribir
@@ -505,7 +505,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
             className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
               activeTab === tab.id
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-[#475467] border-[#D0D5DD] hover:bg-[#F2F4F7]"
+                : "bg-white text-[#475467] border-[#E6D9C8] hover:bg-[#FDF6EC]"
             }`}
           >
             <tab.icon className="w-3.5 h-3.5" />
@@ -516,14 +516,14 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
 
       {activeTab === "memory" && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="font-bold text-xs text-[#101828]">
+              <p className="font-bold text-xs text-[#1E1620]">
                 {customer.memoryOptOut
                   ? "La IA no está usando la memoria de este cliente"
                   : "La IA puede usar y ampliar esta memoria"}
               </p>
-              <p className="text-[11px] text-[#667085] mt-0.5">
+              <p className="text-[11px] text-[#786673] mt-0.5">
                 {customer.memoryOptOut
                   ? "Los datos existentes se conservan, pero no se inyectan al prompt ni se aceptan nuevos datos desde la IA."
                   : "Solo se guardan datos duraderos compartidos por el cliente. La IA no puede leer memoria de otros clientes."}
@@ -555,13 +555,13 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
 
           <form
             onSubmit={addFact}
-            className="bg-white p-4 rounded-2xl border border-[#EAECF0] space-y-3"
+            className="bg-white p-4 rounded-2xl border border-[#E6D9C8] space-y-3"
           >
             <div className="flex items-center gap-1.5">
               <Plus className="w-4 h-4 text-emerald-600" />
-              <p className="font-bold text-xs text-[#101828]">Agregar dato de memoria</p>
+              <p className="font-bold text-xs text-[#1E1620]">Agregar dato de memoria</p>
             </div>
-            <p className="text-[11px] text-[#667085]">
+            <p className="text-[11px] text-[#786673]">
               El administrador puede corregir o completar lo que la IA recuerda. No agregues datos
               sensibles: el sistema los rechazará.
             </p>
@@ -570,7 +570,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                 value={newCategory}
                 onChange={(event) => setNewCategory(event.target.value)}
                 disabled={customer.memoryOptOut || isBusy}
-                className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-60"
+                className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-60"
               >
                 {CATEGORY_ORDER.map((category) => (
                   <option key={category} value={category}>
@@ -584,7 +584,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                 onChange={(event) => setNewKey(event.target.value)}
                 disabled={customer.memoryOptOut || isBusy}
                 placeholder="Clave (ej: sin_cebolla)"
-                className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828] focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-60"
+                className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620] focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-60"
               />
               <input
                 type="text"
@@ -592,7 +592,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                 onChange={(event) => setNewValue(event.target.value)}
                 disabled={customer.memoryOptOut || isBusy}
                 placeholder="Valor (ej: siempre pide sin cebolla)"
-                className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828] focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-60"
+                className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620] focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-60"
               />
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -613,10 +613,10 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
           </form>
 
           {customer.memoryFacts.length === 0 ? (
-            <div className="bg-white border border-dashed border-[#D0D5DD] rounded-3xl p-8 text-center space-y-2">
+            <div className="bg-white border border-dashed border-[#E6D9C8] rounded-3xl p-8 text-center space-y-2">
               <Sparkles className="w-7 h-7 text-[#98A2B3] mx-auto" />
-              <p className="font-bold text-sm text-[#101828]">Sin memoria estructurada</p>
-              <p className="text-xs text-[#667085] max-w-md mx-auto">
+              <p className="font-bold text-sm text-[#1E1620]">Sin memoria estructurada</p>
+              <p className="text-xs text-[#786673] max-w-md mx-auto">
                 La IA guardará aquí solo datos duraderos que el cliente comparta, como su nombre
                 preferido, restricciones alimentarias o su dirección habitual.
               </p>
@@ -643,14 +643,14 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                         return (
                           <div
                             key={fact.id}
-                            className="bg-white p-4 rounded-2xl border border-[#EAECF0] space-y-2"
+                            className="bg-white p-4 rounded-2xl border border-[#E6D9C8] space-y-2"
                           >
                             {isEditing ? (
                               <div className="space-y-2">
                                 <select
                                   value={editCategory}
                                   onChange={(event) => setEditCategory(event.target.value)}
-                                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 >
                                   {CATEGORY_ORDER.map((item) => (
                                     <option key={item} value={item}>
@@ -662,20 +662,20 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                                   type="text"
                                   value={editKey}
                                   onChange={(event) => setEditKey(event.target.value)}
-                                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828] focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620] focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
                                 <textarea
                                   value={editValue}
                                   onChange={(event) => setEditValue(event.target.value)}
                                   rows={2}
-                                  className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828] focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                  className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620] focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
                                 <div className="flex items-center justify-end gap-2">
                                   <button
                                     type="button"
                                     onClick={cancelEdit}
                                     disabled={isBusy}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-[#D0D5DD] bg-white hover:bg-[#F2F4F7] text-[#475467] disabled:opacity-50"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-[#E6D9C8] bg-white hover:bg-[#FDF6EC] text-[#475467] disabled:opacity-50"
                                   >
                                     <X className="w-3 h-3" />
                                     Cancelar
@@ -699,10 +699,10 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                               <>
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <p className="font-mono text-[10px] font-bold text-[#667085] uppercase tracking-wider">
+                                    <p className="font-mono text-[10px] font-bold text-[#786673] uppercase tracking-wider">
                                       {fact.key}
                                     </p>
-                                    <p className="text-xs text-[#101828] mt-0.5 whitespace-pre-wrap">
+                                    <p className="text-xs text-[#1E1620] mt-0.5 whitespace-pre-wrap">
                                       {fact.value}
                                     </p>
                                   </div>
@@ -711,7 +711,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                                       type="button"
                                       onClick={() => startEdit(fact)}
                                       disabled={isBusy}
-                                      className="p-1.5 rounded-lg border border-[#D0D5DD] bg-white hover:bg-[#F2F4F7] text-[#475467] disabled:opacity-50"
+                                      className="p-1.5 rounded-lg border border-[#E6D9C8] bg-white hover:bg-[#FDF6EC] text-[#475467] disabled:opacity-50"
                                       aria-label="Editar dato"
                                     >
                                       <Pencil className="w-3 h-3" />
@@ -759,12 +759,12 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
 
       {activeTab === "summaries" && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] space-y-3">
+          <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] space-y-3">
             <div className="flex items-center gap-1.5">
               <FileText className="w-4 h-4 text-emerald-600" />
-              <p className="font-bold text-xs text-[#101828]">Generar resumen histórico</p>
+              <p className="font-bold text-xs text-[#1E1620]">Generar resumen histórico</p>
             </div>
-            <p className="text-[11px] text-[#667085]">
+            <p className="text-[11px] text-[#786673]">
               El resumen se genera de forma determinística a partir de los mensajes reales:
               temas, pedidos mencionados, preferencias, direcciones y pendientes. No usa modelos
               pagos ni inventa información. Al volver después de varios días, la conversación
@@ -774,7 +774,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
               <select
                 value={summaryConversationId}
                 onChange={(event) => setSummaryConversationId(event.target.value)}
-                className="flex-1 bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl px-3 py-2 text-xs text-[#101828] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="flex-1 bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-xs text-[#1E1620] font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
                 <option value="">Seleccionar conversación...</option>
                 {customer.conversations.map((conversation) => (
@@ -807,10 +807,10 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
           </div>
 
           {customer.conversationSummaries.length === 0 ? (
-            <div className="bg-white border border-dashed border-[#D0D5DD] rounded-3xl p-8 text-center space-y-2">
+            <div className="bg-white border border-dashed border-[#E6D9C8] rounded-3xl p-8 text-center space-y-2">
               <History className="w-7 h-7 text-[#98A2B3] mx-auto" />
-              <p className="font-bold text-sm text-[#101828]">Sin resúmenes históricos</p>
-              <p className="text-xs text-[#667085] max-w-md mx-auto">
+              <p className="font-bold text-sm text-[#1E1620]">Sin resúmenes históricos</p>
+              <p className="text-xs text-[#786673] max-w-md mx-auto">
                 Los resúmenes permiten que la IA recuerde lo importante de conversaciones anteriores
                 sin arrastrar todos los mensajes. Se crean al cerrar una sesión o manualmente aquí.
               </p>
@@ -820,15 +820,15 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
               {customer.conversationSummaries.map((summary) => (
                 <div
                   key={summary.id}
-                  className="bg-white p-4 rounded-2xl border border-[#EAECF0] space-y-2"
+                  className="bg-white p-4 rounded-2xl border border-[#E6D9C8] space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-xs font-black text-[#101828]">
+                      <p className="text-xs font-black text-[#1E1620]">
                         {formatDate(summary.periodStart || summary.createdAt)} —{" "}
                         {formatDate(summary.periodEnd || summary.createdAt)}
                       </p>
-                      <p className="text-[10px] text-[#667085]">
+                      <p className="text-[10px] text-[#786673]">
                         {summary.messageCount} mensajes •{" "}
                         {summary.generatedBy === "CRM" ? "Generado desde CRM" : "Generado automáticamente"} •{" "}
                         {summary.conversation?.channel === "WHATSAPP" ? "WhatsApp" : "Web"}
@@ -844,7 +844,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                       <Trash2 className="w-3 h-3" />
                     </button>
                   </div>
-                  <p className="text-xs text-[#344054] whitespace-pre-wrap bg-[#F9FAFB] border border-[#EAECF0] rounded-xl p-3">
+                  <p className="text-xs text-[#52434E] whitespace-pre-wrap bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3">
                     {summary.summaryText}
                   </p>
                   {summary.conversation && (
@@ -882,10 +882,10 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
       {activeTab === "history" && (
         <div className="space-y-4">
           {customer.conversations.length === 0 ? (
-            <div className="bg-white border border-dashed border-[#D0D5DD] rounded-3xl p-8 text-center space-y-2">
+            <div className="bg-white border border-dashed border-[#E6D9C8] rounded-3xl p-8 text-center space-y-2">
               <MessageSquare className="w-7 h-7 text-[#98A2B3] mx-auto" />
-              <p className="font-bold text-sm text-[#101828]">Sin conversaciones registradas</p>
-              <p className="text-xs text-[#667085]">
+              <p className="font-bold text-sm text-[#1E1620]">Sin conversaciones registradas</p>
+              <p className="text-xs text-[#786673]">
                 Cuando el cliente escriba por WhatsApp, su historial aparecerá aquí.
               </p>
             </div>
@@ -894,23 +894,23 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
               {customer.conversations.map((conversation) => {
                 const status = CONVERSATION_STATUS[conversation.status] || {
                   label: conversation.status,
-                  className: "bg-slate-100 text-slate-700 border-slate-200",
+                  className: "bg-[#E6D9C8] text-[#52434E] border-[#E6D9C8]",
                 };
                 const isExpanded = Boolean(expandedConversations[conversation.id]);
 
                 return (
                   <div
                     key={conversation.id}
-                    className="bg-white rounded-2xl border border-[#EAECF0] overflow-hidden"
+                    className="bg-white rounded-2xl border border-[#E6D9C8] overflow-hidden"
                   >
                     <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-start gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-xl bg-[#E6D9C8] text-[#52434E] flex items-center justify-center shrink-0">
                           <MessageSquare className="w-4 h-4" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-xs font-bold text-[#101828]">
+                            <p className="text-xs font-bold text-[#1E1620]">
                               {conversation.channel === "WHATSAPP" ? "WhatsApp" : "Web"} •{" "}
                               {conversation.messages.length} mensajes
                             </p>
@@ -925,7 +925,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                               </span>
                             )}
                           </div>
-                          <p className="text-[10px] text-[#667085] mt-0.5">
+                          <p className="text-[10px] text-[#786673] mt-0.5">
                             {formatDateTime(conversation.createdAt)} —{" "}
                             {formatDateTime(conversation.lastMessageAt)}
                           </p>
@@ -947,7 +947,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                         <button
                           type="button"
                           onClick={() => toggleConversation(conversation.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-bold border border-[#D0D5DD] bg-white hover:bg-[#F2F4F7] text-[#475467]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-bold border border-[#E6D9C8] bg-white hover:bg-[#FDF6EC] text-[#475467]"
                         >
                           {isExpanded ? (
                             <ChevronUp className="w-3 h-3" />
@@ -960,9 +960,9 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                     </div>
 
                     {isExpanded && (
-                      <div className="border-t border-[#EAECF0] bg-[#F9FAFB] p-3 space-y-2 max-h-[520px] overflow-y-auto">
+                      <div className="border-t border-[#E6D9C8] bg-[#FDF6EC] p-3 space-y-2 max-h-[520px] overflow-y-auto">
                         {conversation.messages.length === 0 ? (
-                          <p className="text-[11px] text-[#667085] text-center py-4">
+                          <p className="text-[11px] text-[#786673] text-center py-4">
                             Esta conversación no tiene mensajes guardados.
                           </p>
                         ) : (
@@ -971,7 +971,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                             return (
                               <div
                                 key={message.id}
-                                className="bg-white border border-[#EAECF0] rounded-xl p-2.5"
+                                className="bg-white border border-[#E6D9C8] rounded-xl p-2.5"
                               >
                                 <div className="flex items-center justify-between gap-2 mb-1">
                                   <span
@@ -984,7 +984,7 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
                                     {formatDateTime(message.createdAt)}
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-[#344054] whitespace-pre-wrap">
+                                <p className="text-[11px] text-[#52434E] whitespace-pre-wrap">
                                   {message.content}
                                 </p>
                               </div>
@@ -1000,20 +1000,20 @@ export function CustomerMemoryDetailClient({ customer }: { customer: CustomerDet
           )}
 
           {customer.orders.length > 0 && (
-            <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] space-y-2">
+            <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] space-y-2">
               <div className="flex items-center gap-1.5">
                 <ShoppingBag className="w-4 h-4 text-emerald-600" />
-                <p className="font-bold text-xs text-[#101828]">Pedidos recientes</p>
+                <p className="font-bold text-xs text-[#1E1620]">Pedidos recientes</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {customer.orders.map((order) => (
                   <div
                     key={order.id}
-                    className="flex items-center justify-between gap-2 bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[11px]"
+                    className="flex items-center justify-between gap-2 bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl px-3 py-2 text-[11px]"
                   >
                     <div>
-                      <p className="font-mono font-bold text-[#101828]">{order.orderNumber}</p>
-                      <p className="text-[10px] text-[#667085]">
+                      <p className="font-mono font-bold text-[#1E1620]">{order.orderNumber}</p>
+                      <p className="text-[10px] text-[#786673]">
                         {formatDateTime(order.createdAt)} • {order.status}
                       </p>
                     </div>

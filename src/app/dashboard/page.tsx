@@ -298,7 +298,7 @@ export default async function DashboardPage() {
               <p className="mt-1 text-2xl font-black tracking-tight text-[#1E1620] dark:text-white">
                 {kpi.value.toLocaleString("es-BO")}
               </p>
-              <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
+              <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                 {kpi.hint}
               </p>
             </Link>
@@ -368,7 +368,7 @@ export default async function DashboardPage() {
                 <h3 className="mt-2 text-xs font-bold text-[#1E1620] dark:text-white">
                   {item.title}
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                   {item.text}
                 </p>
               </div>
@@ -387,7 +387,7 @@ export default async function DashboardPage() {
             <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
               ¿Qué puedes hacer en cada sección?
             </h2>
-            <p className="mt-0.5 text-[11px] text-[#52434E] dark:text-slate-400">
+            <p className="mt-0.5 text-[11px] text-[#52434E] dark:text-[#786673]">
               Cada tarjeta explica para qué sirve el módulo. Entra cuando lo necesites.
             </p>
           </div>
@@ -418,7 +418,7 @@ export default async function DashboardPage() {
                 <h3 className="mt-3 text-sm font-bold text-[#1E1620] dark:text-white">
                   {module.title}
                 </h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
+                <p className="mt-1 text-[11px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                   {module.description}
                 </p>
                 <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-[#573B59] group-hover:text-[#402B42] dark:text-[#DEC4E0] dark:group-hover:text-white">
@@ -484,7 +484,7 @@ export default async function DashboardPage() {
                 <p className="text-[10px] font-semibold text-[#573B59] dark:text-[#DEC4E0]">
                   {card.subtitle}
                 </p>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                   {card.detail}
                 </p>
               </div>
@@ -503,7 +503,7 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-black text-[#1E1620] dark:text-white">
               ¿Primera vez en el CRM?
             </h3>
-            <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
+            <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-[#52434E] dark:text-[#786673]">
               La guía completa explica el flujo diario, cada módulo, el glosario y
               las buenas prácticas para operar TropiGO sin errores.
             </p>

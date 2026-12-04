@@ -223,13 +223,13 @@ export function CatalogoClient({
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 md:max-w-xl">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#786673] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Buscar locales, platos o promos..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-full bg-white text-slate-900 placeholder:text-slate-400 pl-10 pr-4 py-2.5 text-xs font-medium shadow-xs outline-none focus:ring-2 focus:ring-emerald-200"
+                className="w-full rounded-full bg-white text-[#1E1620] placeholder:text-[#786673] pl-10 pr-4 py-2.5 text-xs font-medium shadow-xs outline-none focus:ring-2 focus:ring-emerald-200"
               />
             </div>
             {activeTab === "promociones" ? (
@@ -312,22 +312,22 @@ export function CatalogoClient({
                 className="cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-600 transition-all flex flex-col justify-between"
               >
                 {m.imageUrl && (
-                  <div className="h-32 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                  <div className="h-32 w-full overflow-hidden bg-[#E6D9C8] dark:bg-slate-800">
                     <img src={m.imageUrl} alt={m.name} className="w-full h-full object-cover" />
                   </div>
                 )}
-                <CardHeader className="bg-slate-50/70 dark:bg-slate-800/40 pb-3 flex flex-row items-center justify-between">
+                <CardHeader className="bg-[#FDF6EC]/70 dark:bg-slate-800/40 pb-3 flex flex-row items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">
+                    <span className="text-[10px] font-bold text-[#786673] dark:text-[#52434E] uppercase">
                       {m.category}
                     </span>
-                    <CardTitle className="text-base text-slate-900 dark:text-white">{m.name}</CardTitle>
+                    <CardTitle className="text-base text-[#1E1620] dark:text-white">{m.name}</CardTitle>
                   </div>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                       m.isOpen
                         ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                        : "bg-[#E6D9C8] dark:bg-slate-800 text-slate-600 dark:text-[#786673]"
                     }`}
                   >
                     {m.isOpen ? "Abierto" : "Cerrado"}
@@ -336,17 +336,17 @@ export function CatalogoClient({
 
                 <CardContent className="p-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
                   <p className="flex items-center gap-1.5 truncate">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-[#786673] shrink-0" />
                     <span>{m.address || "Ivirgarzama Centro"}</span>
                   </p>
                   {m.phone && (
                     <p className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <Phone className="w-3.5 h-3.5 text-[#786673]" />
                       <span>{m.phone}</span>
                     </p>
                   )}
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="pt-2 border-t border-[#E6D9C8] dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[#52434E] dark:text-[#786673]">
                       {mProds} platos · {mPromos} promos
                     </span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">
@@ -369,7 +369,7 @@ export function CatalogoClient({
 
         return (
           <div className="space-y-5">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-[#E6D9C8] dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="space-y-1">
                 <button
                   type="button"
@@ -380,12 +380,12 @@ export function CatalogoClient({
                   Volver a todos los restaurantes
                 </button>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-black text-slate-900 dark:text-white">{merchant.name}</h2>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <h2 className="text-lg font-black text-[#1E1620] dark:text-white">{merchant.name}</h2>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#E6D9C8] dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                     {merchant.category}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 flex items-center gap-3">
+                <p className="text-xs text-[#52434E] flex items-center gap-3">
                   <span>{merchant.address || "Ivirgarzama Centro"}</span>
                   {merchant.phone && <span>· Tel: {merchant.phone}</span>}
                 </p>
@@ -416,12 +416,12 @@ export function CatalogoClient({
 
             {/* Promociones del restaurante */}
             <div className="space-y-2">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[#52434E] flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                 Promociones de {merchant.name} ({mPromos.length})
               </h3>
               {mPromos.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-500">
+                <div className="rounded-xl border border-dashed border-[#E6D9C8] dark:border-slate-800 p-4 text-xs text-[#52434E]">
                   Este restaurante no tiene promociones registradas aún.
                 </div>
               ) : (
@@ -432,8 +432,8 @@ export function CatalogoClient({
                       className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/20 p-3 flex items-center justify-between gap-2"
                     >
                       <div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white">{pr.title}</p>
-                        {pr.description && <p className="text-[11px] text-slate-500">{pr.description}</p>}
+                        <p className="text-xs font-bold text-[#1E1620] dark:text-white">{pr.title}</p>
+                        {pr.description && <p className="text-[11px] text-[#52434E]">{pr.description}</p>}
                       </div>
                       <span className="text-xs font-black text-amber-600 shrink-0">
                         -{pr.discountPercent}%
@@ -446,12 +446,12 @@ export function CatalogoClient({
 
             {/* Menú / Catálogo del restaurante */}
             <div className="space-y-2">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[#52434E] flex items-center gap-1.5">
                 <UtensilsCrossed className="w-3.5 h-3.5 text-emerald-600" />
                 Menú y Catálogo ({mProducts.length})
               </h3>
               {mProducts.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-6 text-center text-xs text-slate-500">
+                <div className="rounded-xl border border-dashed border-[#E6D9C8] dark:border-slate-800 p-6 text-center text-xs text-[#52434E]">
                   No hay platos registrados en este restaurante todavía.
                 </div>
               ) : (
@@ -459,19 +459,19 @@ export function CatalogoClient({
                   {mProducts.map((p) => (
                     <div
                       key={p.id}
-                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex items-center justify-between gap-3"
+                      className="rounded-xl border border-[#E6D9C8] dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {p.imageUrl ? (
                           <img src={p.imageUrl} alt={p.name} className="w-12 h-12 rounded-lg object-cover shrink-0" />
                         ) : (
-                          <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                            <UtensilsCrossed className="w-4 h-4 text-slate-400" />
+                          <div className="w-12 h-12 rounded-lg bg-[#E6D9C8] dark:bg-slate-800 flex items-center justify-center shrink-0">
+                            <UtensilsCrossed className="w-4 h-4 text-[#786673]" />
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{p.name}</p>
-                          <p className="text-[10px] text-slate-500">{p.category}</p>
+                          <p className="text-xs font-bold text-[#1E1620] dark:text-white truncate">{p.name}</p>
+                          <p className="text-[10px] text-[#52434E]">{p.category}</p>
                           <p className="text-xs font-black text-emerald-600 mt-0.5">
                             {Number(p.price).toFixed(2)} Bs.
                           </p>
@@ -484,7 +484,7 @@ export function CatalogoClient({
                         className={`px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${
                           p.isAvailable
                             ? "bg-emerald-100 text-emerald-700"
-                            : "bg-slate-100 text-slate-500"
+                            : "bg-[#E6D9C8] text-[#52434E]"
                         }`}
                       >
                         {p.isAvailable ? "Disponible" : "Agotado"}
@@ -500,10 +500,10 @@ export function CatalogoClient({
 
       {/* Vista de Productos */}
       {activeTab === "productos" && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-[#E6D9C8]/80 dark:border-slate-800 overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase font-bold text-slate-400 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <thead className="bg-[#FDF6EC] dark:bg-slate-800/60 text-[10px] uppercase font-bold text-[#786673] dark:text-[#786673] border-b border-[#E6D9C8] dark:border-slate-800">
                 <tr>
                   <th className="p-3.5">Foto</th>
                   <th className="p-3.5">Plato / Producto</th>
@@ -518,37 +518,37 @@ export function CatalogoClient({
                   const isToggling = togglingProductId === p.id;
 
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                    <tr key={p.id} className="hover:bg-[#FDF6EC]/70 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="p-3.5">
                         {p.imageUrl ? (
-                          <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shrink-0">
+                          <div className="w-12 h-12 rounded-xl overflow-hidden border border-[#E6D9C8] dark:border-slate-700 bg-[#E6D9C8] dark:bg-slate-800 shrink-0">
                             <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
                           </div>
                         ) : (
-                          <div className="w-12 h-12 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center text-slate-400">
+                          <div className="w-12 h-12 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-[#FDF6EC] dark:bg-slate-800/50 flex items-center justify-center text-[#786673]">
                             <UtensilsCrossed className="w-5 h-5" />
                           </div>
                         )}
                       </td>
-                      <td className="p-3.5 font-bold text-slate-900 dark:text-white">
+                      <td className="p-3.5 font-bold text-[#1E1620] dark:text-white">
                         <div>
                           <p>{p.name}</p>
                           {p.description && (
-                            <p className="text-[11px] font-normal text-slate-400 dark:text-slate-500 truncate max-w-xs">
+                            <p className="text-[11px] font-normal text-[#786673] dark:text-[#52434E] truncate max-w-xs">
                               {p.description}
                             </p>
                           )}
                         </div>
                       </td>
-                      <td className="p-3.5 text-slate-700 dark:text-slate-300 font-medium">
+                      <td className="p-3.5 text-[#52434E] dark:text-slate-300 font-medium">
                         {p.merchant?.name || "Sin comercio"}
                       </td>
-                      <td className="p-3.5 text-slate-500 dark:text-slate-400">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
+                      <td className="p-3.5 text-[#52434E] dark:text-[#786673]">
+                        <span className="px-2 py-0.5 rounded-md bg-[#E6D9C8] dark:bg-slate-800 text-[11px] font-semibold">
                           {p.category || "General"}
                         </span>
                       </td>
-                      <td className="p-3.5 font-black text-slate-900 dark:text-white text-sm">
+                      <td className="p-3.5 font-black text-[#1E1620] dark:text-white text-sm">
                         {Number(p.price || 0).toFixed(2)} Bs.
                       </td>
                       <td className="p-3.5 text-right">
@@ -601,13 +601,13 @@ export function CatalogoClient({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {promotions.map((promo) => (
               <Card key={promo.id} className="hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col justify-between">
-                <CardHeader className="bg-slate-50/70 dark:bg-slate-800/40 pb-3 flex flex-row items-start justify-between gap-2">
+                <CardHeader className="bg-[#FDF6EC]/70 dark:bg-slate-800/40 pb-3 flex flex-row items-start justify-between gap-2">
                   <div>
                     <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
                       {promo.discountPercent ? `${promo.discountPercent}% OFF` : "Especial"}
                     </span>
-                    <CardTitle className="text-base text-slate-900 dark:text-white">{promo.title}</CardTitle>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <CardTitle className="text-base text-[#1E1620] dark:text-white">{promo.title}</CardTitle>
+                    <p className="text-[11px] text-[#52434E] dark:text-[#786673]">
                       {promo.merchant?.name || "Aplica a todos los comercios"}
                     </p>
                   </div>
@@ -616,7 +616,7 @@ export function CatalogoClient({
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       promo.isActive
                         ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                        : "bg-[#E6D9C8] dark:bg-slate-800 text-slate-600 dark:text-[#786673] border-[#E6D9C8] dark:border-slate-700"
                     }`}
                   >
                     {promo.isActive ? "Activa" : "Pausada"}
@@ -627,9 +627,9 @@ export function CatalogoClient({
                   {promo.description && (
                     <p className="text-slate-600 dark:text-slate-300">{promo.description}</p>
                   )}
-                  <div className="space-y-1 text-[11px] border-t border-slate-100 dark:border-slate-800 pt-2 text-slate-500 dark:text-slate-400">
+                  <div className="space-y-1 text-[11px] border-t border-[#E6D9C8] dark:border-slate-800 pt-2 text-[#52434E] dark:text-[#786673]">
                     <p className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <Clock className="w-3.5 h-3.5 text-[#786673]" />
                       <span>Horario: {promo.scheduleStart || "11:00"} a {promo.scheduleEnd || "23:00"}</span>
                     </p>
                     {promo.announceMessage && (
@@ -655,12 +655,12 @@ export function CatalogoClient({
       >
         <form onSubmit={handleCreateProduct} className="space-y-4 text-xs">
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Comercio Afiliado *</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Comercio Afiliado *</label>
             <select
               value={selectedMerchantId}
               onChange={(e) => setSelectedMerchantId(e.target.value)}
               required
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
             >
               {merchants.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -672,19 +672,19 @@ export function CatalogoClient({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Nombre del Plato / Producto *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Nombre del Plato / Producto *</label>
               <input
                 type="text"
                 required
                 placeholder="Ej: Cuarto de Pollo a la Broaster"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Precio Oficial (Bs.) *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Precio Oficial (Bs.) *</label>
               <input
                 type="number"
                 step="0.5"
@@ -693,18 +693,18 @@ export function CatalogoClient({
                 placeholder="Ej: 25.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Categoría del Plato</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Categoría del Plato</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="Platos Fuertes">Platos Fuertes</option>
                 <option value="Pollos & Broaster">Pollos & Broaster</option>
@@ -718,14 +718,14 @@ export function CatalogoClient({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Tiempo de Preparación (min)</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Tiempo de Preparación (min)</label>
               <input
                 type="number"
                 min="1"
                 max="120"
                 value={preparationMinutes}
                 onChange={(e) => setPreparationMinutes(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
@@ -739,13 +739,13 @@ export function CatalogoClient({
           />
 
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Descripción o Guarnición</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Descripción o Guarnición</label>
             <textarea
               rows={2}
               placeholder="Ej: Acompañado de papas fritas, arroz, ensalada fresca y salsas tropicales..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
@@ -757,12 +757,12 @@ export function CatalogoClient({
               onChange={(e) => setIsAvailable(e.target.checked)}
               className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
             />
-            <label htmlFor="isAvailableCheckbox" className="font-semibold text-slate-700 dark:text-slate-200 select-none">
+            <label htmlFor="isAvailableCheckbox" className="font-semibold text-[#52434E] dark:text-slate-200 select-none">
               Marcar como disponible para pedidos inmediatos
             </label>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+          <div className="pt-3 border-t border-[#E6D9C8] dark:border-slate-800 flex justify-end gap-2">
             <Button
               type="button"
               variant="outline"
@@ -793,20 +793,20 @@ export function CatalogoClient({
       >
         <form onSubmit={handleCreatePromo} className="space-y-4 text-xs">
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Título de la Promoción *</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Título de la Promoción *</label>
             <input
               type="text"
               required
               placeholder="Ej: Miércoles de Alitas 2x1, Combo Familiar"
               value={promoTitle}
               onChange={(e) => setPromoTitle(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Descuento (%)</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Descuento (%)</label>
               <input
                 type="number"
                 min="0"
@@ -814,16 +814,16 @@ export function CatalogoClient({
                 placeholder="10"
                 value={promoDiscount}
                 onChange={(e) => setPromoDiscount(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Comercio Específico (Opcional)</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Comercio Específico (Opcional)</label>
               <select
                 value={promoMerchantId}
                 onChange={(e) => setPromoMerchantId(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="">Aplica a todos los comercios</option>
                 {merchants.map((m) => (
@@ -837,38 +837,38 @@ export function CatalogoClient({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Hora Inicio</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Hora Inicio</label>
               <input
                 type="time"
                 value={promoStart}
                 onChange={(e) => setPromoStart(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Hora Fin</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Hora Fin</label>
               <input
                 type="time"
                 value={promoEnd}
                 onChange={(e) => setPromoEnd(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Mensaje para WhatsApp</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Mensaje para WhatsApp</label>
             <textarea
               rows={2}
               placeholder="Ej: 🔥 ¡Hoy tenemos 2x1 en alitas en Pollos El Pahuichi! Pide ahora y acumula sellos en tu tarjeta."
               value={promoMessage}
               onChange={(e) => setPromoMessage(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white"
             />
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+          <div className="pt-3 border-t border-[#E6D9C8] dark:border-slate-800 flex justify-end gap-2">
             <Button
               type="button"
               variant="outline"

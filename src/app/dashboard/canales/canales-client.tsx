@@ -98,15 +98,15 @@ export function CanalesClient({
       />
 
       {/* 3. Chat para tu Web */}
-      <div className="bg-white rounded-3xl border border-[#EAECF0] p-6 shadow-2xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#EAECF0]">
+      <div className="bg-white rounded-3xl border border-[#E6D9C8] p-6 shadow-2xs space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E6D9C8]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl">
               <MessageSquare className="w-5 h-5 text-emerald-700" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-[#101828]">Burbuja de Chat Web (Opcional)</h3>
-              <p className="text-xs text-[#667085]">
+              <h3 className="font-bold text-sm text-[#1E1620]">Burbuja de Chat Web (Opcional)</h3>
+              <p className="text-xs text-[#786673]">
                 Widget web conectado al mismo motor de TropiGO AI para pruebas locales o inserción web.
               </p>
             </div>
@@ -127,10 +127,10 @@ export function CanalesClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Configuración Visual */}
           <div className="lg:col-span-7 space-y-4 text-xs">
-            <div className="flex items-center justify-between p-3.5 rounded-2xl border border-[#EAECF0] bg-[#FAFAFA]">
+            <div className="flex items-center justify-between p-3.5 rounded-2xl border border-[#E6D9C8] bg-[#FAFAFA]">
               <div>
-                <p className="font-semibold text-[#101828]">Burbuja de chat en la web</p>
-                <p className="text-[11px] text-[#667085]">Activa o desactiva la visibilidad del widget</p>
+                <p className="font-semibold text-[#1E1620]">Burbuja de chat en la web</p>
+                <p className="text-[11px] text-[#786673]">Activa o desactiva la visibilidad del widget</p>
               </div>
               <button
                 type="button"
@@ -148,12 +148,12 @@ export function CanalesClient({
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-medium text-[#344054]">Mensaje de bienvenida en web</label>
+              <label className="font-medium text-[#52434E]">Mensaje de bienvenida en web</label>
               <textarea
                 rows={2}
                 value={welcomeText}
                 onChange={(e) => setWelcomeText(e.target.value)}
-                className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl p-3 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl p-3 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
@@ -169,8 +169,8 @@ export function CanalesClient({
           </div>
 
           {/* Snippet de Inserción */}
-          <div className="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs space-y-3">
-            <div className="flex items-center gap-1.5 font-bold text-slate-800">
+          <div className="lg:col-span-5 bg-[#FDF6EC] p-4 rounded-2xl border border-[#E6D9C8] text-xs space-y-3">
+            <div className="flex items-center gap-1.5 font-bold text-[#1E1620]">
               <Code className="w-4 h-4 text-emerald-600" />
               <span>Código de Integración HTML</span>
             </div>
@@ -180,7 +180,7 @@ export function CanalesClient({
             <button
               type="button"
               onClick={handleCopySnippet}
-              className="w-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 py-1.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5"
+              className="w-full bg-white hover:bg-[#E6D9C8] border border-[#E6D9C8] text-[#1E1620] py-1.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5"
             >
               {copiedSnippet ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedSnippet ? "¡Copiado!" : "Copiar código para sitio web"}</span>

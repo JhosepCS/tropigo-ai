@@ -193,14 +193,14 @@ export function PrizesManager({
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-[#EAECF0] p-5 shadow-2xs space-y-4 no-print">
+    <div className="bg-white rounded-3xl border border-[#E6D9C8] p-5 shadow-2xs space-y-4 no-print">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+          <h2 className="text-sm font-black text-[#1E1620] flex items-center gap-2">
             <Gift className="w-4 h-4 text-amber-500" />
             Premios de la Ruleta ({prizes.length})
           </h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#52434E] mt-0.5">
             Añade, edita o elimina los premios disponibles en la primera ruleta y la ruleta final.
           </p>
         </div>
@@ -210,7 +210,7 @@ export function PrizesManager({
             type="button"
             onClick={handleReset}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-[#FDF6EC] disabled:opacity-50"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Restaurar
@@ -250,13 +250,13 @@ export function PrizesManager({
           className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-800">
+            <span className="text-xs font-black text-[#1E1620]">
               {isAdding ? "Nuevo premio" : "Editar premio"}
             </span>
             <button
               type="button"
               onClick={closeForm}
-              className="text-slate-400 hover:text-slate-600"
+              className="text-[#786673] hover:text-slate-600"
             >
               <X className="w-4 h-4" />
             </button>
@@ -264,7 +264,7 @@ export function PrizesManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                 Título del premio
               </label>
               <input
@@ -272,13 +272,13 @@ export function PrizesManager({
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="Ej: 10% en tu próximo pedido"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-xs text-[#1E1620] outline-none focus:border-emerald-500"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                 Tipo de premio
               </label>
               <select
@@ -286,7 +286,7 @@ export function PrizesManager({
                 onChange={(e) =>
                   setForm({ ...form, kind: e.target.value as LoyaltyPrizeKind })
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-xs text-[#1E1620] outline-none focus:border-emerald-500"
               >
                 {Object.entries(KIND_LABELS).map(([k, label]) => (
                   <option key={k} value={k}>
@@ -297,7 +297,7 @@ export function PrizesManager({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                 Valor (% o Bs.)
               </label>
               <input
@@ -311,12 +311,12 @@ export function PrizesManager({
                 onChange={(e) =>
                   setForm({ ...form, value: Number(e.target.value) || 0 })
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500 disabled:bg-slate-100"
+                className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-xs text-[#1E1620] outline-none focus:border-emerald-500 disabled:bg-[#E6D9C8]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                 Descripción corta
               </label>
               <input
@@ -326,12 +326,12 @@ export function PrizesManager({
                   setForm({ ...form, description: e.target.value })
                 }
                 placeholder="Detalle que verá el cliente al ganar"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-xs text-[#1E1620] outline-none focus:border-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                 Consumo mín. (Bs.)
               </label>
               <input
@@ -344,13 +344,13 @@ export function PrizesManager({
                 onChange={(e) =>
                   setForm({ ...form, minAmount: Number(e.target.value) || 0 })
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500 disabled:bg-slate-100"
+                className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-xs text-[#1E1620] outline-none focus:border-emerald-500 disabled:bg-[#E6D9C8]"
               />
             </div>
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                   Peso
                 </label>
                 <input
@@ -360,29 +360,29 @@ export function PrizesManager({
                   onChange={(e) =>
                     setForm({ ...form, weight: Number(e.target.value) || 1 })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                  className="w-full rounded-xl border border-[#E6D9C8] bg-white px-2 py-2 text-xs text-[#1E1620] outline-none focus:border-emerald-500"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                   Emoji
                 </label>
                 <input
                   type="text"
                   value={form.emoji}
                   onChange={(e) => setForm({ ...form, emoji: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs text-center outline-none focus:border-emerald-500"
+                  className="w-full rounded-xl border border-[#E6D9C8] bg-white px-2 py-2 text-xs text-center outline-none focus:border-emerald-500"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                <label className="block text-[10px] font-bold uppercase text-[#52434E] mb-1">
                   Color
                 </label>
                 <input
                   type="color"
                   value={form.color}
                   onChange={(e) => setForm({ ...form, color: e.target.value })}
-                  className="w-full h-[34px] rounded-xl border border-slate-200 bg-white p-0.5 cursor-pointer"
+                  className="w-full h-[34px] rounded-xl border border-[#E6D9C8] bg-white p-0.5 cursor-pointer"
                 />
               </div>
             </div>
@@ -390,7 +390,7 @@ export function PrizesManager({
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-500">
+              <span className="text-[10px] font-bold uppercase text-[#52434E]">
                 Disponible en:
               </span>
               <button
@@ -399,7 +399,7 @@ export function PrizesManager({
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border ${
                   form.tiers.includes("FIRST")
                     ? "bg-orange-500 text-white border-orange-500"
-                    : "bg-white text-slate-600 border-slate-200"
+                    : "bg-white text-slate-600 border-[#E6D9C8]"
                 }`}
               >
                 1ra Ruleta
@@ -410,7 +410,7 @@ export function PrizesManager({
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border ${
                   form.tiers.includes("FULL")
                     ? "bg-amber-500 text-white border-amber-500"
-                    : "bg-white text-slate-600 border-slate-200"
+                    : "bg-white text-slate-600 border-[#E6D9C8]"
                 }`}
               >
                 Ruleta Final
@@ -421,7 +421,7 @@ export function PrizesManager({
               <button
                 type="button"
                 onClick={closeForm}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border border-[#E6D9C8] bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-[#FDF6EC]"
               >
                 Cancelar
               </button>
@@ -446,7 +446,7 @@ export function PrizesManager({
         {prizes.map((prize, index) => (
           <div
             key={`${prize.id}-${index}`}
-            className="flex items-start justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3"
+            className="flex items-start justify-between gap-2 rounded-2xl border border-[#E6D9C8] bg-[#FDF6EC]/70 p-3"
           >
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2">
@@ -456,19 +456,19 @@ export function PrizesManager({
                 >
                   {prize.emoji}
                 </span>
-                <p className="truncate text-xs font-bold text-slate-900">
+                <p className="truncate text-xs font-bold text-[#1E1620]">
                   {prize.title}
                 </p>
               </div>
-              <p className="text-[11px] text-slate-500 line-clamp-2">
+              <p className="text-[11px] text-[#52434E] line-clamp-2">
                 {prize.description}
               </p>
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px]">
-                <span className="rounded-md bg-white border border-slate-200 px-1.5 py-0.5 font-semibold text-slate-600">
+                <span className="rounded-md bg-white border border-[#E6D9C8] px-1.5 py-0.5 font-semibold text-slate-600">
                   {KIND_LABELS[prize.kind]}
                   {prize.value > 0 ? ` (${prize.value})` : ""}
                 </span>
-                <span className="rounded-md bg-white border border-slate-200 px-1.5 py-0.5 font-semibold text-slate-600">
+                <span className="rounded-md bg-white border border-[#E6D9C8] px-1.5 py-0.5 font-semibold text-slate-600">
                   Peso: {prize.weight}
                 </span>
                 {prize.tiers.includes("FIRST") && (
@@ -489,7 +489,7 @@ export function PrizesManager({
                 type="button"
                 onClick={() => openEdit(index)}
                 title="Editar premio"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-emerald-600"
+                className="rounded-lg p-1.5 text-[#52434E] hover:bg-white hover:text-emerald-600"
               >
                 <Pencil className="w-3.5 h-3.5" />
               </button>
@@ -498,7 +498,7 @@ export function PrizesManager({
                 onClick={() => handleDelete(index)}
                 disabled={saving || prizes.length <= 1}
                 title="Eliminar premio"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-red-600 disabled:opacity-40"
+                className="rounded-lg p-1.5 text-[#52434E] hover:bg-white hover:text-red-600 disabled:opacity-40"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

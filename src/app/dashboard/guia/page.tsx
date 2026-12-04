@@ -252,7 +252,7 @@ export default function GuiaPage() {
             <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
               El flujo diario en 5 pasos
             </h2>
-            <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
+            <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#52434E] dark:text-[#786673]">
               No necesitas recorrer todo el CRM cada hora. Con esta secuencia cubres
               lo importante sin perder tiempo.
             </p>
@@ -276,7 +276,7 @@ export default function GuiaPage() {
                 <h3 className="mt-2 text-xs font-bold text-[#1E1620] dark:text-white">
                   {step.title}
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                   {step.text}
                 </p>
               </div>
@@ -294,7 +294,7 @@ export default function GuiaPage() {
           <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
             ¿Qué hace cada módulo?
           </h2>
-          <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
+          <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-[#52434E] dark:text-[#786673]">
             Cada tarjeta resume el propósito del módulo, los pasos recomendados y un
             consejo práctico. Usa el enlace para entrar directamente.
           </p>
@@ -338,7 +338,7 @@ export default function GuiaPage() {
                       <h4 className="mt-2.5 text-sm font-bold text-[#1E1620] dark:text-white">
                         {section.title}
                       </h4>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                         {section.description}
                       </p>
 
@@ -406,7 +406,7 @@ export default function GuiaPage() {
                     {item.term}
                   </h3>
                 </div>
-                <p className="mt-1.5 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
+                <p className="mt-1.5 text-[10px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                   {item.definition}
                 </p>
               </div>
@@ -440,7 +440,7 @@ export default function GuiaPage() {
                 <h3 className="mt-2.5 text-xs font-bold text-[#1E1620] dark:text-white">
                   {item.title}
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-[#786673]">
                   {item.text}
                 </p>
               </div>
@@ -475,7 +475,7 @@ export default function GuiaPage() {
                 {faq.question}
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#573B59] transition-transform group-open:rotate-90 dark:text-[#DEC4E0]" />
               </summary>
-              <p className="mt-2 border-t border-[#F4ECF5] pt-2 text-[10px] leading-relaxed text-[#52434E] dark:border-white/10 dark:text-slate-400">
+              <p className="mt-2 border-t border-[#F4ECF5] pt-2 text-[10px] leading-relaxed text-[#52434E] dark:border-white/10 dark:text-[#786673]">
                 {faq.answer}
               </p>
             </details>

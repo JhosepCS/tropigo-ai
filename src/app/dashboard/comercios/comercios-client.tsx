@@ -191,15 +191,15 @@ export function ComerciosClient({
   return (
     <div className="space-y-6">
       {/* Encabezado con Botón de Creación */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-[#E6D9C8]/80 dark:border-slate-800 shadow-xs">
         <div>
           <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
             Módulo de Comercios Afiliados
           </span>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5">
+          <h2 className="text-xl sm:font-display font-display text-2xl font-bold text-[#1E1620] dark:text-white tracking-tight mt-1.5">
             Comercios del Trópico de Cochabamba
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#52434E] dark:text-[#786673] mt-0.5">
             {pagination.total} negocios registrados • Sucursales, fotos, ubicación en Google Maps y tarifas
           </p>
         </div>
@@ -218,14 +218,14 @@ export function ComerciosClient({
       </div>
 
       {/* Barra de Filtros y Búsqueda */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E6D9C8]/80 dark:border-slate-800 shadow-xs space-y-3">
         <form onSubmit={handleSearchSubmit} className="flex flex-col md:flex-row gap-3">
           <div className="flex-1">
             <Input
               placeholder="Buscar por nombre, NIT, teléfono o dirección..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              leftIcon={<Search className="w-4 h-4 text-slate-400" />}
+              leftIcon={<Search className="w-4 h-4 text-[#786673]" />}
             />
           </div>
 
@@ -233,7 +233,7 @@ export function ComerciosClient({
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="px-3 py-2 bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl text-xs font-semibold text-[#52434E] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="TODOS">Todas las Categorías</option>
               {categories.map((c) => (
@@ -246,7 +246,7 @@ export function ComerciosClient({
             <select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="px-3 py-2 bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl text-xs font-semibold text-[#52434E] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="TODOS">Todas las Localidades</option>
               {cities.map((city) => (
@@ -259,7 +259,7 @@ export function ComerciosClient({
             <select
               value={statusFilter}
               onChange={(e: any) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="px-3 py-2 bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl text-xs font-semibold text-[#52434E] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="all">Todos los Estados</option>
               <option value="open">Abiertos Ahora</option>
@@ -276,7 +276,7 @@ export function ComerciosClient({
       {/* Grid de Comercios */}
       {merchants.length === 0 ? (
         <EmptyState
-          icon={<Store className="w-8 h-8 text-slate-400" />}
+          icon={<Store className="w-8 h-8 text-[#786673]" />}
           title="No se encontraron comercios"
           description="Intenta cambiar los términos de búsqueda o registra un nuevo comercio afiliado."
           actionLabel="Registrar Nuevo Comercio"
@@ -298,7 +298,7 @@ export function ComerciosClient({
               >
                 {/* Banner / Foto del Comercio si existe */}
                 {m.imageUrl ? (
-                  <div className="relative h-32 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                  <div className="relative h-32 w-full overflow-hidden bg-[#E6D9C8] dark:bg-slate-800">
                     <img
                       src={m.imageUrl}
                       alt={m.name}
@@ -323,12 +323,12 @@ export function ComerciosClient({
                   </div>
                 ) : null}
 
-                <CardHeader className="bg-slate-50/70 dark:bg-slate-800/40 pb-3 flex flex-row items-start justify-between gap-2">
+                <CardHeader className="bg-[#FDF6EC]/70 dark:bg-slate-800/40 pb-3 flex flex-row items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0">
-                    <span className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 block tracking-wider truncate">
+                    <span className="text-[10px] font-black uppercase text-[#786673] dark:text-[#52434E] block tracking-wider truncate">
                       {m.category || m.commercialCategory?.name || "Comercio"}
                     </span>
-                    <CardTitle className="text-base font-black text-slate-900 dark:text-white truncate">
+                    <CardTitle className="text-base font-black text-[#1E1620] dark:text-white truncate">
                       {m.name}
                     </CardTitle>
                     <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
@@ -342,7 +342,7 @@ export function ComerciosClient({
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1 ${
                         m.isOpen
                           ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                          : "bg-[#E6D9C8] dark:bg-slate-800 text-slate-600 dark:text-[#786673] border border-[#E6D9C8] dark:border-slate-700"
                       }`}
                     >
                       <span
@@ -356,19 +356,19 @@ export function ComerciosClient({
                 </CardHeader>
 
                 <CardContent className="p-4 space-y-3 text-xs text-slate-600 dark:text-slate-300 flex-1">
-                  <p className="line-clamp-2 text-slate-500 dark:text-slate-400 text-[11px]">
+                  <p className="line-clamp-2 text-[#52434E] dark:text-[#786673] text-[11px]">
                     {m.description || "Sin descripción proporcionada"}
                   </p>
 
-                  <div className="space-y-1.5 text-[11px] border-t border-slate-100 dark:border-slate-800 pt-2">
+                  <div className="space-y-1.5 text-[11px] border-t border-[#E6D9C8] dark:border-slate-800 pt-2">
                     <p className="flex items-center gap-1.5 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#786673] shrink-0" />
                       <span className="truncate">{m.address || "Dirección no especificada"}</span>
                     </p>
                     {m.phone && (
                       <p className="flex items-center gap-1.5">
-                        <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">{m.phone}</span>
+                        <Phone className="w-3.5 h-3.5 text-[#786673] shrink-0" />
+                        <span className="font-semibold text-[#1E1620] dark:text-slate-200">{m.phone}</span>
                       </p>
                     )}
                     {mapsUrl && (
@@ -384,16 +384,16 @@ export function ComerciosClient({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-[10px]">
-                    <div className="p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800">
-                      <span className="text-slate-400 dark:text-slate-500 block font-medium">Platos</span>
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E6D9C8] dark:border-slate-800 text-center text-[10px]">
+                    <div className="p-1.5 rounded-xl bg-[#FDF6EC] dark:bg-slate-800">
+                      <span className="text-[#786673] dark:text-[#52434E] block font-medium">Platos</span>
+                      <span className="text-xs font-bold text-[#1E1620] dark:text-white">
                         {m._count?.products || 0}
                       </span>
                     </div>
-                    <div className="p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800">
-                      <span className="text-slate-400 dark:text-slate-500 block font-medium">Pedidos</span>
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    <div className="p-1.5 rounded-xl bg-[#FDF6EC] dark:bg-slate-800">
+                      <span className="text-[#786673] dark:text-[#52434E] block font-medium">Pedidos</span>
+                      <span className="text-xs font-bold text-[#1E1620] dark:text-white">
                         {m._count?.orders || 0}
                       </span>
                     </div>
@@ -406,7 +406,7 @@ export function ComerciosClient({
                   </div>
                 </CardContent>
 
-                <div className="p-3 bg-slate-50/50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div className="p-3 bg-[#FDF6EC]/50 dark:bg-slate-800/40 border-t border-[#E6D9C8] dark:border-slate-800 flex items-center justify-between gap-2">
                   <button
                     onClick={() => handleToggleOpen(m.id, m.isOpen)}
                     disabled={isToggling}
@@ -422,7 +422,7 @@ export function ComerciosClient({
 
                   <Link
                     href={`/dashboard/comercios/${m.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 px-3 py-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-800 transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#52434E] dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 px-3 py-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-800 transition-colors border border-transparent hover:border-[#E6D9C8] dark:hover:border-slate-700"
                   >
                     <span>Ver Perfil</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -436,7 +436,7 @@ export function ComerciosClient({
 
       {/* Paginación */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400">
+        <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-2xl border border-[#E6D9C8]/80 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-[#786673]">
           <span>
             Página {pagination.page} de {pagination.totalPages} ({pagination.total} comercios)
           </span>
@@ -472,23 +472,23 @@ export function ComerciosClient({
         <form onSubmit={handleCreateMerchant} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Nombre Comercial *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Nombre Comercial *</label>
               <input
                 type="text"
                 required
                 placeholder="Ej: Pollería El Pahuichi"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Categoría Comercial *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Categoría Comercial *</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.name}>
@@ -509,35 +509,35 @@ export function ComerciosClient({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Razón Social</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Razón Social</label>
               <input
                 type="text"
                 placeholder="Ej: Inversiones Pahuichi S.R.L."
                 value={legalName}
                 onChange={(e) => setLegalName(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">NIT / Facturación</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">NIT / Facturación</label>
               <input
                 type="text"
                 placeholder="Ej: 102349021"
                 value={nit}
                 onChange={(e) => setNit(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Localidad *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Localidad *</label>
               <select
                 value={cityId}
                 onChange={(e) => setCityId(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               >
                 {cities.map((city) => (
                   <option key={city.id} value={city.id}>
@@ -548,46 +548,46 @@ export function ComerciosClient({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Teléfono / WhatsApp *</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Teléfono / WhatsApp *</label>
               <input
                 type="text"
                 required
                 placeholder="+591XXXXXXXX"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-700 dark:text-slate-200">Comisión (%)</label>
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Comisión (%)</label>
               <input
                 type="number"
                 min="0"
                 max="50"
                 value={commissionRate}
                 onChange={(e) => setCommissionRate(Number(e.target.value))}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Dirección Principal *</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Dirección Principal *</label>
             <input
               type="text"
               required
               placeholder="Ej: Av. Mortensen esq. Cochabamba #240"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
           {/* Selector de Coordenadas y Google Maps */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div className="p-3.5 rounded-2xl bg-[#FDF6EC] dark:bg-slate-800/60 border border-[#E6D9C8] dark:border-slate-700 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-white">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E1620] dark:text-white">
                 <Compass className="w-4 h-4 text-emerald-600" />
                 <span>Ubicación GPS (Ivirgarzama)</span>
               </div>
@@ -604,26 +604,26 @@ export function ComerciosClient({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-500 uppercase">Latitud</label>
+                <label className="text-[10px] font-bold text-[#52434E] uppercase">Latitud</label>
                 <input
                   type="number"
                   step="any"
                   value={latitude}
                   onChange={(e) => setLatitude(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="-17.033507"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-mono"
+                  className="w-full bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-[#1E1620] dark:text-white font-mono"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-500 uppercase">Longitud</label>
+                <label className="text-[10px] font-bold text-[#52434E] uppercase">Longitud</label>
                 <input
                   type="number"
                   step="any"
                   value={longitude}
                   onChange={(e) => setLongitude(e.target.value === "" ? "" : Number(e.target.value))}
                   placeholder="-64.857436"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-mono"
+                  className="w-full bg-white dark:bg-slate-900 border border-[#E6D9C8] dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-[#1E1620] dark:text-white font-mono"
                 />
               </div>
             </div>
@@ -631,7 +631,7 @@ export function ComerciosClient({
             {/* Vista previa embebida del mapa */}
             {typeof latitude === "number" && typeof longitude === "number" && (
               <div className="space-y-1.5">
-                <div className="w-full h-32 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                <div className="w-full h-32 rounded-xl overflow-hidden border border-[#E6D9C8] dark:border-slate-700">
                   <iframe
                     title="Ubicación del comercio"
                     width="100%"
@@ -641,7 +641,7 @@ export function ComerciosClient({
                     src={`https://maps.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`}
                   />
                 </div>
-                <div className="flex justify-between items-center text-[10px] text-slate-400">
+                <div className="flex justify-between items-center text-[10px] text-[#786673]">
                   <span>Pin centrado en {latitude}, {longitude}</span>
                   <a
                     href={`https://www.google.com/maps?q=${latitude},${longitude}`}
@@ -658,17 +658,17 @@ export function ComerciosClient({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-slate-700 dark:text-slate-200">Descripción o Especialidad</label>
+            <label className="font-semibold text-[#52434E] dark:text-slate-200">Descripción o Especialidad</label>
             <textarea
               rows={2}
               placeholder="Breve reseña del comercio para los clientes de la aplicación..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+          <div className="pt-3 border-t border-[#E6D9C8] dark:border-slate-800 flex justify-end gap-2">
             <Button
               type="button"
               variant="outline"

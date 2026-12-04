@@ -95,44 +95,44 @@ export function ClientesClient({ initialCustomers }: { initialCustomers: Custome
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] flex items-center gap-3">
+        <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
             <Users className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider font-bold text-[#667085]">
+            <p className="text-[10px] uppercase tracking-wider font-bold text-[#786673]">
               Clientes reales
             </p>
-            <p className="text-lg font-black text-[#101828]">{initialCustomers.length}</p>
+            <p className="text-lg font-black text-[#1E1620]">{initialCustomers.length}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] flex items-center gap-3">
+        <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
             <Brain className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider font-bold text-[#667085]">
+            <p className="text-[10px] uppercase tracking-wider font-bold text-[#786673]">
               Con memoria guardada
             </p>
-            <p className="text-lg font-black text-[#101828]">{stats.withMemory}</p>
+            <p className="text-lg font-black text-[#1E1620]">{stats.withMemory}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] flex items-center gap-3">
+        <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
             <ShieldOff className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider font-bold text-[#667085]">
+            <p className="text-[10px] uppercase tracking-wider font-bold text-[#786673]">
               Memoria desactivada
             </p>
-            <p className="text-lg font-black text-[#101828]">{stats.optedOut}</p>
+            <p className="text-lg font-black text-[#1E1620]">{stats.optedOut}</p>
           </div>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-2xl border border-[#EAECF0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-[#E6D9C8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative w-full sm:w-96">
           <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-3" />
           <input
@@ -140,19 +140,19 @@ export function ClientesClient({ initialCustomers }: { initialCustomers: Custome
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por nombre o número de WhatsApp..."
-            className="w-full bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl pl-9 pr-3 py-2 text-xs text-[#101828] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl pl-9 pr-3 py-2 text-xs text-[#1E1620] focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
         </div>
-        <span className="text-xs text-[#667085]">
+        <span className="text-xs text-[#786673]">
           Mostrando {filtered.length} de {initialCustomers.length} clientes
         </span>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white border border-dashed border-[#D0D5DD] rounded-3xl p-10 text-center space-y-2">
+        <div className="bg-white border border-dashed border-[#E6D9C8] rounded-3xl p-10 text-center space-y-2">
           <Users className="w-8 h-8 text-[#98A2B3] mx-auto" />
-          <p className="font-bold text-sm text-[#101828]">No hay clientes para mostrar</p>
-          <p className="text-xs text-[#667085] max-w-md mx-auto">
+          <p className="font-bold text-sm text-[#1E1620]">No hay clientes para mostrar</p>
+          <p className="text-xs text-[#786673] max-w-md mx-auto">
             Los clientes aparecen aquí cuando escriben por WhatsApp. La memoria se construye
             solo con datos duraderos que ellos comparten y que el administrador puede revisar.
           </p>
@@ -164,19 +164,19 @@ export function ClientesClient({ initialCustomers }: { initialCustomers: Custome
             return (
               <div
                 key={customer.id}
-                className="bg-white p-5 rounded-3xl border border-[#EAECF0] shadow-2xs space-y-3 hover:border-emerald-300 transition-colors flex flex-col"
+                className="bg-white p-5 rounded-3xl border border-[#E6D9C8] shadow-2xs space-y-3 hover:border-emerald-300 transition-colors flex flex-col"
               >
-                <div className="flex items-start justify-between gap-2 border-b border-[#EAECF0] pb-2.5">
+                <div className="flex items-start justify-between gap-2 border-b border-[#E6D9C8] pb-2.5">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
                       {(customer.name || "C")[0]?.toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-bold text-xs text-[#101828] truncate">
+                      <h4 className="font-bold text-xs text-[#1E1620] truncate">
                         {customer.name || "Cliente WhatsApp"}
                       </h4>
-                      <p className="text-[11px] text-[#667085] flex items-center gap-1">
-                        <Phone className="w-3 h-3 text-slate-400" />
+                      <p className="text-[11px] text-[#786673] flex items-center gap-1">
+                        <Phone className="w-3 h-3 text-[#786673]" />
                         {customer.phone}
                       </p>
                     </div>
@@ -201,12 +201,12 @@ export function ClientesClient({ initialCustomers }: { initialCustomers: Custome
                     </span>
                   </p>
                   {customer.referencePoint && (
-                    <p className="text-[11px] text-[#667085] italic pl-5 line-clamp-1">
+                    <p className="text-[11px] text-[#786673] italic pl-5 line-clamp-1">
                       Ref: &ldquo;{customer.referencePoint}&rdquo;
                     </p>
                   )}
-                  <p className="text-[11px] text-[#667085] flex items-center gap-1.5">
-                    <Clock className="w-3 h-3 text-slate-400" />
+                  <p className="text-[11px] text-[#786673] flex items-center gap-1.5">
+                    <Clock className="w-3 h-3 text-[#786673]" />
                     Última interacción: {formatDateTime(lastConversation?.lastMessageAt || customer.updatedAt)}
                   </p>
                 </div>
@@ -227,7 +227,7 @@ export function ClientesClient({ initialCustomers }: { initialCustomers: Custome
                           <span className="font-bold text-emerald-800">
                             {CATEGORY_LABELS[fact.category] || fact.category}:
                           </span>{" "}
-                          <span className="text-slate-700 line-clamp-2">{fact.value}</span>
+                          <span className="text-[#52434E] line-clamp-2">{fact.value}</span>
                         </div>
                       ))}
                       {customer._count.memoryFacts > 3 && (
@@ -237,7 +237,7 @@ export function ClientesClient({ initialCustomers }: { initialCustomers: Custome
                       )}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-[#667085]">
+                    <p className="text-[11px] text-[#786673]">
                       Sin datos estructurados aún. Los resúmenes históricos se generan al
                       cerrar una conversación.
                     </p>
@@ -245,25 +245,25 @@ export function ClientesClient({ initialCustomers }: { initialCustomers: Custome
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl py-1.5">
-                    <p className="font-black text-sm text-[#101828]">{customer._count.orders}</p>
-                    <p className="text-[#667085] font-bold flex items-center justify-center gap-0.5">
+                  <div className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl py-1.5">
+                    <p className="font-black text-sm text-[#1E1620]">{customer._count.orders}</p>
+                    <p className="text-[#786673] font-bold flex items-center justify-center gap-0.5">
                       <ShoppingBag className="w-2.5 h-2.5" /> Pedidos
                     </p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl py-1.5">
-                    <p className="font-black text-sm text-[#101828]">
+                  <div className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl py-1.5">
+                    <p className="font-black text-sm text-[#1E1620]">
                       {customer._count.conversations}
                     </p>
-                    <p className="text-[#667085] font-bold flex items-center justify-center gap-0.5">
+                    <p className="text-[#786673] font-bold flex items-center justify-center gap-0.5">
                       <MessageSquare className="w-2.5 h-2.5" /> Charlas
                     </p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl py-1.5">
-                    <p className="font-black text-sm text-[#101828]">
+                  <div className="bg-[#FDF6EC] border border-[#E6D9C8] rounded-xl py-1.5">
+                    <p className="font-black text-sm text-[#1E1620]">
                       {customer._count.conversationSummaries}
                     </p>
-                    <p className="text-[#667085] font-bold flex items-center justify-center gap-0.5">
+                    <p className="text-[#786673] font-bold flex items-center justify-center gap-0.5">
                       <CheckCircle2 className="w-2.5 h-2.5" /> Resúmenes
                     </p>
                   </div>

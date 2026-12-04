@@ -15,10 +15,10 @@ export default async function AjustesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-black text-[#101828]">
+        <h2 className="font-display text-xl font-bold text-[#1E1620]">
           Ajustes de TropiGO & Conexiones
         </h2>
-        <p className="text-xs text-[#667085] mt-0.5">
+        <p className="text-xs text-[#786673] mt-0.5">
           Conexión oficial de WhatsApp Business Cloud API de Meta, datos de la empresa en Ivirgarzama y gestión del sistema.
         </p>
       </div>

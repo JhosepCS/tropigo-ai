@@ -15,8 +15,8 @@ export default async function CanalesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-black text-[#101828]">Canales de Comunicación</h2>
-        <p className="text-xs text-[#667085] mt-0.5">
+        <h2 className="font-display text-xl font-bold text-[#1E1620]">Canales de Comunicación</h2>
+        <p className="text-xs text-[#786673] mt-0.5">
           Conexión oficial de WhatsApp Business Cloud API de Meta y personalización de la burbuja web para TropiGO AI.
         </p>
       </div>

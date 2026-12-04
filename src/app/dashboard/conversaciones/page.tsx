@@ -51,13 +51,13 @@ export default async function ConversacionesPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <h2 className="text-lg font-black text-[#101828]">
+          <h2 className="text-lg font-black text-[#1E1620]">
             Bandeja de Conversaciones
           </h2>
           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
             WhatsApp + Web
           </span>
-          <span className="hidden text-[11px] text-[#667085] sm:inline">
+          <span className="hidden text-[11px] text-[#786673] sm:inline">
             TropiBot responde solo y tú intervienes cuando haga falta.
           </span>
         </div>
