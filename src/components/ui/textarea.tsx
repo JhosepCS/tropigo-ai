@@ -17,7 +17,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="block text-xs font-bold text-slate-700 tracking-tight"
+            className="block font-body text-label-md font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface"
           >
             {label}
           </label>
@@ -27,18 +27,20 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           ref={ref}
           disabled={disabled}
-          className={`w-full p-3 text-sm rounded-xl bg-white text-slate-900 border transition-all duration-150 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+          className={`w-full rounded-xl border bg-white p-3.5 font-body text-body-md text-light-on-surface transition-all duration-150 placeholder:text-light-outline focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:bg-light-surface-container disabled:text-light-outline dark:bg-dark-surface-container dark:text-dark-on-surface dark:placeholder:text-dark-outline ${
             error
-              ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 text-rose-900"
-              : "border-slate-300 hover:border-slate-400 focus:border-emerald-600 focus:ring-emerald-600/20 shadow-2xs"
+              ? "border-light-error text-light-error focus:border-light-error focus:ring-light-error/15"
+              : "border-light-outline-variant hover:border-light-outline focus:border-light-primary focus:ring-light-primary/10 dark:border-white/10 dark:hover:border-white/20 dark:focus:border-dark-primary"
           } ${className}`}
           {...props}
         />
 
         {error ? (
-          <p className="text-[11px] font-medium text-rose-600">{error}</p>
+          <p className="font-body text-[11px] font-semibold text-light-error">{error}</p>
         ) : helperText ? (
-          <p className="text-[11px] text-slate-500">{helperText}</p>
+          <p className="font-body text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {helperText}
+          </p>
         ) : null}
       </div>
     );

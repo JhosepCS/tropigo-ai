@@ -190,7 +190,7 @@ type PortalTab =
 // Componente Oficial Logo TropiGO (según branding oficial del proyecto)
 function TropiGOLogo({
   size = 36,
-  bg = "bg-[#0D7B46]",
+  bg = "bg-[#004D2E]",
   className = "",
 }: {
   size?: number;
@@ -870,14 +870,14 @@ export function PedirClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans pb-24 sm:pb-12">
+    <div className="flex min-h-screen flex-col bg-[#FDF6EC] pb-24 font-sans text-[#1E1620] sm:pb-12">
       {/* ============================================================== */}
-      {/* 1. HEADER VERDE ESMERALDA (EXACTO AL MOCKUP Y BRANDING OFICIAL) */}
+      {/* 1. HEADER PREMIUM TROPIGO (DESIGN SYSTEM STITCH) */}
       {/* ============================================================== */}
-      <header className="relative bg-[#0D7B46] text-white pt-4 pb-12 px-4 sm:px-6 rounded-b-[2.5rem] shadow-xl overflow-hidden">
+      <header className="relative overflow-hidden rounded-b-[2.5rem] bg-gradient-to-br from-[#005A36] via-[#004D2E] to-[#003824] px-4 pb-12 pt-4 text-white shadow-xl sm:px-6">
         {/* Destellos sutiles y formas curvas */}
-        <div className="absolute -top-16 -right-16 w-64 h-64 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-20 -left-20 w-72 h-72 bg-[#074423]/40 rounded-full blur-3xl pointer-events-none" />
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#9ED2B5]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 top-20 h-72 w-72 rounded-full bg-[#402B42]/40 blur-3xl" />
 
         <div className="max-w-2xl mx-auto space-y-3.5 relative z-10">
           {/* Fila 1: Selector de Dirección + Carrito estilo Mockup */}
@@ -934,32 +934,32 @@ export function PedirClient({
                     setActiveTab("delivery");
                   }
                 }}
-                className="w-full bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm font-semibold py-3.5 pl-5 pr-12 rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="w-full rounded-full bg-white py-3.5 pl-5 pr-12 text-xs font-semibold text-[#1E1620] placeholder-[#786673] shadow-lg focus:outline-none focus:ring-4 focus:ring-[#C84B09]/30 sm:text-sm"
               />
               <button
                 onClick={() => {
                   if (activeTab !== "delivery") setActiveTab("delivery");
                 }}
-                className="absolute right-1.5 w-9 h-9 rounded-full bg-[#0D7B46] hover:bg-[#074423] text-white flex items-center justify-center shadow-sm transition-colors"
+                className="absolute right-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-[#C84B09] text-white shadow-sm transition-colors hover:bg-[#A83D05]"
               >
                 <Search className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Fila 3: Hero Banner Verde Oscuro #074423 con Logo TropiGO y [XX]% OFF */}
+          {/* Fila 3: Hero Banner Verde Oscuro #003824 con Logo TropiGO y [XX]% OFF */}
           <div className="pt-1.5">
-            <div className="relative rounded-3xl bg-[#074423] border border-white/10 p-5 sm:p-6 overflow-hidden shadow-2xl">
+            <div className="relative rounded-3xl bg-[#003824] border border-white/10 p-5 sm:p-6 overflow-hidden shadow-2xl">
               <div className="relative z-10 max-w-[62%] sm:max-w-[65%] space-y-2">
                 {/* Logo badge TropiGO con "T" */}
                 <div className="flex items-center gap-2">
-                  <TropiGOLogo size={32} bg="bg-[#0D7B46]" />
+                  <TropiGOLogo size={32} bg="bg-[#004D2E]" />
                   <span className="text-[11px] font-black text-emerald-300 uppercase tracking-wider">
                     TropiGO
                   </span>
                 </div>
 
-                <h2 className="text-base sm:text-xl font-black text-white leading-tight">
+                <h2 className="font-display text-base font-bold leading-tight text-white sm:text-xl">
                   Tus compras hasta
                 </h2>
 
@@ -973,10 +973,10 @@ export function PedirClient({
 
                 <button
                   onClick={() => setActiveTab("mercados")}
-                  className="mt-1 bg-white hover:bg-emerald-50 text-[#074423] font-black text-xs px-4 py-2 rounded-full shadow-md flex items-center gap-1.5 transition-all active:scale-95"
+                  className="mt-1 bg-white hover:bg-emerald-50 text-[#003824] font-black text-xs px-4 py-2 rounded-full shadow-md flex items-center gap-1.5 transition-all active:scale-95"
                 >
                   <span>Ver TropiGO Market</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#0D7B46]" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#004D2E]" />
                 </button>
               </div>
 
@@ -1027,7 +1027,7 @@ export function PedirClient({
                   />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-[#0D7B46] transition-colors leading-tight">
+                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-[#004D2E] transition-colors leading-tight">
                     Restaurantes
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1047,12 +1047,12 @@ export function PedirClient({
                     alt="TropiGO Market"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                  <span className="absolute top-2 left-2 bg-[#0D7B46] text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-xs">
+                  <span className="absolute top-2 left-2 bg-[#004D2E] text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-xs">
                     T Market
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base sm:text-lg text-[#074423] transition-colors leading-tight">
+                  <h3 className="font-extrabold text-base sm:text-lg text-[#003824] transition-colors leading-tight">
                     TropiGO Market
                   </h3>
                   <p className="text-[11px] text-emerald-800/80 mt-0.5">
@@ -1078,7 +1078,7 @@ export function PedirClient({
                   />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-[#0D7B46] transition-colors leading-tight">
+                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-[#004D2E] transition-colors leading-tight">
                     Farmacia y Salud
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1104,7 +1104,7 @@ export function PedirClient({
                   />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-[#0D7B46] transition-colors leading-tight">
+                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-[#004D2E] transition-colors leading-tight">
                     Mandados Express
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1117,7 +1117,7 @@ export function PedirClient({
             {/* BANNER TROPITAXI (Yango Style) */}
             <div
               onClick={() => setActiveTab("mototaxi")}
-              className="cursor-pointer bg-gradient-to-r from-[#074423] to-[#0D7B46] text-white rounded-3xl p-4 shadow-lg flex items-center justify-between gap-4 transition-all hover:scale-[1.01]"
+              className="cursor-pointer bg-gradient-to-r from-[#003824] to-[#004D2E] text-white rounded-3xl p-4 shadow-lg flex items-center justify-between gap-4 transition-all hover:scale-[1.01]"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -1699,7 +1699,7 @@ export function PedirClient({
           <div className="space-y-4">
             <div className="bg-white rounded-3xl border border-slate-100 p-5 sm:p-6 shadow-sm space-y-4">
               <div className="text-center space-y-1">
-                <div className="w-12 h-12 rounded-2xl bg-[#E6F7ED] text-[#0D7B46] flex items-center justify-center mx-auto mb-2">
+                <div className="w-12 h-12 rounded-2xl bg-[#E6F7ED] text-[#004D2E] flex items-center justify-center mx-auto mb-2">
                   <MapPin className="w-6 h-6" />
                 </div>
                 <h2 className="text-lg sm:text-xl font-black text-slate-900">
@@ -1718,12 +1718,12 @@ export function PedirClient({
                   placeholder="TRP-1045 o VIAJE-2001"
                   value={trackingCode}
                   onChange={(e) => setTrackingCode(e.target.value.toUpperCase())}
-                  className="flex-1 px-4 py-3 text-xs sm:text-sm font-mono uppercase bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D7B46] focus:outline-none"
+                  className="flex-1 px-4 py-3 text-xs sm:text-sm font-mono uppercase bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#004D2E] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={isTrackingLoading || !trackingCode.trim()}
-                  className="bg-[#0D7B46] hover:bg-[#074423] disabled:opacity-50 text-white font-bold text-xs px-4 py-3 rounded-xl transition-colors flex items-center gap-2"
+                  className="bg-[#004D2E] hover:bg-[#003824] disabled:opacity-50 text-white font-bold text-xs px-4 py-3 rounded-xl transition-colors flex items-center gap-2"
                 >
                   <Search className="w-4 h-4" />
                   <span>{isTrackingLoading ? "Buscando..." : "Buscar"}</span>
@@ -1758,7 +1758,7 @@ export function PedirClient({
 
                   <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2">
                     <div className="flex items-center gap-2 text-xs text-slate-700">
-                      <ShieldCheck className="w-4 h-4 text-[#0D7B46]" />
+                      <ShieldCheck className="w-4 h-4 text-[#004D2E]" />
                       <span className="font-semibold">Estado actualizado por TropiGO</span>
                     </div>
                     {trackingResult.rider ? (
@@ -1778,7 +1778,7 @@ export function PedirClient({
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="w-9 h-9 rounded-full bg-[#0D7B46] text-white flex items-center justify-center"
+                          className="w-9 h-9 rounded-full bg-[#004D2E] text-white flex items-center justify-center"
                           title="Consultar por WhatsApp"
                         >
                           <MessageCircle className="w-4 h-4" />
@@ -1824,7 +1824,7 @@ export function PedirClient({
                 onClick={() => setActiveTab("pedidos")}
                 className="w-full bg-white border border-slate-200 hover:border-[#10B981] rounded-2xl p-3 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shadow-sm transition-colors"
               >
-                <Receipt className="w-4 h-4 text-[#0D7B46]" />
+                <Receipt className="w-4 h-4 text-[#004D2E]" />
                 <span>Ver mis {savedOrders.length} pedidos web enviados</span>
               </button>
             )}
@@ -1845,7 +1845,7 @@ export function PedirClient({
                 placeholder="¿Qué estás buscando?"
                 value={marketSearch}
                 onChange={(e) => setMarketSearch(e.target.value)}
-                className="w-full bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm font-semibold py-3.5 pl-11 pr-4 rounded-full shadow-md border border-slate-200/80 focus:outline-none focus:ring-2 focus:ring-[#0D7B46]"
+                className="w-full bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm font-semibold py-3.5 pl-11 pr-4 rounded-full shadow-md border border-slate-200/80 focus:outline-none focus:ring-2 focus:ring-[#004D2E]"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             </div>
@@ -1859,8 +1859,8 @@ export function PedirClient({
                 <div
                   className={`w-full aspect-square rounded-2xl overflow-hidden p-1.5 border shadow-xs transition-all group-active:scale-95 flex items-center justify-center text-3xl ${
                     marketCategory === "TODOS"
-                      ? "bg-emerald-50 border-[#0D7B46]"
-                      : "bg-[#F4EEF2] border-slate-200/70 group-hover:border-[#0D7B46]"
+                      ? "bg-emerald-50 border-[#004D2E]"
+                      : "bg-[#F4EEF2] border-slate-200/70 group-hover:border-[#004D2E]"
                   }`}
                 >
                   ✨
@@ -1879,8 +1879,8 @@ export function PedirClient({
                   <div
                     className={`w-full aspect-square rounded-2xl overflow-hidden p-1.5 border shadow-xs transition-all group-active:scale-95 flex items-center justify-center text-3xl ${
                       marketCategory === item.label
-                        ? "bg-emerald-50 border-[#0D7B46]"
-                        : "bg-[#F4EEF2] border-slate-200/70 group-hover:border-[#0D7B46]"
+                        ? "bg-emerald-50 border-[#004D2E]"
+                        : "bg-[#F4EEF2] border-slate-200/70 group-hover:border-[#004D2E]"
                     }`}
                   >
                     {item.emoji}
@@ -1895,7 +1895,7 @@ export function PedirClient({
             {/* Chip de % Promociones */}
             <div className="flex items-center gap-2">
               <span className="bg-[#F4EEF2] text-[#1F0E1C] font-extrabold text-xs px-3.5 py-1.5 rounded-full shadow-xs flex items-center gap-1">
-                <Percent className="w-3.5 h-3.5 text-[#0D7B46]" />
+                <Percent className="w-3.5 h-3.5 text-[#004D2E]" />
                 <span>Promociones</span>
               </span>
             </div>
@@ -1922,7 +1922,7 @@ export function PedirClient({
             {/* Contenedor Verde Pastel TropiGO Market estilo PDF Pág 4 */}
             <div className="bg-[#E6F4D7] rounded-3xl p-4 sm:p-5 border border-emerald-200/80 shadow-sm space-y-4">
               <div>
-                <span className="text-[11px] font-black text-[#0D7B46] uppercase tracking-wider">
+                <span className="text-[11px] font-black text-[#004D2E] uppercase tracking-wider">
                   TropiGO Market
                 </span>
                 <h3 className="text-base sm:text-lg font-black text-[#1F0E1C] leading-tight">
@@ -1941,7 +1941,7 @@ export function PedirClient({
                       setMarketCategory("TODOS");
                       setMarketSearch("");
                     }}
-                    className="text-[11px] font-bold text-[#0D7B46] underline"
+                    className="text-[11px] font-bold text-[#004D2E] underline"
                   >
                     Ver todo el catálogo
                   </button>
@@ -1982,7 +1982,7 @@ export function PedirClient({
 
                         <button
                           onClick={() => addToCartQuick(product, merchantName)}
-                          className="w-8 h-8 rounded-full bg-[#0D7B46] hover:bg-[#074423] text-white flex items-center justify-center shadow-md transition-transform active:scale-90"
+                          className="w-8 h-8 rounded-full bg-[#004D2E] hover:bg-[#003824] text-white flex items-center justify-center shadow-md transition-transform active:scale-90"
                           title="Agregar al carrito"
                         >
                           <Plus className="w-4 h-4 stroke-[3]" />
@@ -2030,10 +2030,10 @@ export function PedirClient({
                   {promotions.map((promotion) => (
                     <div
                       key={promotion.id}
-                      className="bg-white rounded-2xl border border-dashed border-[#0D7B46]/40 p-3.5 flex items-center justify-between gap-3 shadow-sm"
+                      className="bg-white rounded-2xl border border-dashed border-[#004D2E]/40 p-3.5 flex items-center justify-between gap-3 shadow-sm"
                     >
                       <div className="min-w-0">
-                        <span className="text-[10px] font-black text-[#0D7B46] uppercase tracking-wider">
+                        <span className="text-[10px] font-black text-[#004D2E] uppercase tracking-wider">
                           {promotion.merchantName ?? "TropiGO"}
                         </span>
                         <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 leading-tight">
@@ -2056,7 +2056,7 @@ export function PedirClient({
                         className="shrink-0 bg-[#F4EEF2] hover:bg-[#e9dfe6] text-[#1F0E1C] font-black text-[11px] px-3 py-2 rounded-xl flex items-center gap-1.5"
                         title="Copiar código"
                       >
-                        <Copy className="w-3.5 h-3.5 text-[#0D7B46]" />
+                        <Copy className="w-3.5 h-3.5 text-[#004D2E]" />
                         <span>{copiedCode === promotion.code ? "¡Copiado!" : promotion.code}</span>
                       </button>
                     </div>
@@ -2095,7 +2095,7 @@ export function PedirClient({
                         </div>
 
                         <div className="min-w-0 space-y-0.5">
-                          <span className="text-[10px] font-bold text-[#0D7B46] uppercase truncate block">
+                          <span className="text-[10px] font-bold text-[#004D2E] uppercase truncate block">
                             {merchantName}
                           </span>
                           <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 line-clamp-2">
@@ -2111,7 +2111,7 @@ export function PedirClient({
 
                       <button
                         onClick={() => addToCartQuick(product, merchantName)}
-                        className="w-9 h-9 rounded-full bg-[#0D7B46] hover:bg-[#074423] text-white flex items-center justify-center shrink-0 shadow-md transition-transform active:scale-95"
+                        className="w-9 h-9 rounded-full bg-[#004D2E] hover:bg-[#003824] text-white flex items-center justify-center shrink-0 shadow-md transition-transform active:scale-95"
                         title="Agregar al carrito"
                       >
                         <Plus className="w-4 h-4 stroke-[3]" />
@@ -2147,7 +2147,7 @@ export function PedirClient({
 
                 <div
                   onClick={() => setActiveTab("mercados")}
-                  className="cursor-pointer bg-gradient-to-tr from-[#0D7B46] to-[#074423] text-white rounded-3xl p-4 shadow-md flex flex-col justify-between h-36"
+                  className="cursor-pointer bg-gradient-to-tr from-[#004D2E] to-[#003824] text-white rounded-3xl p-4 shadow-md flex flex-col justify-between h-36"
                 >
                   <span className="bg-[#F5C22B] text-slate-950 font-black text-[9px] px-2 py-0.5 rounded-full w-fit">
                     Mercado
@@ -2229,7 +2229,7 @@ export function PedirClient({
                       {ordersFilter === "ENVIADOS" && (
                         <button
                           onClick={() => setActiveTab("delivery")}
-                          className="text-[11px] font-bold text-[#0D7B46] underline"
+                          className="text-[11px] font-bold text-[#004D2E] underline"
                         >
                           Ver locales y pedir ahora
                         </button>
@@ -2247,7 +2247,7 @@ export function PedirClient({
                       <div className="min-w-0">
                         <span
                           className={`text-[11px] font-bold ${
-                            order.status === "CANCELADO" ? "text-rose-600" : "text-[#0D7B46]"
+                            order.status === "CANCELADO" ? "text-rose-600" : "text-[#004D2E]"
                           }`}
                         >
                           {order.status === "CANCELADO"
@@ -2306,7 +2306,7 @@ export function PedirClient({
                         onClick={() => handleRepeatOrder(order)}
                         className="bg-[#F4EEF2] hover:bg-[#e9dfe6] text-[#1F0E1C] font-black text-xs py-2.5 rounded-full flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <RotateCcw className="w-3.5 h-3.5 text-[#0D7B46]" />
+                        <RotateCcw className="w-3.5 h-3.5 text-[#004D2E]" />
                         <span>Repetir</span>
                       </button>
                       <a
@@ -2315,7 +2315,7 @@ export function PedirClient({
                         )}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="bg-[#0D7B46] hover:bg-[#074423] text-white font-black text-xs py-2.5 rounded-full flex items-center justify-center gap-1.5"
+                        className="bg-[#004D2E] hover:bg-[#003824] text-white font-black text-xs py-2.5 rounded-full flex items-center justify-center gap-1.5"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Seguimiento</span>
@@ -2346,7 +2346,7 @@ export function PedirClient({
 
             {/* Tarjeta de Usuario estilo PDF Pág 10 */}
             <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#F4EEF2] text-[#0D7B46] font-black text-xl flex items-center justify-center shrink-0 border border-slate-200">
+              <div className="w-16 h-16 rounded-full bg-[#F4EEF2] text-[#004D2E] font-black text-xl flex items-center justify-center shrink-0 border border-slate-200">
                 {customerName.trim()
                   ? customerName
                       .trim()
@@ -2363,7 +2363,7 @@ export function PedirClient({
                 <p className="text-xs text-slate-500 font-medium truncate">
                   {customerPhone.trim() || "Agrega tu número de WhatsApp"}
                 </p>
-                <span className="inline-block mt-1 bg-emerald-100 text-[#074423] font-bold text-[10px] px-2.5 py-0.5 rounded-full">
+                <span className="inline-block mt-1 bg-emerald-100 text-[#003824] font-bold text-[10px] px-2.5 py-0.5 rounded-full">
                   Cliente TropiGO 🌴
                 </span>
               </div>
@@ -2387,7 +2387,7 @@ export function PedirClient({
                 className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-3.5">
-                  <MapPin className="w-5 h-5 text-[#0D7B46]" />
+                  <MapPin className="w-5 h-5 text-[#004D2E]" />
                   <div>
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900">
                       Mis direcciones
@@ -2403,7 +2403,7 @@ export function PedirClient({
                 className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-3.5">
-                  <CreditCard className="w-5 h-5 text-[#0D7B46]" />
+                  <CreditCard className="w-5 h-5 text-[#004D2E]" />
                   <div>
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900">
                       Métodos de pago
@@ -2421,7 +2421,7 @@ export function PedirClient({
                 className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-3.5">
-                  <Tag className="w-5 h-5 text-[#0D7B46]" />
+                  <Tag className="w-5 h-5 text-[#004D2E]" />
                   <div>
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900">
                       Cupones
@@ -2438,7 +2438,7 @@ export function PedirClient({
                 className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-3.5">
-                  <HelpCircle className="w-5 h-5 text-[#0D7B46]" />
+                  <HelpCircle className="w-5 h-5 text-[#004D2E]" />
                   <div>
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900">
                       Ayuda y soporte WhatsApp
@@ -2877,7 +2877,7 @@ export function PedirClient({
       {isOrderSentOpen && lastSentOrder && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 text-center">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-[#0D7B46] flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-full bg-emerald-100 text-[#004D2E] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1">
@@ -2895,7 +2895,7 @@ export function PedirClient({
                 </span>
                 <button
                   onClick={() => copyPromoCode(lastSentOrder.code)}
-                  className="text-[11px] font-black font-mono text-[#0D7B46] flex items-center gap-1"
+                  className="text-[11px] font-black font-mono text-[#004D2E] flex items-center gap-1"
                 >
                   {lastSentOrder.code}
                   <Copy className="w-3 h-3" />
@@ -2911,12 +2911,12 @@ export function PedirClient({
               </div>
               <div className="flex justify-between text-sm font-black text-slate-900 pt-1 border-t border-slate-200">
                 <span>Total estimado</span>
-                <span className="text-[#0D7B46]">{formatBs(lastSentOrder.total)}</span>
+                <span className="text-[#004D2E]">{formatBs(lastSentOrder.total)}</span>
               </div>
             </div>
 
             {copiedCode === lastSentOrder.code && (
-              <p className="text-[11px] font-bold text-[#0D7B46]">Código copiado</p>
+              <p className="text-[11px] font-bold text-[#004D2E]">Código copiado</p>
             )}
 
             <div className="space-y-2">
@@ -2938,7 +2938,7 @@ export function PedirClient({
                 }}
                 className="w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs py-2.5 rounded-2xl flex items-center justify-center gap-2"
               >
-                <Receipt className="w-4 h-4 text-[#0D7B46]" />
+                <Receipt className="w-4 h-4 text-[#004D2E]" />
                 <span>Ver mis pedidos enviados</span>
               </button>
               <button
@@ -3056,18 +3056,18 @@ export function PedirClient({
       {/* ============================================================== */}
       {/* 8. BARRA DE NAVEGACIÓN INFERIOR (5 PESTAÑAS EXACTAS AL PDF) */}
       {/* ============================================================== */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-40 px-3 py-2 shadow-lg">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E6D9C8] bg-[#FDFAF5]/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_34px_-20px_rgba(30,22,32,0.28)] backdrop-blur-md">
         <div className="max-w-md mx-auto flex items-center justify-around">
           {/* 1. Inicio (PDF Pág 2) */}
           <button
             onClick={() => setActiveTab("inicio")}
             className={`flex flex-col items-center gap-0.5 py-1 px-3 transition-colors ${
-              activeTab === "inicio" ? "text-[#0D7B46] font-black" : "text-slate-400 font-medium"
+              activeTab === "inicio" ? "text-[#402B42] font-bold" : "text-[#786673] font-medium"
             }`}
           >
             <div
               className={`p-1 rounded-xl transition-colors ${
-                activeTab === "inicio" ? "bg-emerald-50" : ""
+                activeTab === "inicio" ? "bg-[#F4ECF5]" : ""
               }`}
             >
               <Store className="w-5 h-5" />
@@ -3079,12 +3079,12 @@ export function PedirClient({
           <button
             onClick={() => setActiveTab("mercados")}
             className={`flex flex-col items-center gap-0.5 py-1 px-3 transition-colors ${
-              activeTab === "mercados" ? "text-[#0D7B46] font-black" : "text-slate-400 font-medium"
+              activeTab === "mercados" ? "text-[#402B42] font-bold" : "text-[#786673] font-medium"
             }`}
           >
             <div
               className={`p-1 rounded-xl transition-colors ${
-                activeTab === "mercados" ? "bg-emerald-50" : ""
+                activeTab === "mercados" ? "bg-[#F4ECF5]" : ""
               }`}
             >
               <ShoppingBag className="w-5 h-5" />
@@ -3096,12 +3096,12 @@ export function PedirClient({
           <button
             onClick={() => setActiveTab("promos")}
             className={`flex flex-col items-center gap-0.5 py-1 px-3 transition-colors ${
-              activeTab === "promos" ? "text-[#0D7B46] font-black" : "text-slate-400 font-medium"
+              activeTab === "promos" ? "text-[#402B42] font-bold" : "text-[#786673] font-medium"
             }`}
           >
             <div
               className={`p-1 rounded-xl transition-colors ${
-                activeTab === "promos" ? "bg-emerald-50" : ""
+                activeTab === "promos" ? "bg-[#F4ECF5]" : ""
               }`}
             >
               <Percent className="w-5 h-5" />
@@ -3113,12 +3113,12 @@ export function PedirClient({
           <button
             onClick={() => setActiveTab("pedidos")}
             className={`flex flex-col items-center gap-0.5 py-1 px-3 transition-colors ${
-              activeTab === "pedidos" ? "text-[#0D7B46] font-black" : "text-slate-400 font-medium"
+              activeTab === "pedidos" ? "text-[#402B42] font-bold" : "text-[#786673] font-medium"
             }`}
           >
             <div
               className={`p-1 rounded-xl transition-colors ${
-                activeTab === "pedidos" ? "bg-emerald-50" : ""
+                activeTab === "pedidos" ? "bg-[#F4ECF5]" : ""
               }`}
             >
               <Receipt className="w-5 h-5" />
@@ -3130,12 +3130,12 @@ export function PedirClient({
           <button
             onClick={() => setActiveTab("perfil")}
             className={`flex flex-col items-center gap-0.5 py-1 px-3 transition-colors ${
-              activeTab === "perfil" ? "text-[#0D7B46] font-black" : "text-slate-400 font-medium"
+              activeTab === "perfil" ? "text-[#402B42] font-bold" : "text-[#786673] font-medium"
             }`}
           >
             <div
               className={`p-1 rounded-xl transition-colors ${
-                activeTab === "perfil" ? "bg-emerald-50" : ""
+                activeTab === "perfil" ? "bg-[#F4ECF5]" : ""
               }`}
             >
               <User className="w-5 h-5" />

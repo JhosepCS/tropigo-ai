@@ -26,7 +26,7 @@ export default async function DashboardLayout({
   const businessName = business?.name || "TropiGO Ivirgarzama";
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-[#F7F4F9] text-[#1E1523] transition-colors duration-200 dark:bg-[#140D17] dark:text-slate-100">
+    <div className="flex h-dvh overflow-hidden bg-[#FBF7F1] text-[#1E1620] transition-colors duration-200 dark:bg-[#140D17] dark:text-slate-100">
       <Sidebar
         businessName={businessName}
         pendingOrdersCount={pendingOrders}

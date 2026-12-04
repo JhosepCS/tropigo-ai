@@ -146,14 +146,14 @@ export function MerchantAccessClient({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-3xl bg-[#331E39] p-5 text-white shadow-sm">
+      <section className="rounded-3xl bg-[#402B42] p-5 text-white shadow-sm">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#C8A2D8]">
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#DEC4E0]">
               Cocina · {merchant.cityName}
             </p>
             <h1 className="mt-1 text-xl font-black leading-tight">{merchant.name}</h1>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-[#E6D2F0]">
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-[#F2E6F3]">
               <MapPin className="h-3 w-3" />
               {merchant.address || "Ivirgarzama"}
             </p>
@@ -169,15 +169,15 @@ export function MerchantAccessClient({
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-2xl bg-white/10 px-2 py-2">
             <p className="text-lg font-black">{newOrders.length}</p>
-            <p className="text-[10px] uppercase tracking-wide text-[#C8A2D8]">Nuevos</p>
+            <p className="text-[10px] uppercase tracking-wide text-[#DEC4E0]">Nuevos</p>
           </div>
           <div className="rounded-2xl bg-white/10 px-2 py-2">
             <p className="text-lg font-black">{cooking.length}</p>
-            <p className="text-[10px] uppercase tracking-wide text-[#C8A2D8]">En cocina</p>
+            <p className="text-[10px] uppercase tracking-wide text-[#DEC4E0]">En cocina</p>
           </div>
           <div className="rounded-2xl bg-white/10 px-2 py-2">
             <p className="text-lg font-black">{money(salesToday)}</p>
-            <p className="text-[10px] uppercase tracking-wide text-[#C8A2D8]">En curso</p>
+            <p className="text-[10px] uppercase tracking-wide text-[#DEC4E0]">En curso</p>
           </div>
         </div>
       </section>
@@ -196,10 +196,10 @@ export function MerchantAccessClient({
       )}
 
       {orders.length === 0 && (
-        <div className="rounded-3xl border border-dashed border-[#E0CCE9] bg-white p-8 text-center">
-          <ChefHat className="mx-auto h-8 w-8 text-[#C8A2D8]" />
-          <p className="mt-2 text-sm font-black text-[#331E39]">Sin pedidos activos</p>
-          <p className="mt-1 text-xs text-[#6B5A72]">
+        <div className="rounded-3xl border border-dashed border-[#E0CBE2] bg-white p-8 text-center">
+          <ChefHat className="mx-auto h-8 w-8 text-[#DEC4E0]" />
+          <p className="mt-2 text-sm font-black text-[#402B42]">Sin pedidos activos</p>
+          <p className="mt-1 text-xs text-[#52434E]">
             Cuando TropiGO confirme un pedido, te llega el aviso por WhatsApp y
             aparece aquí con un botón para aceptarlo.
           </p>
@@ -219,20 +219,20 @@ export function MerchantAccessClient({
           <article
             key={order.id}
             className={`overflow-hidden rounded-3xl border bg-white shadow-sm ${
-              isNew ? "border-[#8E58A6] ring-2 ring-[#C8A2D8]/40" : "border-[#E0CCE9]"
+              isNew ? "border-[#573B59] ring-2 ring-[#DEC4E0]/40" : "border-[#E0CBE2]"
             }`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#E8DFED] bg-[#F7F4F9] px-4 py-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E6D9C8] bg-[#FBF7F1] px-4 py-3">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wide text-[#8E58A6]">
+                <p className="text-[10px] font-black uppercase tracking-wide text-[#573B59]">
                   Pedido · {time}
                 </p>
-                <p className="text-sm font-black text-[#331E39]">{order.orderNumber}</p>
+                <p className="text-sm font-black text-[#402B42]">{order.orderNumber}</p>
               </div>
               <span
                 className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${
                   isNew
-                    ? "bg-[#331E39] text-white"
+                    ? "bg-[#402B42] text-white"
                     : isCooking
                     ? "bg-amber-100 text-amber-800"
                     : "bg-blue-100 text-blue-800"
@@ -243,15 +243,15 @@ export function MerchantAccessClient({
             </div>
 
             <div className="space-y-3 px-4 py-4 text-xs">
-              <div className="rounded-2xl border border-[#E8DFED] p-3">
-                <p className="flex items-center gap-1 text-[10px] font-black uppercase text-[#6B5A72]">
-                  <Package className="h-3 w-3 text-[#8E58A6]" />
+              <div className="rounded-2xl border border-[#E6D9C8] p-3">
+                <p className="flex items-center gap-1 text-[10px] font-black uppercase text-[#52434E]">
+                  <Package className="h-3 w-3 text-[#573B59]" />
                   Detalle
                 </p>
                 <ul className="mt-1.5 space-y-1">
                   {order.items.map((item, index) => (
                     <li key={index} className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-[#1E1523]">
+                      <span className="font-semibold text-[#1E1620]">
                         {item.quantity}x {item.name}
                         {item.variantName ? ` (${item.variantName})` : ""}
                         {item.specialInstructions ? (
@@ -260,7 +260,7 @@ export function MerchantAccessClient({
                           </span>
                         ) : null}
                       </span>
-                      <span className="shrink-0 text-[11px] text-[#6B5A72]">
+                      <span className="shrink-0 text-[11px] text-[#52434E]">
                         {money(item.subtotal)}
                       </span>
                     </li>
@@ -273,18 +273,18 @@ export function MerchantAccessClient({
                 )}
               </div>
 
-              <div className="rounded-2xl bg-[#F7F4F9] p-3">
+              <div className="rounded-2xl bg-[#FBF7F1] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[10px] font-black uppercase text-[#6B5A72]">
+                    <p className="text-[10px] font-black uppercase text-[#52434E]">
                       Entregar a
                     </p>
-                    <p className="mt-0.5 text-sm font-black text-[#1E1523]">
+                    <p className="mt-0.5 text-sm font-black text-[#1E1620]">
                       {order.customerName}
                     </p>
-                    <p className="text-[11px] text-[#331E39]">{order.deliveryAddressText}</p>
+                    <p className="text-[11px] text-[#402B42]">{order.deliveryAddressText}</p>
                     {order.referencePoint && (
-                      <p className="mt-0.5 text-[10px] text-[#6B5A72]">
+                      <p className="mt-0.5 text-[10px] text-[#52434E]">
                         Ref: {order.referencePoint}
                       </p>
                     )}
@@ -292,7 +292,7 @@ export function MerchantAccessClient({
                   {order.customerPhone && (
                     <a
                       href={`tel:${order.customerPhone}`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#331E39]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#402B42]"
                     >
                       <Phone className="h-3 w-3" />
                       Llamar
@@ -301,8 +301,8 @@ export function MerchantAccessClient({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl bg-[#331E39] px-3 py-2.5 text-white">
-                <span className="text-[10px] font-black uppercase tracking-wide text-[#C8A2D8]">
+              <div className="flex items-center justify-between rounded-2xl bg-[#402B42] px-3 py-2.5 text-white">
+                <span className="text-[10px] font-black uppercase tracking-wide text-[#DEC4E0]">
                   {PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod} · Envío{" "}
                   {money(order.deliveryFee)}
                 </span>
@@ -321,7 +321,7 @@ export function MerchantAccessClient({
                   type="button"
                   disabled={busyKey("accept")}
                   onClick={() => runAction(order.id, "accept")}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#331E39] px-4 py-3.5 text-sm font-black text-white transition hover:bg-[#4A2C54] disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#402B42] px-4 py-3.5 text-sm font-black text-white transition hover:bg-[#4A2C54] disabled:opacity-60"
                 >
                   {busyKey("accept") ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -365,7 +365,7 @@ export function MerchantAccessClient({
               )}
 
               {!isNew && !isCooking && (
-                <p className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#6B5A72]">
+                <p className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#52434E]">
                   <Clock3 className="h-3.5 w-3.5" />
                   {order.status === "EN_CAMINO"
                     ? "El repartidor va en camino al cliente."
@@ -378,7 +378,7 @@ export function MerchantAccessClient({
       })}
 
       {onTheWay.length > 0 && (
-        <p className="flex items-center justify-center gap-1.5 text-[10px] text-[#6B5A72]">
+        <p className="flex items-center justify-center gap-1.5 text-[10px] text-[#52434E]">
           <Store className="h-3 w-3" />
           {onTheWay.length} pedido(s) en reparto. Esta página se actualiza al recargar.
         </p>

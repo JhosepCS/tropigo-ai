@@ -31,17 +31,17 @@ export default async function RegistroRepartidorPage() {
     : "https://wa.me/59157770679";
 
   return (
-    <main className="min-h-screen bg-[#F7F4F9] text-[#1E1523]">
-      <header className="border-b border-[#E8DFED] bg-white">
+    <main className="min-h-screen bg-[#FBF7F1] text-[#1E1620]">
+      <header className="border-b border-[#E6D9C8] bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold text-[#6B5A72] transition hover:text-[#331E39]"
+            className="inline-flex items-center gap-2 text-xs font-bold text-[#52434E] transition hover:text-[#402B42]"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver al inicio
           </Link>
-          <span className="rounded-full bg-[#331E39] px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#E6D2F0]">
+          <span className="rounded-full bg-[#402B42] px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#F2E6F3]">
             TropiGO
           </span>
         </div>
@@ -49,14 +49,14 @@ export default async function RegistroRepartidorPage() {
 
       <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
         <div className="mb-6 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E0CCE9] bg-white px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E0CBE2] bg-white px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#573B59]">
             <ShieldCheck className="h-3.5 w-3.5" />
             Registro gratuito
           </span>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
             Gana con TropiGO en {cityName}
           </h1>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#6B5A72]">
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#52434E]">
             Regístrate como repartidor o mototaxista. Recibirás cada carrera por
             WhatsApp con un botón para aceptar, marcar en camino y entregar.
             Sin correo, sin contraseña, sin comisiones por registro.

@@ -6,8 +6,11 @@ export function Table({
   ...props
 }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-      <table className={`w-full text-left border-collapse text-xs ${className}`} {...props}>
+    <div className="w-full overflow-x-auto rounded-2xl border border-light-outline-variant bg-white shadow-premium dark:border-white/10 dark:bg-dark-surface-container-low">
+      <table
+        className={`w-full border-collapse text-left font-body text-xs ${className}`}
+        {...props}
+      >
         {children}
       </table>
     </div>
@@ -20,7 +23,10 @@ export function TableHeader({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <thead className={`bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px] ${className}`} {...props}>
+    <thead
+      className={`border-b border-light-outline-variant bg-light-surface-container-low font-body text-[11px] font-bold uppercase tracking-wider text-light-on-surface-variant dark:border-white/10 dark:bg-dark-surface-container dark:text-dark-on-surface-variant ${className}`}
+      {...props}
+    >
       {children}
     </thead>
   );
@@ -32,7 +38,10 @@ export function TableBody({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody className={`divide-y divide-slate-100 text-slate-800 ${className}`} {...props}>
+    <tbody
+      className={`divide-y divide-light-outline-variant/60 text-light-on-surface dark:divide-white/5 dark:text-dark-on-surface ${className}`}
+      {...props}
+    >
       {children}
     </tbody>
   );
@@ -44,7 +53,10 @@ export function TableRow({
   ...props
 }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
-    <tr className={`hover:bg-slate-50/70 transition-colors ${className}`} {...props}>
+    <tr
+      className={`transition-colors hover:bg-light-surface-container-low/70 dark:hover:bg-white/[0.03] ${className}`}
+      {...props}
+    >
       {children}
     </tr>
   );

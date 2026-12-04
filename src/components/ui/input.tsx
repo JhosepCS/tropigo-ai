@@ -31,7 +31,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-bold text-slate-700 dark:text-slate-200 tracking-tight"
+            className="block font-body text-label-md font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface"
           >
             {label}
           </label>
@@ -39,7 +39,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+            <div className="pointer-events-none absolute left-3.5 flex items-center text-light-outline dark:text-dark-outline">
               {leftIcon}
             </div>
           )}
@@ -48,25 +48,25 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             ref={ref}
             disabled={disabled}
-            className={`w-full h-10 px-3.5 text-sm rounded-xl bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white border transition-all duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 disabled:bg-slate-50 dark:disabled:bg-slate-900 disabled:text-slate-400 disabled:cursor-not-allowed ${
+            className={`h-11 w-full rounded-xl border bg-white px-3.5 font-body text-body-md text-light-on-surface transition-all duration-150 placeholder:text-light-outline focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:bg-light-surface-container disabled:text-light-outline dark:bg-dark-surface-container dark:text-dark-on-surface dark:placeholder:text-dark-outline ${
               leftIcon ? "pl-10" : ""
             } ${rightIcon ? "pr-10" : ""} ${
               error
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 text-rose-900 dark:text-rose-200"
-                : "border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 focus:border-emerald-600 focus:ring-emerald-600/20 shadow-2xs"
+                ? "border-light-error focus:border-light-error focus:ring-light-error/15 text-light-error"
+                : "border-light-outline-variant hover:border-light-outline focus:border-light-primary focus:ring-light-primary/10 dark:border-white/10 dark:hover:border-white/20 dark:focus:border-dark-primary"
             } ${className}`}
             {...props}
           />
 
           {rightIcon && (
-            <div className="absolute right-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+            <div className="pointer-events-none absolute right-3.5 flex items-center text-light-outline dark:text-dark-outline">
               {rightIcon}
             </div>
           )}
         </div>
 
         {error ? (
-          <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1">
+          <p className="flex items-center gap-1 font-body text-[11px] font-semibold text-light-error">
             <svg
               className="w-3.5 h-3.5 shrink-0"
               viewBox="0 0 16 16"
@@ -81,7 +81,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             <span>{error}</span>
           </p>
         ) : helperText ? (
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">{helperText}</p>
+          <p className="font-body text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {helperText}
+          </p>
         ) : null}
       </div>
     );

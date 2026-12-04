@@ -255,7 +255,7 @@ export function LiquidacionesClient({
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
               Cierre de Caja & Liquidaciones
             </h1>
-            <span className="text-xs bg-[#5C3470]/10 text-[#5C3470] border border-[#5C3470]/20 font-black px-2.5 py-0.5 rounded-full">
+            <span className="text-xs bg-[#573B59]/10 text-[#573B59] border border-[#573B59]/20 font-black px-2.5 py-0.5 rounded-full">
               Ivirgarzama
             </span>
           </div>
@@ -343,7 +343,7 @@ export function LiquidacionesClient({
         <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider">Servicios Totales</span>
-            <Package className="w-4 h-4 text-[#8E58A6]" />
+            <Package className="w-4 h-4 text-[#573B59]" />
           </div>
           <p className="text-2xl font-black text-slate-900">
             {fleetAudit.totalServicesCount}
@@ -626,7 +626,7 @@ export function LiquidacionesClient({
         <Card className="rounded-3xl border-slate-200 overflow-hidden">
           <CardHeader className="p-4 sm:p-5 border-b border-slate-100 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#8E58A6]" />
+              <FileText className="w-4 h-4 text-[#573B59]" />
               <span>Cierres de Caja Registrados</span>
             </CardTitle>
             <span className="text-xs text-slate-400">{filteredHistory.length} registros</span>

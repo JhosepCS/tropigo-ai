@@ -102,7 +102,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
   const whatsappShare = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   return (
-    <div className="min-h-screen bg-[#F7F9FB] px-4 py-6 sm:py-10">
+    <div className="min-h-screen bg-[#FDF6EC] px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-3xl space-y-4">
         <header className="flex items-start justify-between gap-3">
           <div>
@@ -112,24 +112,24 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
             >
               TropiGO Ivirgarzama
             </Link>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-[#101828]">
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#1E1620]">
               Seguimiento en vivo
             </h1>
-            <p className="text-xs text-[#667085]">
+            <p className="text-xs text-[#786673]">
               El mapa se actualiza cada 10 segundos mientras el repartidor comparte su GPS.
             </p>
           </div>
           <button
             onClick={manualRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D0D5DD] bg-white px-3 py-2 text-[11px] font-bold text-[#344054] hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-[11px] font-bold text-[#52434E] hover:bg-[#FDF6EC]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             Actualizar
           </button>
         </header>
 
-        <section className="overflow-hidden rounded-3xl border border-[#EAECF0] bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-[#EAECF0] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <section className="overflow-hidden rounded-3xl border border-[#E6D9C8] bg-white shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-[#E6D9C8] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
                 {data.type === "MOTOTAXI" ? (
@@ -139,8 +139,8 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                 )}
               </div>
               <div>
-                <p className="font-mono text-sm font-black text-[#101828]">{data.code}</p>
-                <p className="text-[11px] text-[#667085]">
+                <p className="font-mono text-sm font-black text-[#1E1620]">{data.code}</p>
+                <p className="text-[11px] text-[#786673]">
                   {data.type === "MOTOTAXI" ? "Mototaxi" : "Delivery"} ·{" "}
                   {data.totalAmount.toFixed(2)} Bs.
                 </p>
@@ -155,7 +155,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
             </span>
           </div>
 
-          <div className="relative h-[300px] w-full bg-slate-100 sm:h-[380px]">
+          <div className="relative h-[300px] w-full bg-[#E6D9C8] sm:h-[380px]">
             <iframe
               title={`Mapa de seguimiento ${data.code}`}
               src={data.embedUrl}
@@ -164,7 +164,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
             />
-            <div className="absolute left-3 top-3 rounded-xl bg-white/95 px-3 py-2 text-[10px] font-bold text-[#344054] shadow-sm backdrop-blur">
+            <div className="absolute left-3 top-3 rounded-xl bg-white/95 px-3 py-2 text-[10px] font-bold text-[#52434E] shadow-sm backdrop-blur">
               <span className="flex items-center gap-1.5">
                 <Navigation className="h-3 w-3 text-emerald-600" />
                 {data.distanceKm != null
@@ -180,7 +180,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
               href={data.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#101828] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1D2939]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E1620] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#2A1A2C]"
             >
               <ExternalLink className="h-4 w-4" />
               Abrir en Google Maps
@@ -198,14 +198,14 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
         </section>
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-3xl border border-[#EAECF0] bg-white p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#667085]">
+          <div className="rounded-3xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#786673]">
               Repartidor / Conductor
             </p>
             {data.rider ? (
               <div className="mt-2 space-y-1.5">
-                <p className="text-sm font-black text-[#101828]">{data.rider.name}</p>
-                <p className="text-[11px] text-[#667085]">
+                <p className="text-sm font-black text-[#1E1620]">{data.rider.name}</p>
+                <p className="text-[11px] text-[#786673]">
                   {data.rider.vehicleType} · Placa {data.rider.plateNumber}
                 </p>
                 {data.rider.phone && (
@@ -217,34 +217,34 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                     Llamar
                   </a>
                 )}
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-[#786673]">
                   Última ubicación: {formatDateTime(data.rider.locationUpdatedAt)}
                 </p>
               </div>
             ) : (
-              <p className="mt-2 text-xs text-[#667085]">
+              <p className="mt-2 text-xs text-[#786673]">
                 Todavía no hay un repartidor asignado. Te avisaremos por WhatsApp.
               </p>
             )}
           </div>
 
-          <div className="rounded-3xl border border-[#EAECF0] bg-white p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#667085]">
+          <div className="rounded-3xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#786673]">
               Destino
             </p>
             <div className="mt-2 flex items-start gap-2">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <div>
-                <p className="text-xs font-bold text-[#101828]">
+                <p className="text-xs font-bold text-[#1E1620]">
                   {data.destinationAddress}
                 </p>
                 {data.originAddress && (
-                  <p className="mt-1 flex items-center gap-1 text-[10px] text-[#667085]">
+                  <p className="mt-1 flex items-center gap-1 text-[10px] text-[#786673]">
                     <Store className="h-3 w-3" />
                     Origen: {data.originAddress}
                   </p>
                 )}
-                <p className="mt-1 flex items-center gap-1 text-[10px] text-[#667085]">
+                <p className="mt-1 flex items-center gap-1 text-[10px] text-[#786673]">
                   <Clock className="h-3 w-3" />
                   Actualizado: {formatDateTime(data.updatedAt)}
                 </p>
@@ -253,9 +253,9 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[#EAECF0] bg-white p-4 shadow-sm">
+        <section className="rounded-3xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#667085]">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#786673]">
               Historial del servicio
             </p>
             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
@@ -265,20 +265,20 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
           </div>
           <div className="mt-3 space-y-2">
             {data.steps.length === 0 ? (
-              <p className="text-xs text-[#667085]">Sin movimientos registrados aún.</p>
+              <p className="text-xs text-[#786673]">Sin movimientos registrados aún.</p>
             ) : (
               data.steps.map((step, index) => (
                 <div
                   key={`${step.at}-${index}`}
-                  className="flex items-start gap-2 rounded-xl bg-[#F9FAFB] px-3 py-2"
+                  className="flex items-start gap-2 rounded-xl bg-[#FDF6EC] px-3 py-2"
                 >
                   <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
                   <div>
-                    <p className="text-[11px] font-bold text-[#344054]">{step.status}</p>
+                    <p className="text-[11px] font-bold text-[#52434E]">{step.status}</p>
                     {step.comment && (
-                      <p className="text-[10px] text-[#667085]">{step.comment}</p>
+                      <p className="text-[10px] text-[#786673]">{step.comment}</p>
                     )}
-                    <p className="text-[9px] text-slate-400">{formatDateTime(step.at)}</p>
+                    <p className="text-[9px] text-[#786673]">{formatDateTime(step.at)}</p>
                   </div>
                 </div>
               ))
@@ -286,7 +286,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
           </div>
         </section>
 
-        <p className="pb-6 text-center text-[10px] text-slate-400">
+        <p className="pb-6 text-center text-[10px] text-[#786673]">
           Última actualización: {lastFetch.toLocaleTimeString("es-BO")} · TropiGO
           Ivirgarzama, Trópico de Cochabamba
         </p>

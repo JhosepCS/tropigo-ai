@@ -170,12 +170,12 @@ export default function GuiaPage() {
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <section className="crm-hero-glow relative overflow-hidden rounded-[28px] border border-white/10 bg-[#331E39] p-6 text-white shadow-xl shadow-[#331E39]/20 sm:p-8">
+      <section className="crm-hero-glow relative overflow-hidden rounded-[28px] border border-white/10 bg-[#402B42] p-6 text-white shadow-xl shadow-[#402B42]/20 sm:p-8">
         <div className="crm-dot-grid pointer-events-none absolute inset-0 opacity-20" />
         <div className="relative grid items-center gap-6 lg:grid-cols-[1.35fr_0.65fr]">
           <div className="max-w-3xl space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#C9A7D8]/30 bg-[#C9A7D8]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#E6D2F0]">
+              <span className="rounded-full border border-[#DEC4E0]/30 bg-[#DEC4E0]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#F2E6F3]">
                 Manual de operación
               </span>
               <span className="rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/70">
@@ -194,7 +194,7 @@ export default function GuiaPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#C9A7D8] px-4 py-2.5 text-xs font-black text-[#331E39] transition-colors hover:bg-[#D8B8E8]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#DEC4E0] px-4 py-2.5 text-xs font-black text-[#402B42] transition-colors hover:bg-[#DEC4E0]"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Volver al panel
@@ -210,7 +210,7 @@ export default function GuiaPage() {
           </div>
 
           <div className="hidden rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm lg:block">
-            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-[#C9A7D8]">
+            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-[#DEC4E0]">
               Lo que encontrarás
             </p>
             <div className="space-y-3">
@@ -222,7 +222,7 @@ export default function GuiaPage() {
                 const Icon = item.icon;
                 return (
                   <div key={item.label} className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#C9A7D8]/15 text-[#E6D2F0]">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#DEC4E0]/15 text-[#F2E6F3]">
                       <Icon className="h-4 w-4" />
                     </div>
                     <div>
@@ -242,17 +242,17 @@ export default function GuiaPage() {
       {/* Flujo diario */}
       <section className="crm-card p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#331E39] text-[#E6D2F0]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#402B42] text-[#F2E6F3]">
             <Compass className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#573B59] dark:text-[#DEC4E0]">
               Rutina recomendada
             </p>
-            <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+            <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
               El flujo diario en 5 pasos
             </h2>
-            <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+            <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
               No necesitas recorrer todo el CRM cada hora. Con esta secuencia cubres
               lo importante sin perder tiempo.
             </p>
@@ -265,18 +265,18 @@ export default function GuiaPage() {
             return (
               <div
                 key={step.title}
-                className="relative rounded-2xl border border-[#EFE6F4] bg-[#FBF8FC] p-4 dark:border-white/10 dark:bg-white/[0.03]"
+                className="relative rounded-2xl border border-[#E6D9C8] bg-[#FDFAF5] p-4 dark:border-white/10 dark:bg-white/[0.03]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black tracking-[0.18em] text-[#B58ACB]">
+                  <span className="text-[10px] font-black tracking-[0.18em] text-[#786673]">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <Icon className="h-4 w-4 text-[#8E58A6] dark:text-[#C9A7D8]" />
+                  <Icon className="h-4 w-4 text-[#573B59] dark:text-[#DEC4E0]" />
                 </div>
-                <h3 className="mt-2 text-xs font-bold text-[#1E1523] dark:text-white">
+                <h3 className="mt-2 text-xs font-bold text-[#1E1620] dark:text-white">
                   {step.title}
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
                   {step.text}
                 </p>
               </div>
@@ -288,13 +288,13 @@ export default function GuiaPage() {
       {/* Mapa de módulos */}
       <section className="space-y-5">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#573B59] dark:text-[#DEC4E0]">
             Mapa completo
           </p>
-          <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+          <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
             ¿Qué hace cada módulo?
           </h2>
-          <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+          <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
             Cada tarjeta resume el propósito del módulo, los pasos recomendados y un
             consejo práctico. Usa el enlace para entrar directamente.
           </p>
@@ -305,11 +305,11 @@ export default function GuiaPage() {
           return (
             <div key={group} className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#8E58A6]" />
-                <h3 className="text-[11px] font-black uppercase tracking-[0.16em] text-[#5C3470] dark:text-[#C9A7D8]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#573B59]" />
+                <h3 className="text-[11px] font-black uppercase tracking-[0.16em] text-[#573B59] dark:text-[#DEC4E0]">
                   {group}
                 </h3>
-                <span className="text-[10px] font-semibold text-[#B58ACB]">
+                <span className="text-[10px] font-semibold text-[#786673]">
                   {sections.length} módulos
                 </span>
               </div>
@@ -320,39 +320,39 @@ export default function GuiaPage() {
                   return (
                     <div
                       key={section.href}
-                      className="crm-card flex flex-col p-4 transition-colors hover:border-[#C9A7D8]"
+                      className="crm-card flex flex-col p-4 transition-colors hover:border-[#DEC4E0]"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3EAF7] text-[#5C3470] dark:bg-[#331E39] dark:text-[#D8B8E8]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4ECF5] text-[#573B59] dark:bg-[#402B42] dark:text-[#DEC4E0]">
                           <Icon className="h-4 w-4" />
                         </div>
                         <Link
                           href={section.href}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E0CCE9] bg-[#FBF8FC] px-2 py-1 text-[9px] font-bold text-[#5C3470] transition-colors hover:border-[#C9A7D8] hover:bg-[#F3EAF7] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#D8B8E8]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E0CBE2] bg-[#FDFAF5] px-2 py-1 text-[9px] font-bold text-[#573B59] transition-colors hover:border-[#DEC4E0] hover:bg-[#F4ECF5] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#DEC4E0]"
                         >
                           Abrir
                           <ArrowRight className="h-2.5 w-2.5" />
                         </Link>
                       </div>
 
-                      <h4 className="mt-2.5 text-sm font-bold text-[#1E1523] dark:text-white">
+                      <h4 className="mt-2.5 text-sm font-bold text-[#1E1620] dark:text-white">
                         {section.title}
                       </h4>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
                         {section.description}
                       </p>
 
-                      <div className="mt-3 rounded-xl border border-[#F0E6F4] bg-[#FBF8FC] p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
-                        <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+                      <div className="mt-3 rounded-xl border border-[#F4ECF5] bg-[#FDFAF5] p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                        <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#573B59] dark:text-[#DEC4E0]">
                           Pasos recomendados
                         </p>
                         <ul className="mt-1.5 space-y-1">
                           {section.steps.map((step, index) => (
                             <li
                               key={step}
-                              className="flex items-start gap-1.5 text-[10px] leading-relaxed text-[#4A3A50] dark:text-slate-300"
+                              className="flex items-start gap-1.5 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-300"
                             >
-                              <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#331E39] text-[8px] font-black text-white">
+                              <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#402B42] text-[8px] font-black text-white">
                                 {index + 1}
                               </span>
                               <span>{step}</span>
@@ -361,9 +361,9 @@ export default function GuiaPage() {
                         </ul>
                       </div>
 
-                      <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-[#F3EAF7]/60 p-2 dark:bg-[#331E39]/40">
-                        <Lightbulb className="mt-0.5 h-3 w-3 shrink-0 text-[#8E58A6] dark:text-[#C9A7D8]" />
-                        <p className="text-[9px] leading-relaxed text-[#5C3470] dark:text-[#D8B8E8]">
+                      <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-[#F4ECF5]/60 p-2 dark:bg-[#402B42]/40">
+                        <Lightbulb className="mt-0.5 h-3 w-3 shrink-0 text-[#573B59] dark:text-[#DEC4E0]" />
+                        <p className="text-[9px] leading-relaxed text-[#573B59] dark:text-[#DEC4E0]">
                           {section.tip}
                         </p>
                       </div>
@@ -379,14 +379,14 @@ export default function GuiaPage() {
       {/* Glosario */}
       <section className="crm-card p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#331E39] text-[#E6D2F0]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#402B42] text-[#F2E6F3]">
             <BookOpen className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#573B59] dark:text-[#DEC4E0]">
               Glosario
             </p>
-            <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+            <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
               Términos que vas a ver todos los días
             </h2>
           </div>
@@ -398,15 +398,15 @@ export default function GuiaPage() {
             return (
               <div
                 key={item.term}
-                className="rounded-2xl border border-[#EFE6F4] bg-[#FBF8FC] p-3.5 dark:border-white/10 dark:bg-white/[0.03]"
+                className="rounded-2xl border border-[#E6D9C8] bg-[#FDFAF5] p-3.5 dark:border-white/10 dark:bg-white/[0.03]"
               >
                 <div className="flex items-center gap-2">
-                  <Icon className="h-3.5 w-3.5 text-[#8E58A6] dark:text-[#C9A7D8]" />
-                  <h3 className="text-[11px] font-bold text-[#1E1523] dark:text-white">
+                  <Icon className="h-3.5 w-3.5 text-[#573B59] dark:text-[#DEC4E0]" />
+                  <h3 className="text-[11px] font-bold text-[#1E1620] dark:text-white">
                     {item.term}
                   </h3>
                 </div>
-                <p className="mt-1.5 text-[10px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+                <p className="mt-1.5 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
                   {item.definition}
                 </p>
               </div>
@@ -418,10 +418,10 @@ export default function GuiaPage() {
       {/* Buenas prácticas */}
       <section className="space-y-3">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#573B59] dark:text-[#DEC4E0]">
             Operación sana
           </p>
-          <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+          <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
             Buenas prácticas
           </h2>
         </div>
@@ -434,13 +434,13 @@ export default function GuiaPage() {
                 key={item.title}
                 className="crm-card p-4"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3EAF7] text-[#5C3470] dark:bg-[#331E39] dark:text-[#D8B8E8]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4ECF5] text-[#573B59] dark:bg-[#402B42] dark:text-[#DEC4E0]">
                   <Icon className="h-4 w-4" />
                 </div>
-                <h3 className="mt-2.5 text-xs font-bold text-[#1E1523] dark:text-white">
+                <h3 className="mt-2.5 text-xs font-bold text-[#1E1620] dark:text-white">
                   {item.title}
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
                   {item.text}
                 </p>
               </div>
@@ -452,14 +452,14 @@ export default function GuiaPage() {
       {/* FAQ */}
       <section className="crm-card p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#331E39] text-[#E6D2F0]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#402B42] text-[#F2E6F3]">
             <HelpCircle className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#573B59] dark:text-[#DEC4E0]">
               Preguntas frecuentes
             </p>
-            <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+            <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
               Dudas rápidas de operación
             </h2>
           </div>
@@ -469,13 +469,13 @@ export default function GuiaPage() {
           {FAQS.map((faq) => (
             <details
               key={faq.question}
-              className="group rounded-xl border border-[#EFE6F4] bg-[#FBF8FC] px-4 py-3 open:border-[#C9A7D8] dark:border-white/10 dark:bg-white/[0.03]"
+              className="group rounded-xl border border-[#E6D9C8] bg-[#FDFAF5] px-4 py-3 open:border-[#DEC4E0] dark:border-white/10 dark:bg-white/[0.03]"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11px] font-bold text-[#1E1523] dark:text-white">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11px] font-bold text-[#1E1620] dark:text-white">
                 {faq.question}
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#8E58A6] transition-transform group-open:rotate-90 dark:text-[#C9A7D8]" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#573B59] transition-transform group-open:rotate-90 dark:text-[#DEC4E0]" />
               </summary>
-              <p className="mt-2 border-t border-[#F0E6F4] pt-2 text-[10px] leading-relaxed text-[#6B5A72] dark:border-white/10 dark:text-slate-400">
+              <p className="mt-2 border-t border-[#F4ECF5] pt-2 text-[10px] leading-relaxed text-[#52434E] dark:border-white/10 dark:text-slate-400">
                 {faq.answer}
               </p>
             </details>
@@ -484,9 +484,9 @@ export default function GuiaPage() {
       </section>
 
       {/* CTA final */}
-      <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#E0CCE9] bg-gradient-to-r from-[#331E39] to-[#482957] p-5 text-white sm:flex-row sm:items-center">
+      <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#E0CBE2] bg-gradient-to-r from-[#402B42] to-[#573B59] p-5 text-white sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#E6D2F0]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#F2E6F3]">
             <Wallet className="h-5 w-5" />
           </div>
           <div>
@@ -499,7 +499,7 @@ export default function GuiaPage() {
         </div>
         <Link
           href="/dashboard"
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#C9A7D8] px-4 py-2.5 text-xs font-black text-[#331E39] transition-colors hover:bg-[#D8B8E8]"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#DEC4E0] px-4 py-2.5 text-xs font-black text-[#402B42] transition-colors hover:bg-[#DEC4E0]"
         >
           Ir al Panel Principal
           <ArrowRight className="h-3.5 w-3.5" />

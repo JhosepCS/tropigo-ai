@@ -3,87 +3,97 @@
 @tailwind utilities;
 
 :root {
-  --background: 280 25% 98%;
-  --foreground: 285 30% 10%;
+  --background: 36 45% 97%;
+  --foreground: 300 18% 11%;
 
   --card: 0 0% 100%;
-  --card-foreground: 285 30% 10%;
+  --card-foreground: 300 18% 11%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 285 30% 10%;
+  --popover-foreground: 300 18% 11%;
 
-  --primary: 283 32% 17%; /* Morado oscuro #331E39 */
+  --primary: 295 21% 21%; /* Morado oficial #402B42 */
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 282 30% 96%;
-  --secondary-foreground: 283 32% 17%;
+  --secondary: 36 58% 91%;
+  --secondary-foreground: 295 21% 21%;
 
-  --muted: 282 20% 95%;
-  --muted-foreground: 283 10% 42%;
+  --muted: 36 40% 94%;
+  --muted-foreground: 300 8% 40%;
 
-  --accent: 282 30% 94%;
-  --accent-foreground: 283 32% 17%;
+  --accent: 295 30% 94%;
+  --accent-foreground: 295 21% 21%;
 
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 349 71% 39%;
+  --destructive-foreground: 0 0% 100%;
 
-  --border: 282 20% 89%;
-  --input: 282 20% 89%;
-  --ring: 283 30% 45%;
+  --border: 36 35% 85%;
+  --input: 36 35% 85%;
+  --ring: 295 21% 35%;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background-color: #f7f4f9;
-  color: #1e1523;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: #fbf7f1;
+  color: #1e1620;
+  font-family: var(--font-jakarta), system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .dark body {
-  background-color: #140d17;
-  color: #f3edf5;
+  background-color: #140f15;
+  color: #f5ecf7;
 }
 
 ::selection {
-  background-color: #c9a7d8;
-  color: #331e39;
+  background-color: #dec4e0;
+  color: #402b42;
 }
 
-/* Scrollbar sutil con acento morado */
+/* Scrollbar premium */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d9c8e2;
+  background: #e0d0bd;
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b58acb;
+  background: #DEC4E0;
+  background-clip: padding-box;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #482957;
+  background: #3d2d40;
+  background-clip: padding-box;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #74438c;
+  background: #573b59;
+  background-clip: padding-box;
 }
 
 /* Fondo decorativo del hero del CRM */
 .crm-hero-glow {
+  background-color: #402b42;
   background-image:
-    radial-gradient(circle at 12% 18%, rgba(201, 167, 216, 0.24), transparent 34%),
-    radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.14), transparent 30%),
-    radial-gradient(circle at 72% 92%, rgba(142, 88, 166, 0.28), transparent 38%);
+    radial-gradient(circle at 10% 12%, rgba(222, 196, 224, 0.28), transparent 34%),
+    radial-gradient(circle at 88% 6%, rgba(200, 75, 9, 0.18), transparent 32%),
+    radial-gradient(circle at 72% 96%, rgba(0, 77, 46, 0.24), transparent 40%),
+    linear-gradient(135deg, #402b42 0%, #352235 55%, #2a1a2c 100%);
 }
 
 .crm-dot-grid {
@@ -93,14 +103,73 @@ body {
 
 /* Tarjeta base del CRM */
 .crm-card {
-  border-radius: 1.25rem;
-  border: 1px solid #e8dfed;
+  border-radius: 1.5rem;
+  border: 1px solid #ede1d1;
   background-color: #ffffff;
-  box-shadow: 0 1px 2px rgba(51, 30, 57, 0.04), 0 8px 24px -18px rgba(51, 30, 57, 0.22);
+  box-shadow: 0 1px 2px rgba(64, 43, 66, 0.04),
+    0 12px 32px -18px rgba(64, 43, 66, 0.24);
 }
 
 .dark .crm-card {
   border-color: rgba(255, 255, 255, 0.08);
   background-color: #1e1423;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+@layer components {
+  .premium-card {
+    @apply rounded-2xl border border-light-outline-variant bg-white shadow-premium dark:border-white/10 dark:bg-dark-surface-container-low;
+  }
+
+  .premium-surface {
+    @apply rounded-2xl border border-light-outline-variant bg-light-surface-container-low dark:border-white/10 dark:bg-dark-surface-container;
+  }
+
+  .premium-title {
+    @apply font-display text-headline-md font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface;
+  }
+
+  .premium-subtitle {
+    @apply font-body text-body-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant;
+  }
+
+  .premium-label {
+    @apply font-body text-label-sm font-semibold uppercase tracking-[0.14em] text-light-outline dark:text-dark-outline;
+  }
+
+  .premium-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low px-3 py-1 font-body text-label-md font-semibold text-light-on-surface-variant dark:border-white/10 dark:bg-dark-surface-container dark:text-dark-on-surface-variant;
+  }
+
+  .premium-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-5 py-2.5 font-body text-label-lg font-bold text-white shadow-premium transition-all duration-150 hover:bg-tropical-plum active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .premium-btn-orange {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-tropical-orange px-5 py-2.5 font-body text-label-lg font-bold text-white shadow-premium transition-all duration-150 hover:bg-[#A83D05] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .premium-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-white px-5 py-2.5 font-body text-label-lg font-bold text-light-primary transition-all duration-150 hover:border-light-primary/30 hover:bg-brand-pink-soft active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 dark:border-white/10 dark:bg-dark-surface-container dark:text-dark-primary;
+  }
+
+  .premium-input {
+    @apply h-11 w-full rounded-xl border border-light-outline-variant bg-white px-4 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-4 focus:ring-light-primary/10 dark:border-white/10 dark:bg-dark-surface-container dark:text-dark-on-surface;
+  }
+
+  .premium-divider {
+    @apply border-t border-light-outline-variant/70 dark:border-white/10;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }

@@ -835,7 +835,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
       {/* =============================================================== */}
       {/* BARRA COMPACTA: estado del asistente y acciones del operador     */}
       {/* =============================================================== */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-600/30 bg-gradient-to-r from-emerald-950 via-[#074423] to-[#0D7B46] px-3 py-2.5 text-white shadow-sm">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-600/30 bg-gradient-to-r from-emerald-950 via-[#003824] to-[#004D2E] px-3 py-2.5 text-white shadow-sm">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10">
             <Bot className="h-5 w-5 text-emerald-300" />
@@ -913,7 +913,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
             <button
               onClick={handleTriggerAi}
               disabled={isTriggeringAi}
-              className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-[11px] font-black text-[#074423] shadow-sm transition hover:bg-emerald-50 active:scale-95 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-[11px] font-black text-[#003824] shadow-sm transition hover:bg-emerald-50 active:scale-95 disabled:opacity-50"
               title="Pedir a TropiBot que responda ahora mismo"
             >
               <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
@@ -1379,7 +1379,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
             <div className="shrink-0 space-y-2 border-t border-[#EAECF0] bg-white p-2.5">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <span className="mr-1 flex shrink-0 items-center gap-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  <Sparkles className="h-3 w-3 text-[#0D7B46]" />
+                  <Sparkles className="h-3 w-3 text-[#004D2E]" />
                   Rápidos
                 </span>
                 {quickActions.map((qa, idx) => (
@@ -1389,7 +1389,7 @@ export function ConversacionesClient({ initialConversations }: ConversacionesCli
                     onClick={() => handleQuickSend(qa.text)}
                     disabled={isSending}
                     title="Enviar este mensaje ahora por WhatsApp"
-                    className="shrink-0 rounded-lg border border-slate-200 bg-[#F4EEF2] px-2 py-1 text-[11px] font-bold text-[#1F0E1C] shadow-2xs transition-colors hover:bg-[#E6F4D7] hover:text-[#074423] disabled:opacity-50"
+                    className="shrink-0 rounded-lg border border-slate-200 bg-[#F4EEF2] px-2 py-1 text-[11px] font-bold text-[#1F0E1C] shadow-2xs transition-colors hover:bg-[#E6F4D7] hover:text-[#003824] disabled:opacity-50"
                   >
                     {qa.label}
                   </button>

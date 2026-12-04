@@ -37,10 +37,10 @@ export function LandingHeader({
   return (
     <>
       {/* Barra de anuncio */}
-      <div className="bg-[#331E39] text-white">
+      <div className="bg-[#402B42] text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-1 px-4 py-1.5 text-[10px] font-semibold sm:text-[11px]">
           <p className="flex items-center gap-1.5">
-            <ShoppingBag className="h-3 w-3 text-[#C9A7D8]" />
+            <ShoppingBag className="h-3 w-3 text-[#DEC4E0]" />
             Delivery desde Bs. {deliveryFee.toFixed(0)} · Mandados y mototaxi en
             Ivirgarzama
           </p>
@@ -48,7 +48,7 @@ export function LandingHeader({
             href={whatsapp}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1.5 text-[#E6D2F0] transition-colors hover:text-white"
+            className="flex items-center gap-1.5 text-[#F2E6F3] transition-colors hover:text-white"
           >
             <MessageCircle className="h-3 w-3" />
             WhatsApp oficial: {phone}
@@ -56,23 +56,23 @@ export function LandingHeader({
         </div>
       </div>
 
-      <header className="sticky top-0 z-50 border-b border-[#E8DFED] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-[#E6D9C8] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
           {/* Marca */}
           <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8E58A6] to-[#5C3470] text-lg font-black text-white shadow-md shadow-[#331E39]/20 transition-transform group-hover:scale-105">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#E6D9C8] bg-[#FDF6EC] font-display text-lg font-black text-[#402B42] shadow-subtle transition-transform group-hover:scale-105">
               TG
             </div>
             <div className="leading-tight">
               <div className="flex items-center gap-1.5">
-                <span className="text-lg font-black tracking-tight text-[#1E1523]">
+                <span className="text-lg font-black tracking-tight text-[#1E1620]">
                   TropiGO
                 </span>
-                <span className="rounded-full bg-[#F3EAF7] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#5C3470]">
+                <span className="rounded-full bg-[#F4ECF5] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#573B59]">
                   Bolivia
                 </span>
               </div>
-              <p className="text-[10px] font-semibold text-[#8E58A6]">
+              <p className="text-[10px] font-semibold text-[#573B59]">
                 Movemos el Trópico 🌴
               </p>
             </div>
@@ -81,11 +81,11 @@ export function LandingHeader({
           {/* Ubicación */}
           <a
             href="/#cobertura"
-            className="hidden items-center gap-2 rounded-full border border-[#E8DFED] bg-[#FBF8FC] px-3 py-1.5 text-[11px] font-semibold text-[#4A3A50] transition-colors hover:border-[#C9A7D8] hover:text-[#331E39] lg:flex"
+            className="hidden items-center gap-2 rounded-full border border-[#E6D9C8] bg-[#FDFAF5] px-3 py-1.5 text-[11px] font-semibold text-[#52434E] transition-colors hover:border-[#DEC4E0] hover:text-[#402B42] lg:flex"
           >
-            <MapPin className="h-3.5 w-3.5 text-[#8E58A6]" />
+            <MapPin className="h-3.5 w-3.5 text-[#573B59]" />
             <span>Ivirgarzama, Trópico de Cochabamba</span>
-            <ChevronDown className="h-3 w-3 text-[#B58ACB]" />
+            <ChevronDown className="h-3 w-3 text-[#786673]" />
           </a>
 
           {/* Navegación escritorio */}
@@ -94,7 +94,7 @@ export function LandingHeader({
               <a
                 key={link.href}
                 href={link.href}
-                className="rounded-lg px-3 py-2 text-xs font-bold text-[#4A3A50] transition-colors hover:bg-[#F8F4FA] hover:text-[#331E39]"
+                className="rounded-lg px-3 py-2 text-xs font-bold text-[#52434E] transition-colors hover:bg-[#FDF6EC] hover:text-[#402B42]"
               >
                 {link.label}
               </a>
@@ -105,7 +105,7 @@ export function LandingHeader({
           <div className="flex items-center gap-2">
             <Link
               href={isLoggedIn ? "/dashboard" : "/login"}
-              className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#5C3470] transition-colors hover:bg-[#F8F4FA] hover:text-[#331E39] sm:flex"
+              className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#573B59] transition-colors hover:bg-[#FDF6EC] hover:text-[#402B42] sm:flex"
             >
               {isLoggedIn ? (
                 <LayoutDashboard className="h-3.5 w-3.5" />
@@ -117,7 +117,7 @@ export function LandingHeader({
 
             <Link
               href="/pedir"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#331E39] px-3.5 py-2.5 text-xs font-black text-white shadow-sm shadow-[#331E39]/25 transition-all hover:bg-[#482957] active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#C84B09] px-3.5 py-2.5 text-xs font-bold text-white shadow-premium transition-all hover:bg-[#A83D05] active:scale-[0.98]"
             >
               Pedir ahora
               <ArrowRight className="h-3.5 w-3.5" />
@@ -128,7 +128,7 @@ export function LandingHeader({
               onClick={() => setOpen((value) => !value)}
               aria-label="Abrir menú"
               aria-expanded={open}
-              className="rounded-xl border border-[#E8DFED] p-2 text-[#5C3470] transition-colors hover:bg-[#F8F4FA] xl:hidden"
+              className="rounded-xl border border-[#E6D9C8] p-2 text-[#573B59] transition-colors hover:bg-[#FDF6EC] xl:hidden"
             >
               {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -137,14 +137,14 @@ export function LandingHeader({
 
         {/* Menú móvil */}
         {open && (
-          <div className="border-t border-[#F0E6F4] bg-white px-4 pb-4 pt-2 xl:hidden">
+          <div className="border-t border-[#F4ECF5] bg-white px-4 pb-4 pt-2 xl:hidden">
             <nav className="grid gap-1">
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="rounded-xl px-3 py-2.5 text-sm font-bold text-[#4A3A50] transition-colors hover:bg-[#F8F4FA] hover:text-[#331E39]"
+                  className="rounded-xl px-3 py-2.5 text-sm font-bold text-[#52434E] transition-colors hover:bg-[#FDF6EC] hover:text-[#402B42]"
                 >
                   {link.label}
                 </a>
@@ -154,7 +154,7 @@ export function LandingHeader({
               <Link
                 href={isLoggedIn ? "/dashboard" : "/login"}
                 onClick={() => setOpen(false)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E0CCE9] bg-[#F8F4FA] px-3 py-2.5 text-xs font-bold text-[#5C3470]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E0CBE2] bg-[#FDF6EC] px-3 py-2.5 text-xs font-bold text-[#573B59]"
               >
                 {isLoggedIn ? "Ir al panel" : "Ingresar"}
               </Link>

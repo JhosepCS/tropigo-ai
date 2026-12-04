@@ -92,7 +92,7 @@ export default async function DashboardPage() {
           : "Sin pedidos pendientes de confirmar",
       icon: ShoppingBag,
       href: "/dashboard/pedidos",
-      accent: "text-[#5C3470] bg-[#F3EAF7] dark:bg-[#331E39] dark:text-[#D8B8E8]",
+      accent: "text-[#573B59] bg-[#F4ECF5] dark:bg-[#402B42] dark:text-[#DEC4E0]",
     },
     {
       label: "Conversaciones",
@@ -167,22 +167,22 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <section className="crm-hero-glow relative overflow-hidden rounded-[28px] border border-white/10 bg-[#331E39] p-6 text-white shadow-xl shadow-[#331E39]/20 sm:p-8">
+      <section className="crm-hero-glow relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#402B42] via-[#352235] to-[#2A1A2C] p-6 text-white shadow-xl shadow-[#402B42]/25 sm:p-8">
         <div className="crm-dot-grid pointer-events-none absolute inset-0 opacity-20" />
         <div className="relative grid items-center gap-6 lg:grid-cols-[1.35fr_0.85fr]">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#C9A7D8]/30 bg-[#C9A7D8]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#E6D2F0]">
+              <span className="rounded-full border border-[#DEC4E0]/30 bg-[#DEC4E0]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#F2E6F3]">
                 CRM privado de operaciones
               </span>
               <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-200">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                Ivirgarzama · La Paz · Bs.
+                Ivirgarzama · Trópico · Bs.
               </span>
             </div>
 
             <div className="space-y-2">
-              <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
                 Todo TropiGO, en un solo panel.
               </h1>
               <p className="max-w-xl text-xs leading-relaxed text-white/70 sm:text-sm">
@@ -195,7 +195,7 @@ export default async function DashboardPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/dashboard/conversaciones"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#C9A7D8] px-4 py-2.5 text-xs font-black text-[#331E39] shadow-sm transition-all hover:bg-[#D8B8E8] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#C84B09] px-4 py-2.5 text-xs font-bold text-white shadow-premium transition-all hover:bg-[#A83D05] active:scale-[0.98]"
               >
                 <MessageSquare className="h-4 w-4" />
                 Abrir conversaciones
@@ -213,10 +213,10 @@ export default async function DashboardPage() {
           {/* Estado rápido */}
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#C9A7D8]">
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#DEC4E0]">
                 Hoy en TropiGO
               </p>
-              <Zap className="h-3.5 w-3.5 text-[#C9A7D8]" />
+              <Zap className="h-3.5 w-3.5 text-[#DEC4E0]" />
             </div>
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-3">
@@ -284,21 +284,21 @@ export default async function DashboardPage() {
             <Link
               key={kpi.label}
               href={kpi.href}
-              className="crm-card group p-4 transition-all hover:-translate-y-0.5 hover:border-[#C9A7D8] hover:shadow-lg hover:shadow-[#331E39]/5"
+              className="crm-card group p-4 transition-all hover:-translate-y-0.5 hover:border-[#DEC4E0] hover:shadow-lg hover:shadow-[#402B42]/5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${kpi.accent}`}>
                   <Icon className="h-4 w-4" />
                 </div>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#B58ACB] opacity-0 transition-opacity group-hover:opacity-100" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#786673] opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
-              <p className="mt-3 text-[10px] font-black uppercase tracking-[0.14em] text-[#8E58A6] dark:text-[#C9A7D8]">
+              <p className="mt-3 text-[10px] font-black uppercase tracking-[0.14em] text-[#573B59] dark:text-[#DEC4E0]">
                 {kpi.label}
               </p>
-              <p className="mt-1 text-2xl font-black tracking-tight text-[#1E1523] dark:text-white">
+              <p className="mt-1 text-2xl font-black tracking-tight text-[#1E1620] dark:text-white">
                 {kpi.value.toLocaleString("es-BO")}
               </p>
-              <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+              <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
                 {kpi.hint}
               </p>
             </Link>
@@ -310,16 +310,16 @@ export default async function DashboardPage() {
       <section className="crm-card p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#9A5B00] dark:text-[#FFB68A]">
               Cómo trabaja TropiGO
             </p>
-            <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+            <h2 className="mt-1 font-display text-base font-bold text-[#1E1620] dark:text-white">
               Del primer mensaje a la entrega, sin perder el hilo
             </h2>
           </div>
           <Link
             href="/dashboard/guia"
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5C3470] hover:text-[#331E39] dark:text-[#C9A7D8] dark:hover:text-white"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#573B59] hover:text-[#402B42] dark:text-[#DEC4E0] dark:hover:text-white"
           >
             Ver el flujo completo
             <ArrowRight className="h-3 w-3" />
@@ -357,18 +357,18 @@ export default async function DashboardPage() {
             return (
               <div
                 key={item.step}
-                className="relative rounded-2xl border border-[#EFE6F4] bg-[#FBF8FC] p-4 dark:border-white/10 dark:bg-white/[0.03]"
+                className="relative rounded-2xl border border-[#E6D9C8] bg-[#FDFAF5] p-4 dark:border-white/10 dark:bg-white/[0.03]"
               >
-                <span className="text-[10px] font-black tracking-[0.18em] text-[#B58ACB]">
+                <span className="text-[10px] font-black tracking-[0.18em] text-[#786673]">
                   PASO {item.step}
                 </span>
-                <div className="mt-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#331E39] text-[#E6D2F0]">
+                <div className="mt-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#402B42] text-[#F2E6F3]">
                   <Icon className="h-4 w-4" />
                 </div>
-                <h3 className="mt-2 text-xs font-bold text-[#1E1523] dark:text-white">
+                <h3 className="mt-2 text-xs font-bold text-[#1E1620] dark:text-white">
                   {item.title}
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
                   {item.text}
                 </p>
               </div>
@@ -381,19 +381,19 @@ export default async function DashboardPage() {
       <section className="space-y-3">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#9A5B00] dark:text-[#FFB68A]">
               Guía de módulos
             </p>
-            <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+            <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
               ¿Qué puedes hacer en cada sección?
             </h2>
-            <p className="mt-0.5 text-[11px] text-[#6B5A72] dark:text-slate-400">
+            <p className="mt-0.5 text-[11px] text-[#52434E] dark:text-slate-400">
               Cada tarjeta explica para qué sirve el módulo. Entra cuando lo necesites.
             </p>
           </div>
           <Link
             href="/dashboard/guia"
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5C3470] hover:text-[#331E39] dark:text-[#C9A7D8] dark:hover:text-white"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#573B59] hover:text-[#402B42] dark:text-[#DEC4E0] dark:hover:text-white"
           >
             Ver todos los módulos
             <ArrowRight className="h-3 w-3" />
@@ -407,21 +407,21 @@ export default async function DashboardPage() {
               <Link
                 key={module.href}
                 href={module.href}
-                className="crm-card group flex flex-col p-4 transition-all hover:-translate-y-0.5 hover:border-[#C9A7D8] hover:shadow-lg hover:shadow-[#331E39]/5"
+                className="crm-card group flex flex-col p-4 transition-all hover:-translate-y-0.5 hover:border-[#DEC4E0] hover:shadow-lg hover:shadow-[#402B42]/5"
               >
                 <div className="flex items-start justify-between">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3EAF7] text-[#5C3470] dark:bg-[#331E39] dark:text-[#D8B8E8]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4ECF5] text-[#573B59] dark:bg-[#402B42] dark:text-[#DEC4E0]">
                     <Icon className="h-4 w-4" />
                   </div>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#B58ACB] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#786673] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </div>
-                <h3 className="mt-3 text-sm font-bold text-[#1E1523] dark:text-white">
+                <h3 className="mt-3 text-sm font-bold text-[#1E1620] dark:text-white">
                   {module.title}
                 </h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+                <p className="mt-1 text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
                   {module.description}
                 </p>
-                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-[#8E58A6] group-hover:text-[#331E39] dark:text-[#C9A7D8] dark:group-hover:text-white">
+                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-[#573B59] group-hover:text-[#402B42] dark:text-[#DEC4E0] dark:group-hover:text-white">
                   Abrir sección
                   <ArrowRight className="h-3 w-3" />
                 </span>
@@ -435,16 +435,16 @@ export default async function DashboardPage() {
       <section className="crm-card p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8E58A6] dark:text-[#C9A7D8]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#9A5B00] dark:text-[#FFB68A]">
               Salud del sistema
             </p>
-            <h2 className="mt-1 text-base font-black text-[#1E1523] dark:text-white">
+            <h2 className="mt-1 text-base font-black text-[#1E1620] dark:text-white">
               Conexiones de la operación
             </h2>
           </div>
           <Link
             href="/dashboard/canales"
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5C3470] hover:text-[#331E39] dark:text-[#C9A7D8] dark:hover:text-white"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#573B59] hover:text-[#402B42] dark:text-[#DEC4E0] dark:hover:text-white"
           >
             Configurar canales
             <ArrowRight className="h-3 w-3" />
@@ -457,10 +457,10 @@ export default async function DashboardPage() {
             return (
               <div
                 key={card.title}
-                className="rounded-2xl border border-[#EFE6F4] bg-[#FBF8FC] p-4 dark:border-white/10 dark:bg-white/[0.03]"
+                className="rounded-2xl border border-[#E6D9C8] bg-[#FDFAF5] p-4 dark:border-white/10 dark:bg-white/[0.03]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#5C3470] shadow-sm dark:bg-[#331E39] dark:text-[#D8B8E8]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#573B59] shadow-sm dark:bg-[#402B42] dark:text-[#DEC4E0]">
                     <Icon className="h-4 w-4" />
                   </div>
                   <span
@@ -478,13 +478,13 @@ export default async function DashboardPage() {
                     {card.activeLabel}
                   </span>
                 </div>
-                <h3 className="mt-2 text-xs font-bold text-[#1E1523] dark:text-white">
+                <h3 className="mt-2 text-xs font-bold text-[#1E1620] dark:text-white">
                   {card.title}
                 </h3>
-                <p className="text-[10px] font-semibold text-[#8E58A6] dark:text-[#C9A7D8]">
+                <p className="text-[10px] font-semibold text-[#573B59] dark:text-[#DEC4E0]">
                   {card.subtitle}
                 </p>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+                <p className="mt-1 text-[10px] leading-relaxed text-[#52434E] dark:text-slate-400">
                   {card.detail}
                 </p>
               </div>
@@ -494,16 +494,16 @@ export default async function DashboardPage() {
       </section>
 
       {/* CTA guía */}
-      <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#E0CCE9] bg-gradient-to-r from-[#F3EAF7] to-white p-5 dark:border-white/10 dark:from-[#2A1830] dark:to-[#1E1423] sm:flex-row sm:items-center">
+      <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#E0CBE2] bg-gradient-to-r from-[#F4ECF5] to-white p-5 dark:border-white/10 dark:from-[#2A1830] dark:to-[#1E1423] sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#331E39] text-[#E6D2F0]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#402B42] text-[#F2E6F3]">
             <Compass className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-[#1E1523] dark:text-white">
+            <h3 className="text-sm font-black text-[#1E1620] dark:text-white">
               ¿Primera vez en el CRM?
             </h3>
-            <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-[#6B5A72] dark:text-slate-400">
+            <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-[#52434E] dark:text-slate-400">
               La guía completa explica el flujo diario, cada módulo, el glosario y
               las buenas prácticas para operar TropiGO sin errores.
             </p>
@@ -511,7 +511,7 @@ export default async function DashboardPage() {
         </div>
         <Link
           href="/dashboard/guia"
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#C9A7D8] px-4 py-2.5 text-xs font-black text-[#331E39] transition-colors hover:bg-[#D8B8E8]"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#DEC4E0] px-4 py-2.5 text-xs font-black text-[#402B42] transition-colors hover:bg-[#DEC4E0]"
         >
           Leer la guía completa
           <ArrowRight className="h-3.5 w-3.5" />
@@ -534,14 +534,14 @@ export default async function DashboardPage() {
           return (
             <div
               key={item.label}
-              className="flex items-center gap-2.5 rounded-xl border border-[#EFE6F4] bg-white/70 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.03]"
+              className="flex items-center gap-2.5 rounded-xl border border-[#E6D9C8] bg-white/70 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.03]"
             >
-              <Icon className="h-3.5 w-3.5 shrink-0 text-[#8E58A6] dark:text-[#C9A7D8]" />
+              <Icon className="h-3.5 w-3.5 shrink-0 text-[#573B59] dark:text-[#DEC4E0]" />
               <div className="min-w-0">
-                <p className="truncate text-[9px] font-bold uppercase tracking-wider text-[#8E58A6] dark:text-[#C9A7D8]">
+                <p className="truncate text-[9px] font-bold uppercase tracking-wider text-[#573B59] dark:text-[#DEC4E0]">
                   {item.label}
                 </p>
-                <p className="text-sm font-black text-[#1E1523] dark:text-white">
+                <p className="text-sm font-black text-[#1E1620] dark:text-white">
                   {typeof item.value === "number"
                     ? item.value.toLocaleString("es-BO")
                     : item.value}

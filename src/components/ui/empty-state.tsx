@@ -21,17 +21,17 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center bg-white rounded-2xl border border-dashed border-slate-300 ${className}`}
+      className={`flex flex-col items-center justify-center rounded-2xl border border-dashed border-light-outline-variant bg-white p-8 text-center shadow-premium dark:border-white/10 dark:bg-dark-surface-container-low sm:p-12 ${className}`}
     >
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-500 mb-4 shadow-2xs">
-        {icon || <PackageOpen className="w-6 h-6 text-slate-400" />}
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-pink-soft text-light-primary shadow-subtle dark:bg-white/5 dark:text-dark-primary">
+        {icon || <PackageOpen className="h-6 w-6" />}
       </div>
 
-      <h3 className="text-base font-bold text-slate-900 tracking-tight mb-1">
+      <h3 className="mb-1 font-display text-title-md font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
         {title}
       </h3>
 
-      <p className="text-xs text-slate-500 max-w-sm mb-5 leading-relaxed">
+      <p className="mb-5 max-w-sm font-body text-body-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
         {description}
       </p>
 

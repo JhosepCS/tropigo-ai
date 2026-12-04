@@ -58,25 +58,25 @@ export function Modal({
     >
       {/* Backdrop con desenfoque elegante */}
       <div
-        className="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-[#1E1620]/65 backdrop-blur-sm transition-opacity animate-in fade-in duration-200 dark:bg-black/80"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Contenedor Modal */}
       <div
-        className={`relative w-full ${maxWidthClass} bg-white dark:bg-slate-900 rounded-2xl shadow-floating border border-slate-200 dark:border-slate-800 overflow-hidden z-10 transition-all transform animate-in zoom-in-95 duration-200 text-slate-900 dark:text-slate-100`}
+        className={`relative z-10 w-full ${maxWidthClass} overflow-hidden rounded-2xl border border-light-outline-variant bg-white text-light-on-surface shadow-floating transition-all transform animate-in zoom-in-95 duration-200 dark:border-white/10 dark:bg-dark-surface-container dark:text-dark-on-surface`}
       >
         {/* Encabezado */}
-        <div className="flex items-start justify-between p-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-start justify-between border-b border-light-outline-variant/70 p-5 pb-4 dark:border-white/10">
           <div>
             {title && (
-              <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              <h2 className="font-display text-title-lg font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+              <p className="mt-0.5 font-body text-body-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {description}
               </p>
             )}
@@ -85,7 +85,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors -mr-1"
+            className="-mr-1 rounded-full p-1.5 text-light-outline transition-colors hover:bg-light-surface-container hover:text-light-primary dark:hover:bg-white/10 dark:hover:text-dark-primary"
             aria-label="Cerrar ventana"
           >
             <X className="w-5 h-5" />
@@ -93,11 +93,11 @@ export function Modal({
         </div>
 
         {/* Cuerpo */}
-        <div className="p-5 max-h-[75vh] overflow-y-auto">{children}</div>
+        <div className="max-h-[75vh] overflow-y-auto p-5">{children}</div>
 
         {/* Pie opcional */}
         {footer && (
-          <div className="p-4 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+          <div className="flex items-center justify-end gap-2.5 border-t border-light-outline-variant/70 bg-light-surface-container-low p-4 dark:border-white/10 dark:bg-dark-surface-container">
             {footer}
           </div>
         )}

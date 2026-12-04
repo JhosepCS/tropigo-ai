@@ -18,7 +18,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-xs font-bold text-slate-700 tracking-tight"
+            className="block font-body text-label-md font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface"
           >
             {label}
           </label>
@@ -29,25 +29,27 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             id={selectId}
             ref={ref}
             disabled={disabled}
-            className={`w-full h-10 pl-3.5 pr-10 text-sm rounded-xl bg-white text-slate-900 border appearance-none transition-all duration-150 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+            className={`h-11 w-full appearance-none rounded-xl border bg-white pl-3.5 pr-10 font-body text-body-md text-light-on-surface transition-all duration-150 focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:bg-light-surface-container disabled:text-light-outline dark:bg-dark-surface-container dark:text-dark-on-surface ${
               error
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 text-rose-900"
-                : "border-slate-300 hover:border-slate-400 focus:border-emerald-600 focus:ring-emerald-600/20 shadow-2xs"
+                ? "border-light-error text-light-error focus:border-light-error focus:ring-light-error/15"
+                : "border-light-outline-variant hover:border-light-outline focus:border-light-primary focus:ring-light-primary/10 dark:border-white/10 dark:hover:border-white/20 dark:focus:border-dark-primary"
             } ${className}`}
             {...props}
           >
             {children}
           </select>
 
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+          <div className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-light-outline dark:text-dark-outline">
             <ChevronDown className="w-4 h-4" />
           </div>
         </div>
 
         {error ? (
-          <p className="text-[11px] font-medium text-rose-600">{error}</p>
+          <p className="font-body text-[11px] font-semibold text-light-error">{error}</p>
         ) : helperText ? (
-          <p className="text-[11px] text-slate-500">{helperText}</p>
+          <p className="font-body text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {helperText}
+          </p>
         ) : null}
       </div>
     );

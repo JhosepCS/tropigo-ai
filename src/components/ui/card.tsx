@@ -7,7 +7,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`bg-white dark:bg-[#1E1423] rounded-2xl border border-[#EFE6F4] dark:border-white/10 shadow-[0_1px_2px_rgba(51,30,57,0.04)] hover:border-[#C9A7D8] dark:hover:border-[#74438C] transition-all duration-150 overflow-hidden ${className}`}
+      className={`premium-card transition-all duration-150 hover:border-light-primary/25 dark:hover:border-dark-primary/30 ${className}`}
       {...props}
     >
       {children}
@@ -34,7 +34,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={`text-base font-bold text-slate-900 dark:text-white tracking-tight ${className}`}
+      className={`font-display text-title-md font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface ${className}`}
       {...props}
     >
       {children}
@@ -48,7 +48,10 @@ export function CardDescription({
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={`text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed ${className}`} {...props}>
+    <p
+      className={`mt-1 font-body text-body-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant ${className}`}
+      {...props}
+    >
       {children}
     </p>
   );
@@ -73,7 +76,7 @@ export function CardFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`p-4 bg-[#FBF8FC] dark:bg-white/[0.03] border-t border-[#F0E6F4] dark:border-white/10 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 ${className}`}
+      className={`flex items-center justify-between border-t border-light-outline-variant/70 bg-light-surface-container-low p-4 font-body text-body-sm text-light-on-surface-variant dark:border-white/10 dark:bg-white/[0.03] dark:text-dark-on-surface-variant ${className}`}
       {...props}
     >
       {children}

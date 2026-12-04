@@ -74,7 +74,7 @@ export function Sidebar({
     if (!section.badge || count <= 0) return null;
 
     return (
-      <span className="min-w-[20px] rounded-full border border-[#C9A7D8]/25 bg-[#C9A7D8]/15 px-1.5 py-0.5 text-center text-[10px] font-bold text-[#E6D2F0]">
+      <span className="min-w-[20px] rounded-full border border-tropical-orange/30 bg-tropical-orange/20 px-1.5 py-0.5 text-center text-[10px] font-bold text-[#FFD9C2]">
         {count > 99 ? "99+" : count}
       </span>
     );
@@ -85,19 +85,19 @@ export function Sidebar({
       {/* Marca */}
       <div className="flex items-center justify-between border-b border-white/10 p-4">
         <Link href="/dashboard" className="group flex min-w-0 items-center gap-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-gradient-to-br from-[#8E58A6] to-[#5C3470] text-lg font-black text-white shadow-lg shadow-black/20 transition-transform group-hover:scale-105">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-[#FDF6EC] font-display text-lg font-black text-[#402B42] shadow-lg shadow-black/20 transition-transform group-hover:scale-105">
             TG
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-black tracking-tight text-white">
-                TropiGO AI
+              <span className="truncate font-display text-sm font-bold tracking-tight text-white">
+                TropiGO
               </span>
-              <span className="rounded-full border border-[#C9A7D8]/30 bg-[#C9A7D8]/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#E6D2F0]">
+              <span className="rounded-full border border-tropical-orange/40 bg-tropical-orange/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#FFD9C2]">
                 CRM
               </span>
             </div>
-            <p className="truncate text-[10px] font-medium text-[#C9A7D8]">
+            <p className="truncate text-[10px] font-medium text-[#DEC4E0]">
               Ivirgarzama · Movemos el Trópico 🌴
             </p>
           </div>
@@ -138,21 +138,21 @@ export function Sidebar({
                     }`}
                   >
                     {active && (
-                      <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-[#C9A7D8]" />
+                      <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-tropical-orange" />
                     )}
                     <span className="flex min-w-0 items-center gap-2.5">
                       <Icon
                         className={`h-3.5 w-3.5 shrink-0 transition-colors ${
                           active
-                            ? "text-[#D8B8E8]"
-                            : "text-white/40 group-hover:text-[#D8B8E8]"
+                            ? "text-[#DEC4E0]"
+                            : "text-white/40 group-hover:text-[#DEC4E0]"
                         }`}
                       />
                       <span className="truncate">{section.name}</span>
                     </span>
                     {renderBadge(section)}
                     {section.href === "/dashboard/ia" && !section.badge && (
-                      <Sparkles className="h-3 w-3 shrink-0 text-[#C9A7D8]/70" />
+                      <Sparkles className="h-3 w-3 shrink-0 text-[#DEC4E0]/70" />
                     )}
                   </Link>
                 );
@@ -169,7 +169,7 @@ export function Sidebar({
           className="group block rounded-xl border border-white/10 bg-white/[0.05] p-2.5 transition-colors hover:bg-white/[0.09]"
         >
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#C9A7D8]/15 text-[#E6D2F0]">
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#DEC4E0]/15 text-[#F2E6F3]">
               <Compass className="h-3 w-3" />
             </div>
             <div className="min-w-0 flex-1">
@@ -178,7 +178,7 @@ export function Sidebar({
                 Aprende qué hace cada sección
               </p>
             </div>
-            <ChevronRight className="h-3 w-3 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:text-[#D8B8E8]" />
+            <ChevronRight className="h-3 w-3 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:text-[#DEC4E0]" />
           </div>
         </Link>
       </div>
@@ -208,13 +208,13 @@ export function Sidebar({
       <div className="border-t border-white/10 p-2.5">
         <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.05] p-2">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#C9A7D8]/20 text-[10px] font-bold text-[#E6D2F0]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DEC4E0] font-body text-[10px] font-bold text-[#402B42]">
               {userInitials}
             </div>
             <div className="min-w-0">
               <p className="truncate text-[11px] font-bold text-white">{userName}</p>
-              <p className="flex items-center gap-1 truncate text-[9px] font-semibold text-[#C9A7D8]">
-                <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              <p className="flex items-center gap-1 truncate text-[9px] font-semibold text-[#DEC4E0]">
+                <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#9ED2B5]" />
                 {userRole} · {businessName}
               </p>
             </div>
@@ -235,14 +235,14 @@ export function Sidebar({
   return (
     <>
       {/* Sidebar escritorio */}
-      <aside className="sticky top-0 z-30 hidden h-screen w-[272px] select-none flex-col border-r border-white/10 bg-[#331E39] text-white shadow-2xl shadow-[#331E39]/20 lg:flex">
+      <aside className="sticky top-0 z-30 hidden h-screen w-[272px] select-none flex-col border-r border-white/10 bg-gradient-to-b from-[#402B42] via-[#352235] to-[#2A1A2C] text-white shadow-2xl shadow-[#402B42]/20 lg:flex">
         {renderNavContent()}
       </aside>
 
       {/* Botón móvil */}
       <button
         onClick={() => setIsMobileOpen(true)}
-        className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-[#331E39] px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#331E39]/30 transition-transform hover:bg-[#482957] active:scale-95 lg:hidden"
+        className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-[#402B42] px-4 py-3 text-xs font-bold text-white shadow-floating transition-transform hover:bg-[#573B59] active:scale-95 lg:hidden"
         aria-label="Abrir menú del CRM"
       >
         <Menu className="h-4 w-4" />
@@ -256,7 +256,7 @@ export function Sidebar({
             className="fixed inset-0 bg-[#1F1024]/70 backdrop-blur-sm transition-opacity"
             onClick={() => setIsMobileOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] select-none flex-col bg-[#331E39] text-white shadow-2xl">
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] select-none flex-col bg-gradient-to-b from-[#402B42] via-[#352235] to-[#2A1A2C] text-white shadow-2xl">
             {renderNavContent()}
           </aside>
         </div>

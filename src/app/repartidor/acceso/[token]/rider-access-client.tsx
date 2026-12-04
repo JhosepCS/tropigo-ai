@@ -212,14 +212,14 @@ export function RiderAccessClient({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-3xl bg-[#331E39] p-5 text-white shadow-sm">
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#C8A2D8]">
+      <section className="rounded-3xl bg-[#402B42] p-5 text-white shadow-sm">
+        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#DEC4E0]">
           Panel de {rider.cityName}
         </p>
         <div className="mt-1 flex items-start justify-between gap-3">
           <div>
             <h1 className="text-xl font-black leading-tight">{rider.name}</h1>
-            <p className="mt-0.5 text-xs text-[#E6D2F0]">
+            <p className="mt-0.5 text-xs text-[#F2E6F3]">
               {rider.vehicleType === "TORITO_TRIMOVIL"
                 ? "Torito / Trimóvil"
                 : rider.vehicleType === "BICICLETA"
@@ -229,9 +229,9 @@ export function RiderAccessClient({
             </p>
           </div>
           <div className="rounded-2xl bg-white/10 px-3 py-2 text-right">
-            <p className="text-[10px] uppercase tracking-wide text-[#C8A2D8]">Hoy</p>
+            <p className="text-[10px] uppercase tracking-wide text-[#DEC4E0]">Hoy</p>
             <p className="text-lg font-black">{money(earnings)}</p>
-            <p className="text-[10px] text-[#E6D2F0]">{completed.length} entregas</p>
+            <p className="text-[10px] text-[#F2E6F3]">{completed.length} entregas</p>
           </div>
         </div>
 
@@ -248,7 +248,7 @@ export function RiderAccessClient({
           {gpsEnabled ? "Detener ubicación en vivo" : "Compartir mi ubicación en vivo"}
         </button>
         {gpsNote && (
-          <p className={`mt-2 text-[11px] ${gpsStatus === "error" ? "text-red-200" : "text-[#E6D2F0]"}`}>
+          <p className={`mt-2 text-[11px] ${gpsStatus === "error" ? "text-red-200" : "text-[#F2E6F3]"}`}>
             {gpsNote}
           </p>
         )}
@@ -268,17 +268,17 @@ export function RiderAccessClient({
       )}
 
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-black uppercase tracking-wider text-[#6B5A72]">
+        <h2 className="text-xs font-black uppercase tracking-wider text-[#52434E]">
           Mis carreras activas ({orders.length})
         </h2>
-        <span className="text-[10px] font-bold text-[#8E58A6]">Se actualiza al tocar</span>
+        <span className="text-[10px] font-bold text-[#573B59]">Se actualiza al tocar</span>
       </div>
 
       {orders.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#E0CCE9] bg-white p-8 text-center">
-          <Bike className="mx-auto h-8 w-8 text-[#C8A2D8]" />
-          <p className="mt-2 text-sm font-black text-[#331E39]">Sin carreras por ahora</p>
-          <p className="mt-1 text-xs text-[#6B5A72]">
+        <div className="rounded-3xl border border-dashed border-[#E0CBE2] bg-white p-8 text-center">
+          <Bike className="mx-auto h-8 w-8 text-[#DEC4E0]" />
+          <p className="mt-2 text-sm font-black text-[#402B42]">Sin carreras por ahora</p>
+          <p className="mt-1 text-xs text-[#52434E]">
             Cuando un restaurante tenga un pedido listo, te llega el aviso a tu
             WhatsApp y aparece aquí.
           </p>
@@ -297,14 +297,14 @@ export function RiderAccessClient({
           return (
             <article
               key={order.id}
-              className="overflow-hidden rounded-3xl border border-[#E0CCE9] bg-white shadow-sm"
+              className="overflow-hidden rounded-3xl border border-[#E0CBE2] bg-white shadow-sm"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-[#E8DFED] bg-[#F7F4F9] px-4 py-3">
+              <div className="flex items-center justify-between gap-2 border-b border-[#E6D9C8] bg-[#FBF7F1] px-4 py-3">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-wide text-[#8E58A6]">
+                  <p className="text-[10px] font-black uppercase tracking-wide text-[#573B59]">
                     Carrera
                   </p>
-                  <p className="text-sm font-black text-[#331E39]">{order.orderNumber}</p>
+                  <p className="text-sm font-black text-[#402B42]">{order.orderNumber}</p>
                 </div>
                 <span
                   className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${
@@ -312,7 +312,7 @@ export function RiderAccessClient({
                       ? "bg-blue-100 text-blue-800"
                       : accepted
                       ? "bg-amber-100 text-amber-800"
-                      : "bg-[#331E39] text-white"
+                      : "bg-[#402B42] text-white"
                   }`}
                 >
                   {enCamino ? "En camino" : accepted ? "En recojo" : "Nueva"}
@@ -320,46 +320,46 @@ export function RiderAccessClient({
               </div>
 
               <div className="space-y-3 px-4 py-4 text-xs">
-                <div className="rounded-2xl border border-[#E8DFED] bg-[#F7F4F9] p-3">
+                <div className="rounded-2xl border border-[#E6D9C8] bg-[#FBF7F1] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1 text-[10px] font-black uppercase text-[#6B5A72]">
-                      <Store className="h-3 w-3 text-[#8E58A6]" />
+                    <span className="flex items-center gap-1 text-[10px] font-black uppercase text-[#52434E]">
+                      <Store className="h-3 w-3 text-[#573B59]" />
                       Recoger en
                     </span>
                     {order.merchantPhone && (
                       <a
                         href={`tel:${order.merchantPhone}`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#331E39]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#402B42]"
                       >
                         <Phone className="h-3 w-3" />
                         Llamar
                       </a>
                     )}
                   </div>
-                  <p className="mt-1 text-sm font-black text-[#1E1523]">{order.merchantName}</p>
-                  <p className="text-[11px] text-[#6B5A72]">
+                  <p className="mt-1 text-sm font-black text-[#1E1620]">{order.merchantName}</p>
+                  <p className="text-[11px] text-[#52434E]">
                     {order.merchantAddress || "Ivirgarzama"}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#E0CCE9] bg-[#F3EAF7]/60 p-3">
+                <div className="rounded-2xl border border-[#E0CBE2] bg-[#F4ECF5]/60 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1 text-[10px] font-black uppercase text-[#6B5A72]">
-                      <MapPin className="h-3 w-3 text-[#8E58A6]" />
+                    <span className="flex items-center gap-1 text-[10px] font-black uppercase text-[#52434E]">
+                      <MapPin className="h-3 w-3 text-[#573B59]" />
                       Entregar a
                     </span>
                     {order.customerPhone && (
                       <a
                         href={`tel:${order.customerPhone}`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#331E39]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#402B42]"
                       >
                         <Phone className="h-3 w-3" />
                         Llamar
                       </a>
                     )}
                   </div>
-                  <p className="mt-1 text-sm font-black text-[#1E1523]">{order.customerName}</p>
-                  <p className="text-[11px] font-semibold text-[#331E39]">
+                  <p className="mt-1 text-sm font-black text-[#1E1620]">{order.customerName}</p>
+                  <p className="text-[11px] font-semibold text-[#402B42]">
                     {order.deliveryAddressText}
                   </p>
                   {order.referencePoint && (
@@ -370,14 +370,14 @@ export function RiderAccessClient({
                 </div>
 
                 {order.items.length > 0 && (
-                  <div className="rounded-2xl border border-[#E8DFED] p-3">
-                    <p className="flex items-center gap-1 text-[10px] font-black uppercase text-[#6B5A72]">
-                      <Package className="h-3 w-3 text-[#8E58A6]" />
+                  <div className="rounded-2xl border border-[#E6D9C8] p-3">
+                    <p className="flex items-center gap-1 text-[10px] font-black uppercase text-[#52434E]">
+                      <Package className="h-3 w-3 text-[#573B59]" />
                       Paquete
                     </p>
                     <ul className="mt-1 space-y-0.5">
                       {order.items.map((item, index) => (
-                        <li key={index} className="flex justify-between gap-2 text-[11px] text-[#1E1523]">
+                        <li key={index} className="flex justify-between gap-2 text-[11px] text-[#1E1620]">
                           <span className="font-semibold">
                             {item.quantity}x {item.name}
                           </span>
@@ -387,8 +387,8 @@ export function RiderAccessClient({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between rounded-2xl bg-[#331E39] px-3 py-2.5 text-white">
-                  <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wide text-[#C8A2D8]">
+                <div className="flex items-center justify-between rounded-2xl bg-[#402B42] px-3 py-2.5 text-white">
+                  <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wide text-[#DEC4E0]">
                     <Wallet className="h-3.5 w-3.5" />
                     {paid
                       ? "Pago verificado"
@@ -406,12 +406,12 @@ export function RiderAccessClient({
                     href={mapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E0CCE9] bg-white px-3 py-2.5 text-[11px] font-bold text-[#331E39] transition hover:bg-[#F7F4F9]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E0CBE2] bg-white px-3 py-2.5 text-[11px] font-bold text-[#402B42] transition hover:bg-[#FBF7F1]"
                   >
                     <MapPin className="h-3.5 w-3.5" />
                     Ver mapa
                   </a>
-                  <span className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F7F4F9] px-3 py-2.5 text-[11px] font-bold text-[#6B5A72]">
+                  <span className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FBF7F1] px-3 py-2.5 text-[11px] font-bold text-[#52434E]">
                     <Clock3 className="h-3.5 w-3.5" />
                     Envío {money(order.deliveryFee)}
                   </span>
@@ -422,7 +422,7 @@ export function RiderAccessClient({
                     type="button"
                     disabled={busyKey("accept")}
                     onClick={() => runAction(order.id, "accept")}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#331E39] px-4 py-3.5 text-sm font-black text-white transition hover:bg-[#4A2C54] disabled:opacity-60"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#402B42] px-4 py-3.5 text-sm font-black text-white transition hover:bg-[#4A2C54] disabled:opacity-60"
                   >
                     {busyKey("accept") ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -488,18 +488,18 @@ export function RiderAccessClient({
 
       {completed.length > 0 && (
         <section className="pt-2">
-          <h2 className="mb-2 text-xs font-black uppercase tracking-wider text-[#6B5A72]">
+          <h2 className="mb-2 text-xs font-black uppercase tracking-wider text-[#52434E]">
             Entregadas hoy
           </h2>
           <div className="space-y-2">
             {completed.map((order) => (
               <div
                 key={order.id}
-                className="flex items-center justify-between gap-2 rounded-2xl border border-[#E8DFED] bg-white px-3 py-2.5 text-xs"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs"
               >
                 <div>
-                  <p className="font-black text-[#331E39]">{order.orderNumber}</p>
-                  <p className="text-[10px] text-[#6B5A72]">{order.deliveryAddressText}</p>
+                  <p className="font-black text-[#402B42]">{order.orderNumber}</p>
+                  <p className="text-[10px] text-[#52434E]">{order.deliveryAddressText}</p>
                 </div>
                 <span className="font-black text-emerald-700">+{money(order.deliveryFee)}</span>
               </div>
