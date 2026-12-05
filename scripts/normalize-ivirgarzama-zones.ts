@@ -10,6 +10,9 @@
  *   npx tsx scripts/normalize-ivirgarzama-zones.ts --apply   (aplica cambios)
  */
 import type { DeliveryZone } from "@prisma/client";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { prisma } from "../src/lib/prisma";
 
 const CITY_ID = "city_ivirgarzama";
@@ -27,11 +30,11 @@ const MERGE_GROUPS: MergeGroup[] = [
   { keep: "Coliseo Multifuncional Anacleto Rodríguez", remove: ["Coliseo Anacleto Rodríguez y EE.SS. Alex"] },
   { keep: "Cuartel Umopar Naval", remove: ["Cuartel Umopar Naval (Ruta 15 Este)"] },
   { keep: "Distribuidor Oeste Ivirgarzama", remove: ["Distribuidor Oeste Ivirgazama"] },
-  { keep: "Doble Vía Puente Ichilo-Ivirgazama", remove: ["Puente Ivirgarzama"] },
+  { keep: "Doble Vía Puente Ichilo-Ivirgarzama", remove: ["Puente Ivirgarzama", "Doble Vía Puente Ichilo-Ivirgazama"] },
   { keep: "Estación de Servicio Alex (Gasolinera)", remove: ["EE.SS. Alex", "Gasolinera"] },
   { keep: "Estación de Servicio Céspedes Aguilar", remove: ["Estación de Servicio Cespedes Aguilar"] },
   { keep: "Estación de Servicio YPFB Ivirgarzama", remove: ["EE.SS. Ivirgarzama - YPFB"] },
-  { keep: "Farmacia Carrasco (Centro Oficial de Cobro)", remove: ["Farmacia Carrasco (Centro Oficial)"] },
+  { keep: "Farmacia Carrasco (Centro Oficial de Cobro)", remove: ["Farmacia Carrasco (Centro Oficial)", "FARMACIA CARRASCO (Centro Oficial)"] },
   { keep: "Farmacia Ivirgarzama Don Choco", remove: ["Farmacia Don Choco"] },
   { keep: "Farmacia Marañón", remove: ["Farmacia Marañon"] },
   { keep: "Gobierno Autónomo Municipal de Ivirgarzama", remove: ["Gobierno Autonomo Municipal de Ivirgarzama"] },
@@ -56,6 +59,9 @@ const MERGE_GROUPS: MergeGroup[] = [
   { keep: "URBANIZACIÓN ECOLÓGICA", remove: ["Urbanización Ecológica y 3 Pozos"] },
   { keep: "Urbanización Orquídea", remove: ["Urbanización Orquidea"] },
   { keep: "Viaducto Este Ivirgarzama", remove: ["Viaducto Este Ivirgazama"] },
+  { keep: "Confitería DISSNEY", remove: ["Confiteria DISSNEY"] },
+  { keep: "Churrasquería El Chaqueño", remove: ["Churrasqueria El Chaqueño"] },
+  { keep: "CUPE Mundo Acuático", remove: ["CUPE Mundo Acuatico"] },
 ];
 
 const RENAMES: Record<string, string> = {
@@ -98,6 +104,12 @@ async function main() {
 
   console.log(`Zonas actuales: ${zones.length}`);
   console.log(apply ? "MODO: APLICAR" : "MODO: SIMULACIÓN (usa --apply para guardar)");
+
+  if (apply) {
+    const backupPath = join(tmpdir(), `zones-backup-${Date.now()}.json`);
+    writeFileSync(backupPath, JSON.stringify(zones, null, 2), "utf8");
+    console.log(`Backup: ${backupPath}`);
+  }
 
   let merged = 0;
   let missing = 0;
