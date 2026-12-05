@@ -276,6 +276,77 @@ export default async function DashboardPage() {
         </div>
       </section>
 
+      {/* Accesos Super-App estilo PedidosYa / Yango / YAAPS con paleta TropiGO */}
+      <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          {
+            emoji: "🍔",
+            title: "Restaurantes",
+            subtitle: `${merchantsCount} locales`,
+            href: "/dashboard/catalogo",
+            badge: "Menús y Promos",
+          },
+          {
+            emoji: "🛵",
+            title: "Mototaxi & Torito",
+            subtitle: "Desde 10 Bs.",
+            href: "/dashboard/movilidad",
+            badge: "Corta / Larga",
+          },
+          {
+            emoji: "📦",
+            title: "Moto Envíos",
+            subtitle: "Paquetes express",
+            href: "/dashboard/movilidad",
+            badge: "YAAPS Mode",
+          },
+          {
+            emoji: "🏗️",
+            title: "Grúas & Carga",
+            subtitle: "300–3000 kg",
+            href: "/dashboard/movilidad",
+            badge: "Auxilio vial",
+          },
+          {
+            emoji: "📍",
+            title: "Zonas Ivirgarzama",
+            subtitle: `${zonesCount} puntos GPS`,
+            href: "/dashboard/zonas",
+            badge: "Google Maps",
+          },
+          {
+            emoji: "🎁",
+            title: "Ruleta & Premios",
+            subtitle: "Tarjetas QR",
+            href: "/dashboard/fidelidad",
+            badge: "Editable",
+          },
+        ].map((item) => (
+          <Link
+            key={item.title}
+            href={item.href}
+            className="crm-card group flex flex-col justify-between p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#573B59]/40 hover:shadow-md"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#F4ECF5] text-lg dark:bg-[#402B42]">
+                {item.emoji}
+              </span>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-extrabold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                {item.badge}
+              </span>
+            </div>
+            <div className="mt-2.5">
+              <p className="text-xs font-black text-[#1E1620] dark:text-white group-hover:text-[#C84B09] transition-colors">
+                {item.title}
+              </p>
+              <p className="text-[10px] font-semibold text-[#786673] dark:text-[#A494A3]">
+                {item.subtitle}
+              </p>
+            </div>
+          </Link>
+        ))}
+      </section>
+
       {/* KPIs reales */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((kpi) => {

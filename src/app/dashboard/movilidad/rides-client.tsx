@@ -37,9 +37,18 @@ export function RidesClient({
   const [manualPassengerPhone, setManualPassengerPhone] = useState("");
   const [manualOrigin, setManualOrigin] = useState("");
   const [manualDestination, setManualDestination] = useState("");
-  const [manualVehicle, setManualVehicle] = useState<"MOTO" | "TORITO">("MOTO");
-  const [manualFare, setManualFare] = useState(4.0);
+  const [manualVehicle, setManualVehicle] = useState<string>("MOTO");
+  const [manualFare, setManualFare] = useState(10.0);
   const [isCreatingRide, setIsCreatingRide] = useState(false);
+
+  const SERVICE_MODES = [
+    { id: "MOTO", label: "Mototaxi", emoji: "🛵", baseFare: 10, desc: "1 pasajero · Corta/Larga" },
+    { id: "TORITO", label: "Torito", emoji: "🛺", baseFare: 12, desc: "Hasta 3 pasajeros" },
+    { id: "AUTO_TAXI", label: "Auto / Taxi", emoji: "🚕", baseFare: 15, desc: "Hasta 4 pasajeros" },
+    { id: "MOTO_ENVIO", label: "Moto Envío", emoji: "📦", baseFare: 10, desc: "Paquetes y mandados" },
+    { id: "CARGA_LIVIANA", label: "Carga 300-1000kg", emoji: "🚚", baseFare: 30, desc: "Mudanzas y envíos" },
+    { id: "GRUA_PLANCHA", label: "Grúa / Auxilio", emoji: "🏗️", baseFare: 80, desc: "Plancha / Pluma vial" },
+  ];
 
   const statusConfig: Record<string, { label: string; color: string }> = {
     SOLICITADO: {
@@ -161,29 +170,54 @@ export function RidesClient({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-display text-xl font-bold text-[#1E1620]">
-              Despacho de Mototaxis & Toritos
-            </h1>
-            <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-              Ivirgarzama Movilidad
+      {/* Header estilo Super-App (Yango / YAAPS / TropiGO) */}
+      <div className="rounded-3xl bg-gradient-to-r from-[#573B59] to-emerald-700 p-5 sm:p-6 text-white shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+              TropiGO Movilidad & Auxilio · Ivirgarzama
             </span>
+            <h1 className="font-display text-xl sm:text-2xl font-black tracking-tight">
+              Mototaxis, Toritos, Envíos, Carga y Grúas
+            </h1>
+            <p className="text-xs text-white/80 mt-0.5">
+              Despacho multifunción en tiempo real con tarifa mínima garantizada de 10 Bs.
+            </p>
           </div>
-          <p className="text-xs text-[#786673] mt-0.5">
-            Asignación de carreras urbanas e interprovinciales con tarifas calculadas en Bs.
-          </p>
+
+          <button
+            onClick={() => setIsManualModalOpen(true)}
+            className="flex items-center gap-1.5 bg-white text-[#573B59] hover:bg-emerald-50 font-bold text-xs px-4 py-2.5 rounded-full shadow-xs transition-colors shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nueva Solicitud</span>
+          </button>
         </div>
 
-        <button
-          onClick={() => setIsManualModalOpen(true)}
-          className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nueva Carrera Manual</span>
-        </button>
+        {/* Selector rápido multifunción estilo YAAPS / Yango */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {SERVICE_MODES.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => {
+                setManualVehicle(mode.id);
+                setManualFare(mode.baseFare);
+                setIsManualModalOpen(true);
+              }}
+              className="text-left rounded-2xl bg-white/12 hover:bg-white/20 backdrop-blur border border-white/15 p-3 transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-lg">{mode.emoji}</span>
+                <span className="text-[10px] font-black bg-emerald-500/90 text-white px-2 py-0.5 rounded-full">
+                  Desde {mode.baseFare} Bs
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs font-bold text-white truncate">{mode.label}</p>
+              <p className="text-[10px] text-white/75 truncate">{mode.desc}</p>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Filtros y Buscador */}
@@ -402,18 +436,22 @@ export function RidesClient({
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="font-bold text-[#52434E]">Vehículo</label>
+                  <label className="font-bold text-[#52434E]">Modalidad / Vehículo</label>
                   <select
                     value={manualVehicle}
                     onChange={(e) => {
-                      const v = e.target.value as "MOTO" | "TORITO";
+                      const v = e.target.value;
                       setManualVehicle(v);
-                      setManualFare(v === "MOTO" ? 4.0 : 5.0);
+                      const found = SERVICE_MODES.find((m) => m.id === v);
+                      setManualFare(found ? found.baseFare : 10.0);
                     }}
                     className="w-full px-3 py-1.5 border border-[#E6D9C8] rounded-xl font-medium"
                   >
-                    <option value="MOTO">🛵 Mototaxi</option>
-                    <option value="TORITO">🛺 Torito</option>
+                    {SERVICE_MODES.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.emoji} {m.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

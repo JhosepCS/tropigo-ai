@@ -22,52 +22,79 @@ export const servicesTool: IAssistantTool = {
         orderBy: { order: "asc" },
       });
 
-      // 2. Servicios esenciales de la plataforma TropiGO en Ivirgarzama
+      // 2. Servicios multifunción de TropiGO en Ivirgarzama (tarifa mínima 10 Bs.)
       const coreServices = [
         {
           id: "srv_delivery_comida",
-          nombre: "Delivery de Restaurantes y Comida Criolla",
+          nombre: "Delivery de Restaurantes y Comida",
           descripcion:
-            "Envío rápido de pollo a la broaster, almuerzos, pique macho y comida rápida desde restaurantes afiliados de Ivirgarzama.",
-          tarifaBaseBs: 5.0,
+            "Envío rápido de pollo a la broaster, almuerzos, pique macho, bebidas y comida rápida desde restaurantes de Ivirgarzama.",
+          tarifaBaseBs: 10.0,
           tiempoAproximadoMinutos: 25,
-          condiciones: "Entrega puerta a puerta en radio urbano y comunidades periféricas.",
+          condiciones: "Tarifa mínima 10 Bs. Entrega puerta a puerta.",
         },
         {
           id: "srv_farmacia_abarrotes",
-          nombre: "Compras de Farmacia y Abarrotes",
+          nombre: "Compras de Farmacia, Abarrotes y Regalos",
           descripcion:
-            "Compra y despacho de medicamentos de venta libre, productos de primeros auxilios y artículos de primera necesidad.",
-          tarifaBaseBs: 5.0,
+            "Compra y despacho de medicamentos de venta libre, abarrotes, regalos y artículos de primera necesidad.",
+          tarifaBaseBs: 10.0,
           tiempoAproximadoMinutos: 20,
-          condiciones: "No se suministran medicamentos controlados sin receta médica previa.",
+          condiciones: "Tarifa mínima 10 Bs. Medicamentos controlados requieren receta.",
         },
         {
-          id: "srv_mandados_express",
-          nombre: "Mandados y Encomiendas Express",
+          id: "srv_moto_envios",
+          nombre: "Moto Envíos, Paquetes y Mandados Express",
           descripcion:
-            "Diligencias personalizadas, pagos de servicios básicos, retiro de paquetes en terminal y compras específicas.",
-          tarifaBaseBs: 7.0,
-          tiempoAproximadoMinutos: 25,
-          condiciones: "Indicar claramente el encargo y monto estimado en efectivo.",
+            "Envío urgente de paquetes, sobres, regalos, encomiendas, pagos de servicios y retiros en terminal.",
+          tarifaBaseBs: 10.0,
+          tiempoAproximadoMinutos: 20,
+          condiciones: "Tarifa mínima 10 Bs. Indicar punto de recojo y entrega.",
         },
         {
           id: "srv_mototaxi",
           nombre: "Movilidad en Mototaxi (Individual)",
           descripcion:
-            "Traslado rápido y seguro de un pasajero por las principales avenidas y barrios de Ivirgarzama.",
-          tarifaBaseBs: 4.0,
+            "Traslado rápido y seguro de 1 pasajero por todo Ivirgarzama.",
+          tarifaBaseBs: 10.0,
           tiempoAproximadoMinutos: 15,
-          condiciones: "Capacidad para 1 pasajero.",
+          condiciones: "Carrera mínima 10 Bs. Capacidad 1 pasajero.",
         },
         {
           id: "srv_torito_trimovil",
           nombre: "Movilidad en Torito Trimóvil",
           descripcion:
-            "Traslado en motocarro techado con capacidad para hasta 3 pasajeros o transporte de víveres y bolsas de mercado.",
-          tarifaBaseBs: 5.0,
+            "Traslado en motocarro techado para hasta 3 pasajeros o bolsas de mercado.",
+          tarifaBaseBs: 10.0,
           tiempoAproximadoMinutos: 20,
-          condiciones: "Capacidad para hasta 3 pasajeros o carga moderada.",
+          condiciones: "Mínimo 10 Bs. + recargo Torito según distancia.",
+        },
+        {
+          id: "srv_auto_taxi",
+          nombre: "Auto / Taxi Privado (hasta 4 pasajeros)",
+          descripcion:
+            "Traslado cómodo en vehículo para hasta 4 pasajeros o viajes con equipaje en Ivirgarzama y carretera.",
+          tarifaBaseBs: 15.0,
+          tiempoAproximadoMinutos: 20,
+          condiciones: "Sujeto a disponibilidad de unidad; cotización según distancia.",
+        },
+        {
+          id: "srv_carga_mudanza",
+          nombre: "Carga y Mudanza (300 kg a 3000 kg)",
+          descripcion:
+            "Transporte de carga liviana y pesada (300 kg, 600 kg, 1000 kg, 2000 kg, 3000 kg) para mudanzas y mercadería.",
+          tarifaBaseBs: 30.0,
+          tiempoAproximadoMinutos: 35,
+          condiciones: "Requiere indicar peso aproximado y punto de carga/descarga.",
+        },
+        {
+          id: "srv_grua_auxilio",
+          nombre: "Grúa y Auxilio Vial (Plancha / Pluma)",
+          descripcion:
+            "Servicio de grúa plancha o pluma para remolque de motos, autos y auxilio mecánico en Ivirgarzama y ruta RN4/RN15.",
+          tarifaBaseBs: 80.0,
+          tiempoAproximadoMinutos: 35,
+          condiciones: "Requiere ubicación GPS exacta y tipo de vehículo; se coordina con operador.",
         },
       ];
 
