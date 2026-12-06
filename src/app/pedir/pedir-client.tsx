@@ -3538,6 +3538,23 @@ export function PedirClient({
                 <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
               </button>
 
+              <a
+                href="/tropigo.apk"
+                download="TropiGO.apk"
+                className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#FFFDF9]"
+              >
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F0FBF4] text-[#004D2E]">
+                    <Phone className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h4 className="text-xs font-black text-[#1E1620] sm:text-sm">Descargar App Android (APK)</h4>
+                    <p className="text-[11px] text-[#786673]">Instala TropiGO directo en tu celular</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
+              </a>
+
               <Link
                 href="https://wa.me/59157770679?text=Hola%20TropiBot%2C%20necesito%20ayuda%20con%20mi%20cuenta"
                 target="_blank"

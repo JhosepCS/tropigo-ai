@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LocateFixed, Layers, MapPin, Navigation, Search } from "lucide-react";
+import {
+  Crosshair,
+  Eye,
+  EyeOff,
+  Layers,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Search,
+} from "lucide-react";
 
 export const IVIRGARZAMA_CENTER = {
   lat: -17.035028123456595,
@@ -57,14 +66,61 @@ export function classifyRideDistance(roadKm: number): {
   return { type, label, etaMinutes, motoFare };
 }
 
+function getCategoryPinEmoji(cat?: string): string {
+  switch ((cat || "").toUpperCase()) {
+    case "RESTAURANTE":
+      return "🍽️";
+    case "HOSPITAL":
+      return "🏥";
+    case "HOTEL":
+      return "🏨";
+    case "MERCADO":
+      return "🛒";
+    case "TIENDA":
+      return "🏪";
+    case "EDUCACION":
+      return "🎓";
+    case "TERMINAL":
+      return "🚌";
+    case "CALLE":
+      return "🛣️";
+    case "RESIDENCIAL":
+      return "🏘️";
+    default:
+      return "📍";
+  }
+}
+
+function findNearestPlaceLabel(
+  lat: number,
+  lng: number,
+  zones: MapZonePoint[]
+): string {
+  if (!zones || zones.length === 0) {
+    return `Pin (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+  }
+  let best: MapZonePoint | null = null;
+  let bestKm = Infinity;
+  for (const z of zones) {
+    const d = haversineKm({ lat, lng }, { lat: z.lat, lng: z.lng });
+    if (d < bestKm) {
+      bestKm = d;
+      best = z;
+    }
+  }
+  if (!best) return `Pin (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+  const meters = Math.round(bestKm * 1000);
+  if (meters <= 45) return best.name;
+  if (meters <= 450) return `Cerca de ${best.name} (~${meters} m)`;
+  return `Ivirgarzama (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+}
+
 interface IvirgarzamaInteractiveMapProps {
   mode: "single" | "route" | "tracking";
   heightClass?: string;
   zones?: MapZonePoint[];
-  // Modo single
   selectedPoint?: MapCoord | null;
   onSelectPoint?: (point: MapCoord) => void;
-  // Modo route / tracking
   origin?: MapCoord | null;
   destination?: MapCoord | null;
   riderLocation?: MapCoord | null;
@@ -88,12 +144,18 @@ export function IvirgarzamaInteractiveMap({
   const mapRef = useRef<any>(null);
   const tileLayerRef = useRef<any>(null);
   const markersLayerRef = useRef<any>(null);
+  const poiLayerRef = useRef<any>(null);
 
   const [satellite, setSatellite] = useState(false);
+  const [showPois, setShowPois] = useState(true);
   const [activePinMode, setActivePinMode] = useState<"origin" | "destination">("destination");
   const [placeQuery, setPlaceQuery] = useState("");
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [mapReady, setMapReady] = useState(false);
+
+  // Ruta real por calles (OSRM)
+  const [routePolyline, setRoutePolyline] = useState<[number, number][] | null>(null);
+  const [osrmRoadKm, setOsrmRoadKm] = useState<number | null>(null);
 
   const filteredZones = useMemo(() => {
     const q = placeQuery.trim().toLowerCase();
@@ -102,10 +164,55 @@ export function IvirgarzamaInteractiveMap({
       .filter(
         (z) =>
           z.name.toLowerCase().includes(q) ||
-          (z.streets && z.streets.toLowerCase().includes(q))
+          (z.streets && z.streets.toLowerCase().includes(q)) ||
+          (z.category && z.category.toLowerCase().includes(q))
       )
-      .slice(0, 6);
+      .slice(0, 7);
   }, [placeQuery, zones]);
+
+  // Calcular ruta real siguiendo las calles de Ivirgarzama con OSRM
+  useEffect(() => {
+    if (mode === "single" || !origin || !destination) {
+      setRoutePolyline(null);
+      setOsrmRoadKm(null);
+      return;
+    }
+
+    const straight = haversineKm(origin, destination);
+    if (straight < 0.02) {
+      setRoutePolyline([
+        [origin.lat, origin.lng],
+        [destination.lat, destination.lng],
+      ]);
+      setOsrmRoadKm(0.1);
+      return;
+    }
+
+    const controller = new AbortController();
+    const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+
+    fetch(url, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        const route = json?.routes?.[0];
+        if (route?.geometry?.coordinates?.length) {
+          const latLngs: [number, number][] = route.geometry.coordinates.map(
+            (c: [number, number]) => [c[1], c[0]]
+          );
+          setRoutePolyline(latLngs);
+          setOsrmRoadKm(Math.round((Number(route.distance) / 1000) * 100) / 100);
+        } else {
+          setRoutePolyline(null);
+          setOsrmRoadKm(null);
+        }
+      })
+      .catch(() => {
+        setRoutePolyline(null);
+        setOsrmRoadKm(null);
+      });
+
+    return () => controller.abort();
+  }, [mode, origin?.lat, origin?.lng, destination?.lat, destination?.lng]);
 
   const routeMetrics = useMemo(() => {
     if (mode === "single") {
@@ -114,19 +221,22 @@ export function IvirgarzamaInteractiveMap({
       const roadKm = Math.round(straight * 1.25 * 100) / 100;
       return {
         roadKm,
+        isExactRoute: false,
         ...classifyRideDistance(roadKm),
       };
     }
     if (!origin || !destination) return null;
     const straight = haversineKm(origin, destination);
-    const roadKm = Math.round(straight * 1.25 * 100) / 100;
+    const roadKm =
+      osrmRoadKm != null ? osrmRoadKm : Math.round(straight * 1.25 * 100) / 100;
     return {
       roadKm,
+      isExactRoute: osrmRoadKm != null,
       ...classifyRideDistance(roadKm),
     };
-  }, [mode, selectedPoint, origin, destination]);
+  }, [mode, selectedPoint, origin, destination, osrmRoadKm]);
 
-  // Inicializar Leaflet en el cliente
+  // Inicializar Leaflet y ResizeObserver (evita cortes dentro de modales/tabs)
   useEffect(() => {
     if (typeof window === "undefined" || !containerRef.current) return;
 
@@ -139,6 +249,8 @@ export function IvirgarzamaInteractiveMap({
     }
 
     let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
+
     import("leaflet").then((LModule) => {
       if (cancelled || !containerRef.current || mapRef.current) return;
       const L = LModule.default || LModule;
@@ -163,20 +275,32 @@ export function IvirgarzamaInteractiveMap({
         attribution: "© Google Maps · Ivirgarzama",
       }).addTo(map);
 
+      const poiLayer = L.layerGroup().addTo(map);
       const markersLayer = L.layerGroup().addTo(map);
 
       mapRef.current = map;
       tileLayerRef.current = tileLayer;
+      poiLayerRef.current = poiLayer;
       markersLayerRef.current = markersLayer;
       setMapReady(true);
+
+      setTimeout(() => map.invalidateSize(), 150);
+      if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+        resizeObserver = new ResizeObserver(() => {
+          mapRef.current?.invalidateSize();
+        });
+        resizeObserver.observe(containerRef.current);
+      }
     });
 
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
         tileLayerRef.current = null;
+        poiLayerRef.current = null;
         markersLayerRef.current = null;
       }
     };
@@ -191,7 +315,7 @@ export function IvirgarzamaInteractiveMap({
     tileLayerRef.current.setUrl(url);
   }, [satellite, mapReady]);
 
-  // Escuchar clics en el mapa
+  // Clic en el mapa con geocodificación inversa local de Ivirgarzama
   useEffect(() => {
     if (!mapReady || !mapRef.current || mode === "tracking") return;
     const map = mapRef.current;
@@ -201,7 +325,7 @@ export function IvirgarzamaInteractiveMap({
       const coord: MapCoord = {
         lat: Number(lat.toFixed(6)),
         lng: Number(lng.toFixed(6)),
-        label: `Pin (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+        label: findNearestPlaceLabel(lat, lng, zones),
       };
       if (mode === "single") {
         onSelectPoint?.(coord);
@@ -216,9 +340,52 @@ export function IvirgarzamaInteractiveMap({
     return () => {
       map.off("click", handleClick);
     };
-  }, [mapReady, mode, activePinMode, onSelectPoint, onSelectOrigin, onSelectDestination]);
+  }, [mapReady, mode, activePinMode, zones, onSelectPoint, onSelectOrigin, onSelectDestination]);
 
-  // Dibujar marcadores y línea de ruta
+  // Capa de negocios / calles reales de Google Maps en Ivirgarzama (clicables)
+  useEffect(() => {
+    if (!mapReady || !poiLayerRef.current) return;
+    let cancelled = false;
+
+    import("leaflet").then((LModule) => {
+      if (cancelled || !poiLayerRef.current) return;
+      const L = LModule.default || LModule;
+      const layer = poiLayerRef.current;
+      layer.clearLayers();
+
+      if (!showPois || mode === "tracking" || zones.length === 0) return;
+
+      for (const z of zones) {
+        const emoji = getCategoryPinEmoji(z.category);
+        const icon = L.divIcon({
+          className: "tropigo-poi-dot",
+          html: `<div title="${z.name}" style="width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.92);border:1.5px solid #402B42;box-shadow:0 2px 5px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;">${emoji}</div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+        });
+
+        const marker = L.marker([z.lat, z.lng], { icon }).addTo(layer);
+        marker.bindTooltip(`${z.name}`, { direction: "top", offset: [0, -10] });
+        marker.on("click", (ev: any) => {
+          L.DomEvent.stopPropagation(ev);
+          const coord: MapCoord = { lat: z.lat, lng: z.lng, label: z.name };
+          if (mode === "single") {
+            onSelectPoint?.(coord);
+          } else if (activePinMode === "origin") {
+            onSelectOrigin?.(coord);
+          } else {
+            onSelectDestination?.(coord);
+          }
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapReady, showPois, mode, zones, activePinMode, onSelectPoint, onSelectOrigin, onSelectDestination]);
+
+  // Marcadores principales (Origen, Destino, Repartidor) y ruta
   useEffect(() => {
     if (!mapReady || !mapRef.current || !markersLayerRef.current) return;
     let cancelled = false;
@@ -232,9 +399,9 @@ export function IvirgarzamaInteractiveMap({
       const makeIcon = (bg: string, emoji: string) =>
         L.divIcon({
           className: "tropigo-map-pin",
-          html: `<div style="width:32px;height:32px;border-radius:9999px;background:${bg};color:#fff;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:15px;">${emoji}</div>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
+          html: `<div style="width:34px;height:34px;border-radius:9999px;background:${bg};color:#fff;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:16px;">${emoji}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
         });
 
       const bounds: [number, number][] = [];
@@ -243,6 +410,7 @@ export function IvirgarzamaInteractiveMap({
         const m = L.marker([selectedPoint.lat, selectedPoint.lng], {
           icon: makeIcon("#C84B09", "📍"),
           draggable: true,
+          zIndexOffset: 500,
         }).addTo(layer);
         m.bindTooltip(selectedPoint.label || "Punto de entrega", { direction: "top" });
         m.on("dragend", () => {
@@ -250,7 +418,7 @@ export function IvirgarzamaInteractiveMap({
           onSelectPoint?.({
             lat: Number(pos.lat.toFixed(6)),
             lng: Number(pos.lng.toFixed(6)),
-            label: `Pin (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`,
+            label: findNearestPlaceLabel(pos.lat, pos.lng, zones),
           });
         });
         bounds.push([selectedPoint.lat, selectedPoint.lng]);
@@ -261,6 +429,7 @@ export function IvirgarzamaInteractiveMap({
           const m = L.marker([origin.lat, origin.lng], {
             icon: makeIcon("#004D2E", "🟢"),
             draggable: mode === "route",
+            zIndexOffset: 500,
           }).addTo(layer);
           m.bindTooltip(origin.label || "Origen", { direction: "top" });
           if (mode === "route") {
@@ -269,7 +438,7 @@ export function IvirgarzamaInteractiveMap({
               onSelectOrigin?.({
                 lat: Number(pos.lat.toFixed(6)),
                 lng: Number(pos.lng.toFixed(6)),
-                label: `Origen (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`,
+                label: findNearestPlaceLabel(pos.lat, pos.lng, zones),
               });
             });
           }
@@ -280,6 +449,7 @@ export function IvirgarzamaInteractiveMap({
           const m = L.marker([destination.lat, destination.lng], {
             icon: makeIcon("#C84B09", "🏁"),
             draggable: mode === "route",
+            zIndexOffset: 500,
           }).addTo(layer);
           m.bindTooltip(destination.label || "Destino", { direction: "top" });
           if (mode === "route") {
@@ -288,7 +458,7 @@ export function IvirgarzamaInteractiveMap({
               onSelectDestination?.({
                 lat: Number(pos.lat.toFixed(6)),
                 lng: Number(pos.lng.toFixed(6)),
-                label: `Destino (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`,
+                label: findNearestPlaceLabel(pos.lat, pos.lng, zones),
               });
             });
           }
@@ -296,23 +466,32 @@ export function IvirgarzamaInteractiveMap({
         }
 
         if (origin && destination) {
-          L.polyline(
-            [
-              [origin.lat, origin.lng],
-              [destination.lat, destination.lng],
-            ],
-            {
-              color: "#C84B09",
-              weight: 4,
-              dashArray: "8, 8",
-              opacity: 0.9,
-            }
-          ).addTo(layer);
+          const pathCoords: [number, number][] =
+            routePolyline && routePolyline.length >= 2
+              ? routePolyline
+              : [
+                  [origin.lat, origin.lng],
+                  [destination.lat, destination.lng],
+                ];
+
+          // Borde blanco + trazo naranja TropiGO estilo Uber/Yango
+          L.polyline(pathCoords, {
+            color: "#FFFFFF",
+            weight: 7,
+            opacity: 0.9,
+          }).addTo(layer);
+          L.polyline(pathCoords, {
+            color: "#C84B09",
+            weight: 4,
+            dashArray: routePolyline ? undefined : "8, 8",
+            opacity: 0.95,
+          }).addTo(layer);
         }
 
         if (riderLocation) {
           const r = L.marker([riderLocation.lat, riderLocation.lng], {
             icon: makeIcon("#402B42", "🛵"),
+            zIndexOffset: 600,
           }).addTo(layer);
           r.bindTooltip("Repartidor / Conductor en camino", { direction: "top" });
           bounds.push([riderLocation.lat, riderLocation.lng]);
@@ -320,7 +499,7 @@ export function IvirgarzamaInteractiveMap({
       }
 
       if (bounds.length >= 2) {
-        mapRef.current.fitBounds(bounds, { padding: [36, 36], maxZoom: 17 });
+        mapRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 17 });
       } else if (bounds.length === 1) {
         mapRef.current.setView(bounds[0], Math.max(16, mapRef.current.getZoom()));
       }
@@ -329,7 +508,7 @@ export function IvirgarzamaInteractiveMap({
     return () => {
       cancelled = true;
     };
-  }, [mapReady, mode, selectedPoint, origin, destination, riderLocation]);
+  }, [mapReady, mode, selectedPoint, origin, destination, riderLocation, routePolyline, zones]);
 
   const handleUseGps = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -339,10 +518,13 @@ export function IvirgarzamaInteractiveMap({
     setGpsStatus("Obteniendo GPS...");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const nearest = findNearestPlaceLabel(lat, lng, zones);
         const coord: MapCoord = {
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6)),
-          label: "Mi ubicación GPS actual",
+          lat,
+          lng,
+          label: nearest.startsWith("Ivirgarzama") ? "Mi ubicación GPS actual" : nearest,
         };
         setGpsStatus(null);
         if (mode === "single") {
@@ -359,6 +541,10 @@ export function IvirgarzamaInteractiveMap({
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
+  };
+
+  const handleRecenter = () => {
+    mapRef.current?.setView([IVIRGARZAMA_CENTER.lat, IVIRGARZAMA_CENTER.lng], 16);
   };
 
   const handlePickZone = (z: MapZonePoint) => {
@@ -430,7 +616,9 @@ export function IvirgarzamaInteractiveMap({
                       onClick={() => handlePickZone(z)}
                       className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-[#FDF6EC]"
                     >
-                      <span className="truncate font-bold text-[#1E1620]">📍 {z.name}</span>
+                      <span className="truncate font-bold text-[#1E1620]">
+                        {getCategoryPinEmoji(z.category)} {z.name}
+                      </span>
                       <span className="shrink-0 text-[10px] font-semibold text-[#786673]">
                         {z.streets || "Ivirgarzama"}
                       </span>
@@ -456,20 +644,49 @@ export function IvirgarzamaInteractiveMap({
         <p className="text-[11px] font-semibold text-[#C84B09]">{gpsStatus}</p>
       )}
 
-      <div className={`relative w-full overflow-hidden rounded-2xl border border-[#E6D9C8] bg-[#EFE4D6] shadow-sm ${heightClass}`}>
+      <div
+        className={`relative w-full overflow-hidden rounded-2xl border border-[#E6D9C8] bg-[#EFE4D6] shadow-sm ${heightClass}`}
+      >
         <div ref={containerRef} className="h-full w-full z-0" />
 
-        {/* Botón Satélite / Calles */}
-        <button
-          type="button"
-          onClick={() => setSatellite((s) => !s)}
-          className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-[#1E1620] shadow border border-[#E6D9C8]"
-        >
-          <Layers className="w-3 h-3 text-[#402B42]" />
-          {satellite ? "Mapa Calles" : "Satélite"}
-        </button>
+        {/* Controles superiores flotantes */}
+        <div className="absolute right-3 top-3 z-[400] flex flex-col items-end gap-1.5">
+          <div className="flex items-center gap-1.5">
+            {mode !== "tracking" && zones.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowPois((s) => !s)}
+                className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-[#1E1620] shadow border border-[#E6D9C8]"
+              >
+                {showPois ? (
+                  <Eye className="w-3 h-3 text-[#004D2E]" />
+                ) : (
+                  <EyeOff className="w-3 h-3 text-[#786673]" />
+                )}
+                Lugares ({zones.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSatellite((s) => !s)}
+              className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-[#1E1620] shadow border border-[#E6D9C8]"
+            >
+              <Layers className="w-3 h-3 text-[#402B42]" />
+              {satellite ? "Calles" : "Satélite"}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={handleRecenter}
+            title="Centrar en Plaza Principal"
+            className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#402B42] shadow border border-[#E6D9C8]"
+          >
+            <Crosshair className="w-3 h-3" />
+            Centro
+          </button>
+        </div>
 
-        {/* Tarjeta flotante de distancia y tipo de carrera */}
+        {/* Tarjeta flotante de distancia real y tipo de carrera */}
         {routeMetrics && (
           <div className="absolute bottom-3 left-3 right-3 z-[400] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6D9C8] bg-white/95 px-3 py-2 shadow-md backdrop-blur-sm">
             <div className="flex items-center gap-2">
@@ -483,9 +700,10 @@ export function IvirgarzamaInteractiveMap({
               <div>
                 <p className="text-[10px] font-black uppercase tracking-wider text-[#402B42]">
                   {routeMetrics.label} · {routeMetrics.roadKm.toFixed(2)} km
+                  {routeMetrics.isExactRoute ? " (por calles)" : ""}
                 </p>
                 <p className="text-[10px] font-semibold text-[#786673]">
-                  Tiempo est.: ~{routeMetrics.etaMinutes} min · Base desde 10.00 Bs.
+                  Tiempo est.: ~{routeMetrics.etaMinutes} min · Mínimo 10.00 Bs.
                 </p>
               </div>
             </div>
@@ -498,7 +716,7 @@ export function IvirgarzamaInteractiveMap({
 
       {mode !== "tracking" && (
         <p className="text-[10px] text-[#786673]">
-          Toca cualquier calle o negocio en el mapa (o arrastra el pin) para fijar tu punto exacto en Ivirgarzama.
+          Toca cualquier calle, ícono de negocio o arrastra el pin para fijar tu punto exacto en Ivirgarzama.
         </p>
       )}
     </div>
