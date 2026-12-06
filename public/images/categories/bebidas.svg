@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="32" fill="#F4F4F5"/>
+  <ellipse cx="120" cy="196" rx="68" ry="12" fill="#E4E4E7"/>
+  <!-- Botella vidrio -->
+  <path d="M88 52h22v22l12 22v88c0 6-5 10-11 10H87c-6 0-11-4-11-10V96l12-22V52z" fill="#54801A"/>
+  <rect x="86" y="42" width="26" height="12" rx="4" fill="#FFCB3D"/>
+  <rect x="78" y="114" width="42" height="36" rx="4" fill="#F6F2E7"/>
+  <rect x="85" y="124" width="28" height="6" rx="3" fill="#280119"/>
+  <rect x="89" y="135" width="20" height="5" rx="2.5" fill="#9BC53D"/>
+  <!-- Lata fría -->
+  <rect x="132" y="104" width="44" height="84" rx="10" fill="#C84B09"/>
+  <rect x="132" y="104" width="44" height="9" rx="4" fill="#E4E4E7"/>
+  <rect x="132" y="180" width="44" height="8" rx="4" fill="#D4D4D8"/>
+  <path d="M138 134h32v28h-32z" fill="#FFCB3D" opacity="0.9"/>
+  <circle cx="154" cy="148" r="8" fill="#FFFFFF" opacity="0.85"/>
+  <!-- Highlight vidrio -->
+  <rect x="84" y="96" width="5" height="72" rx="2.5" fill="#FFFFFF" opacity="0.35"/>
+</svg>

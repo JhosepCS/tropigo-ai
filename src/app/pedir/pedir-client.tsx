@@ -223,10 +223,9 @@ type PortalTab =
   | "envios"
   | "premios";
 
-// Componente Oficial Logo TropiGO (según branding oficial del proyecto)
+// Componente Oficial Logo TropiGO (Morado #280119, Aguacate #54801A, Mango #FFCB3D, Crema #F6F2E7)
 function TropiGOLogo({
-  size = 36,
-  bg = "bg-[#004D2E]",
+  size = 38,
   className = "",
 }: {
   size?: number;
@@ -236,20 +235,30 @@ function TropiGOLogo({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`rounded-2xl flex items-center justify-center shadow-sm select-none shrink-0 overflow-hidden ${bg} ${className}`}
+      className={`rounded-[24%] bg-[#54801A] flex items-center justify-center shadow-sm select-none shrink-0 overflow-hidden ${className}`}
     >
-      <svg
-        viewBox="0 0 100 100"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full p-1.5"
-      >
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+        {/* Remate derecho blanco de la barra superior */}
         <path
-          d="M20 28C20 23.58 23.58 20 28 20H72C76.42 20 80 23.58 80 28C80 32.42 76.42 36 72 36H57.5L50 82C49.3 86.42 45.4 89.6 40.9 89.1C36.48 88.6 33.3 84.7 34 80.2L41.5 36H28C23.58 36 20 32.42 20 28Z"
-          fill="white"
+          d="M52 24H76C80.97 24 85 28.03 85 33C85 37.97 80.97 42 76 42H52V24Z"
+          fill="#FFFFFF"
+        />
+        {/* T inclinada en Mango #FFCB3D */}
+        <path
+          d="M21 24H60C64.97 24 69 28.03 69 33C69 37.97 64.97 42 60 42H51.5L43.8 79.2C42.9 83.55 39.06 86.6 34.62 86.2C30.18 85.8 26.95 81.9 27.65 77.45L33.5 42H21C16.03 42 12 37.97 12 33C12 28.03 16.03 24 21 24Z"
+          fill="#FFCB3D"
         />
       </svg>
     </div>
+  );
+}
+
+function TropiGOWordmark({ dark = false }: { dark?: boolean }) {
+  return (
+    <span className="font-display italic font-extrabold tracking-tight leading-none select-none">
+      <span className={dark ? "text-[#280119]" : "text-white"}>Tropi</span>
+      <span className={dark ? "text-[#54801A]" : "text-[#9BC53D]"}>GO</span>
+    </span>
   );
 }
 
@@ -590,16 +599,22 @@ export function PedirClient({
     }
   };
 
-  // Subcategorías estilo Chips circulares PedidosYa
-  const quickCategories = [
-    { label: "Todos", emoji: "✨", cat: "TODOS" },
-    { label: "Restaurantes", emoji: "🍔", cat: "Restaurante" },
-    { label: "Pollos", emoji: "🍗", query: "pollo" },
-    { label: "Burgers", emoji: "🍔", query: "hamburguesa" },
-    { label: "Majaditos", emoji: "🍲", query: "majadito" },
-    { label: "Helados", emoji: "🍦", query: "helado" },
-    { label: "Farmacia", emoji: "💊", cat: "Farmacia" },
-    { label: "Mandados", emoji: "📦", cat: "Mandados" },
+  // Categorías estilo PedidosYa con ilustraciones reales (sin emojis)
+  const quickCategories: Array<{
+    label: string;
+    image: string;
+    cat?: string;
+    query?: string;
+    tab?: PortalTab;
+  }> = [
+    { label: "Restaurantes", image: "/images/categories/restaurantes.jpg", cat: "Restaurante" },
+    { label: "Súper", image: "/images/categories/super.jpg", cat: "TODOS", query: "" },
+    { label: "Farmacias", image: "/images/categories/farmacias.jpg", cat: "Farmacia" },
+    { label: "Bebidas", image: "/images/categories/bebidas.svg", query: "bebida" },
+    { label: "Café & Postres", image: "/images/categories/cafe.jpg", query: "helado" },
+    { label: "Tiendas", image: "/images/categories/tiendas.jpg", cat: "Mandados" },
+    { label: "Viajes", image: "/images/categories/viajes.jpg", tab: "viajes" },
+    { label: "Envíos", image: "/images/categories/envios.svg", tab: "envios" },
   ];
 
   // Locales reales cargados desde la base de datos
@@ -1040,25 +1055,25 @@ export function PedirClient({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FDF6EC] pb-24 font-sans text-[#1E1620] sm:pb-12">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#F6F2E7] pb-28 font-sans text-[#280119] sm:pb-12">
       {/* ============================================================== */}
-      {/* 1. HEADER PREMIUM TROPIGO (DESIGN SYSTEM STITCH) */}
+      {/* 1. HEADER OFICIAL TROPIGO (PALETA MORADO / AGUACATE / MANGO) */}
       {/* ============================================================== */}
-      <header className="relative overflow-hidden rounded-b-[2.25rem] bg-gradient-to-br from-[#402B42] via-[#4A314C] to-[#2A1B2C] px-4 pb-7 pt-4 text-white shadow-2xl sm:px-6">
-        {/* Destellos sutiles y formas curvas */}
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#F5C22B]/15 blur-3xl" />
-        <div className="pointer-events-none absolute -left-20 top-24 h-72 w-72 rounded-full bg-[#C84B09]/20 blur-3xl" />
-        <div className="pointer-events-none absolute right-10 bottom-0 h-40 w-40 rounded-full bg-[#004D2E]/30 blur-3xl" />
+      <header className="relative overflow-hidden rounded-b-[1.75rem] bg-[#280119] px-4 pb-5 pt-[max(0.9rem,env(safe-area-inset-top))] text-white shadow-xl sm:px-6">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-[#54801A]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 top-20 h-60 w-60 rounded-full bg-[#FFCB3D]/15 blur-3xl" />
 
-        <div className="relative z-10 mx-auto max-w-6xl space-y-3.5">
-          {/* Navegación de escritorio (Inicio Web) */}
+        <div className="relative z-10 mx-auto max-w-6xl space-y-3">
+          {/* Navegación de escritorio */}
           <div className="hidden items-center justify-between gap-4 lg:flex">
             <button onClick={() => goTab("inicio")} className="flex items-center gap-2.5">
-              <TropiGOLogo size={40} bg="bg-[#004D2E]" />
+              <TropiGOLogo size={40} />
               <div className="text-left">
-                <p className="font-display text-lg font-bold leading-none text-white">TropiGO</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F5C22B]">
-                  Ivirgarzama
+                <p className="text-xl leading-none">
+                  <TropiGOWordmark />
+                </p>
+                <p className="mt-0.5 text-[10px] font-semibold tracking-wide text-[#FFCB3D]">
+                  Tu delivery tropical, rápido y fresco
                 </p>
               </div>
             </button>
@@ -1080,8 +1095,8 @@ export function PedirClient({
                     onClick={() => goTab(item.id)}
                     className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
                       isActive
-                        ? "bg-[#F5C22B] text-[#1E1620] shadow-md"
-                        : "text-white/75 hover:bg-white/10 hover:text-white"
+                        ? "bg-[#FFCB3D] text-[#280119] shadow-md"
+                        : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -1094,10 +1109,10 @@ export function PedirClient({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsAddressModalOpen(true)}
-                className="flex max-w-[210px] items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white/90 hover:bg-white/10"
+                className="flex max-w-[210px] items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/95 hover:bg-white/10"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#F5C22B]" />
-                <span className="truncate">{deliveryAddress.trim() || "Elegir dirección"}</span>
+                <MapPin className="h-3.5 w-3.5 text-[#FFCB3D]" />
+                <span className="truncate">{deliveryAddress.trim() || "Elegir ubicación"}</span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0" />
               </button>
               <button
@@ -1107,14 +1122,14 @@ export function PedirClient({
               >
                 <ShoppingCart className="h-5 w-5" />
                 {totalItemsCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#F5C22B] text-[10px] font-black text-[#1E1620]">
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#FFCB3D] text-[10px] font-black text-[#280119]">
                     {totalItemsCount}
                   </span>
                 )}
               </button>
               <button
                 onClick={() => goTab("perfil")}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#004D2E] hover:bg-[#402B42]"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#54801A] hover:bg-[#9BC53D] hover:text-[#280119]"
                 title="Mi perfil"
               >
                 <User className="h-5 w-5" />
@@ -1122,50 +1137,42 @@ export function PedirClient({
             </div>
           </div>
 
-          {/* Fila superior móvil: dirección + acciones */}
-          <div className="flex items-center justify-between gap-3 lg:hidden">
-            <button
-              onClick={() => setIsAddressModalOpen(true)}
-              className="group flex min-w-0 items-center gap-2 text-left"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F5C22B]/15 text-[#F5C22B]">
-                <MapPin className="h-4 w-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-white/55">
-                  Enviar a
+          {/* Fila superior móvil / APK */}
+          <div className="flex items-center justify-between gap-2.5 lg:hidden">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <button onClick={() => goTab("inicio")} className="shrink-0" aria-label="Inicio TropiGO">
+                <TropiGOLogo size={36} />
+              </button>
+              <button
+                onClick={() => setIsAddressModalOpen(true)}
+                className="flex min-w-0 flex-1 flex-col text-left"
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#9BC53D]">
+                  Enviar a · Ivirgarzama
                 </span>
-                <span className="flex items-center gap-1 truncate text-sm font-extrabold text-white">
-                  {deliveryAddress.trim() || "Elegir dirección de entrega"}
-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#F5C22B]" />
+                <span className="flex items-center gap-1 truncate text-xs font-extrabold text-white">
+                  <span className="truncate">{deliveryAddress.trim() || "Elegir ubicación"}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#FFCB3D]" />
                 </span>
-              </span>
-            </button>
+              </button>
+            </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 onClick={() => goTab("pedidos")}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
-                title="Mis pedidos y seguimiento"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white active:scale-95"
+                title="Mis pedidos"
               >
                 <Receipt className="h-4 w-4" />
               </button>
-              <Link
-                href="https://wa.me/59157770679?text=Hola%20TropiBot%2C%20necesito%20ayuda"
-                target="_blank"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
-                title="Atención TropiBot WhatsApp 24/7"
-              >
-                <Bell className="h-4 w-4" />
-              </Link>
               <button
                 onClick={() => goTab("carrito")}
-                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#004D2E] text-white shadow-lg transition-transform active:scale-95"
-                title="Ver carrito de compras"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#54801A] text-white shadow-md active:scale-95"
+                title="Ver carrito"
               >
-                <ShoppingCart className="h-5 w-5" />
+                <ShoppingCart className="h-4 w-4" />
                 {totalItemsCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#F5C22B] text-[11px] font-black text-[#1E1620] shadow-md">
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#FFCB3D] text-[10px] font-black text-[#280119]">
                     {totalItemsCount}
                   </span>
                 )}
@@ -1173,112 +1180,99 @@ export function PedirClient({
             </div>
           </div>
 
-          {/* Servicios principales */}
+          {/* Pills de servicios principales sin emojis */}
           <div className="scrollbar-none -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-0.5">
             {[
-              { id: "delivery" as PortalTab, label: "Delivery", emoji: "🍔" },
-              { id: "viajes" as PortalTab, label: "Viajes", emoji: "🛵" },
-              { id: "envios" as PortalTab, label: "Envíos", emoji: "📦" },
-              { id: "premios" as PortalTab, label: "Premios", emoji: "🎡" },
-              { id: "mercados" as PortalTab, label: "Mercado", emoji: "🛒" },
-              { id: "promos" as PortalTab, label: "Promos", emoji: "🔥" },
-            ].map((item) => (
-              <button
-                key={item.id}
-                onClick={() => goTab(item.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all ${
-                  activeTab === item.id
-                    ? "border-[#F5C22B] bg-[#F5C22B] text-[#1E1620] shadow-sm"
-                    : "border-white/15 bg-white/5 text-white/80 hover:bg-white/10"
-                }`}
-              >
-                <span className="text-sm leading-none">{item.emoji}</span>
-                {item.label}
-              </button>
-            ))}
+              { id: "delivery" as PortalTab, label: "Delivery", Icon: UtensilsCrossed },
+              { id: "viajes" as PortalTab, label: "Viajes", Icon: Bike },
+              { id: "envios" as PortalTab, label: "Envíos", Icon: Package },
+              { id: "mercados" as PortalTab, label: "Súper", Icon: ShoppingBag },
+              { id: "premios" as PortalTab, label: "Premios", Icon: Gift },
+              { id: "promos" as PortalTab, label: "Promos", Icon: Percent },
+            ].map((item) => {
+              const Icon = item.Icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => goTab(item.id)}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all ${
+                    activeTab === item.id
+                      ? "border-[#FFCB3D] bg-[#FFCB3D] text-[#280119] shadow-sm"
+                      : "border-white/15 bg-white/8 text-white/85 hover:bg-white/15"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* Buscador tipo píldora */}
-          <div className="relative">
-            <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-4 h-4 w-4 text-[#786673]" />
-              <input
-                id="searchAppInput"
-                name="searchAppInput"
-                type="text"
-                placeholder="Locales, platos y productos en Ivirgarzama"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onFocus={() => {
-                  if (activeTab === "inicio") goTab("buscar");
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") goTab("buscar");
-                }}
-                className="w-full rounded-full border border-white/10 bg-[#FFFDF9] py-3.5 pl-11 pr-24 text-xs font-semibold text-[#1E1620] placeholder-[#786673] shadow-xl focus:outline-none focus:ring-4 focus:ring-[#F5C22B]/40 sm:text-sm"
-              />
-              <button
-                onClick={() => goTab("buscar")}
-                className="absolute right-1.5 flex h-9 items-center gap-1.5 rounded-full bg-[#C84B09] px-4 text-[11px] font-black text-white shadow-sm transition-colors hover:bg-[#A83D05]"
-              >
-                <Search className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Buscar</span>
-              </button>
-            </div>
+          <div className="relative flex items-center">
+            <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#786673]" />
+            <input
+              id="searchAppInput"
+              name="searchAppInput"
+              type="text"
+              placeholder="Buscar locales, platos o envíos"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => {
+                if (activeTab === "inicio") goTab("buscar");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") goTab("buscar");
+              }}
+              className="w-full rounded-full bg-white py-3 pl-10 pr-24 text-xs font-semibold text-[#280119] placeholder-[#786673] shadow-lg focus:outline-none focus:ring-2 focus:ring-[#FFCB3D] sm:text-sm"
+            />
+            <button
+              onClick={() => goTab("buscar")}
+              className="absolute right-1.5 flex h-8 items-center gap-1 rounded-full bg-[#54801A] px-3.5 text-[11px] font-black text-white shadow-sm hover:bg-[#466B15]"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Buscar</span>
+            </button>
           </div>
 
-          {/* Hero solo en Inicio */}
+          {/* Hero solo en Inicio — limpio y sin solapamiento en móvil */}
           {activeTab === "inicio" && (
-            <div className="pt-1">
-              <div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#1E1620] p-5 shadow-2xl sm:p-6">
-                <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#C84B09]/30 blur-3xl" />
-                <div className="relative z-10 max-w-[64%] space-y-2 sm:max-w-[60%]">
+            <div className="pt-0.5">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <TropiGOLogo size={30} bg="bg-[#004D2E]" />
-                    <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#F5C22B]">
-                      TropiGO Plus
+                    <span className="rounded-full bg-[#FFCB3D] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#280119]">
+                      Ivirgarzama
                     </span>
+                    <span className="text-[11px] font-bold text-[#9BC53D]">Tarifa base 10 Bs.</span>
                   </div>
-                  <h2 className="font-display text-lg font-bold leading-tight text-white sm:text-2xl">
-                    El trópico a tu puerta
+                  <h2 className="font-display text-base font-extrabold leading-snug text-white sm:text-xl">
+                    Tu delivery tropical, rápido y fresco.
                   </h2>
-                  <div className="inline-flex items-center gap-2 rounded-xl bg-[#F5C22B] px-3 py-1.5 text-[#1E1620] shadow-md">
-                    <BadgePercent className="h-4 w-4" />
-                    <span className="text-sm font-black sm:text-base">Hasta 50% OFF</span>
-                  </div>
-                  <p className="line-clamp-2 text-[11px] font-medium text-white/70">
-                    Comida, mercado, mototaxi y envíos en una sola app.
-                  </p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button
                       onClick={() => goTab("delivery")}
-                      className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[11px] font-black text-[#402B42] shadow-md transition-transform active:scale-95"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#FFCB3D] px-3.5 py-1.5 text-[11px] font-black text-[#280119] shadow-sm active:scale-95"
                     >
                       Pedir ahora
-                      <ArrowRight className="h-3.5 w-3.5 text-[#C84B09]" />
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => goTab("viajes")}
-                      className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[11px] font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold text-white"
                     >
-                      <Bike className="h-3.5 w-3.5 text-[#F5C22B]" />
-                      Pedir moto
+                      <Bike className="h-3.5 w-3.5 text-[#FFCB3D]" />
+                      Pedir viaje
                     </button>
                   </div>
                 </div>
 
-                <div className="pointer-events-none absolute -bottom-4 -right-3 flex h-36 w-36 items-center justify-center sm:h-48 sm:w-48">
+                <div className="hidden h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-white/10 sm:block">
                   <img
-                    src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80"
-                    alt="Mercado TropiGO"
-                    className="h-full w-full rotate-2 rounded-2xl border-2 border-white/20 object-cover shadow-2xl sm:rounded-3xl"
+                    src="/images/categories/restaurantes.jpg"
+                    alt="Delivery TropiGO"
+                    className="h-full w-full object-cover"
                   />
-                </div>
-
-                <div className="absolute bottom-2.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5">
-                  <span className="h-1.5 w-5 rounded-full bg-[#F5C22B]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
                 </div>
               </div>
             </div>
@@ -1353,15 +1347,23 @@ export function PedirClient({
                 <button
                   key={item.label}
                   onClick={() => {
-                    setSelectedCategory(item.cat ?? "TODOS");
-                    setSearchQuery(item.query ?? "");
+                    if (item.tab) {
+                      goTab(item.tab);
+                    } else {
+                      setSelectedCategory(item.cat ?? "TODOS");
+                      setSearchQuery(item.query ?? "");
+                    }
                   }}
                   className="group flex flex-col items-center gap-1.5 text-center"
                 >
-                  <div className="flex aspect-square w-full items-center justify-center rounded-2xl border border-[#E6D9C8] bg-white text-2xl shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:border-[#C84B09] group-active:scale-95">
-                    {item.emoji}
+                  <div className="aspect-square w-full overflow-hidden rounded-2xl bg-[#F4F4F5] p-1.5 shadow-xs transition-all group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-[#54801A] group-active:scale-95">
+                    <img
+                      src={item.image}
+                      alt={item.label}
+                      className="h-full w-full rounded-xl object-cover"
+                    />
                   </div>
-                  <span className="text-[10px] font-extrabold leading-tight text-[#402B42]">
+                  <span className="text-[11px] font-bold leading-tight text-[#280119]">
                     {item.label}
                   </span>
                 </button>
@@ -2079,32 +2081,40 @@ export function PedirClient({
               </button>
             </div>
 
-            {/* Categorías rápidas */}
-            <div className="space-y-2">
+            {/* Categorías estilo PedidosYa con imágenes reales (sin emojis) */}
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-[#1E1620]">Categorías rápidas</h3>
+                <h3 className="text-sm font-black text-[#280119]">Explora por categoría</h3>
                 <button
                   onClick={() => goTab("buscar")}
-                  className="text-[11px] font-bold text-[#C84B09] hover:underline"
+                  className="text-[11px] font-bold text-[#54801A] hover:underline"
                 >
                   Ver todo
                 </button>
               </div>
-              <div className="scrollbar-none -mx-4 flex items-center gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+              <div className="scrollbar-none -mx-4 flex items-start gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
                 {quickCategories.map((item, idx) => (
                   <button
                     key={idx}
                     onClick={() => {
-                      setSelectedCategory(item.cat ?? "TODOS");
-                      setSearchQuery(item.query ?? "");
-                      goTab("buscar");
+                      if (item.tab) {
+                        goTab(item.tab);
+                      } else {
+                        setSelectedCategory(item.cat ?? "TODOS");
+                        setSearchQuery(item.query ?? "");
+                        goTab("buscar");
+                      }
                     }}
-                    className="group flex shrink-0 flex-col items-center gap-1.5"
+                    className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
                   >
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E6D9C8] bg-white text-2xl shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:border-[#C84B09] group-active:scale-95">
-                      {item.emoji}
+                    <div className="h-[72px] w-[72px] overflow-hidden rounded-2xl bg-[#F4F4F5] p-1 shadow-xs transition-all group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-[#54801A] group-active:scale-95">
+                      <img
+                        src={item.image}
+                        alt={item.label}
+                        className="h-full w-full rounded-xl object-cover"
+                      />
                     </div>
-                    <span className="whitespace-nowrap text-[10px] font-extrabold text-[#52434E] group-hover:text-[#C84B09]">
+                    <span className="line-clamp-2 text-[11px] font-bold leading-tight text-[#280119] group-hover:text-[#54801A]">
                       {item.label}
                     </span>
                   </button>
@@ -2560,96 +2570,100 @@ export function PedirClient({
                   </div>
                 </div>
 
-                {/* Destinos frecuentes */}
+                {/* Destinos frecuentes sin emojis */}
                 <div className="flex flex-wrap gap-1.5">
                   {ivirgarzamaPOIs.slice(0, 6).map((poi) => (
                     <button
                       key={poi}
                       type="button"
                       onClick={() => setRideDestination(poi)}
-                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
                         rideDestination === poi
-                          ? "border-[#402B42] bg-[#402B42] text-white"
-                          : "border-[#E6D9C8] bg-white text-[#52434E] hover:bg-[#F7EBD9]"
+                          ? "border-[#280119] bg-[#280119] text-white"
+                          : "border-[#E6D9C8] bg-white text-[#280119] hover:bg-[#F6F2E7]"
                       }`}
                     >
-                      📍 {poi}
+                      <MapPin className="h-3 w-3 text-[#54801A]" />
+                      {poi}
                     </button>
                   ))}
                 </div>
 
-                {/* Vehículos y servicios multifunción */}
+                {/* Vehículos y servicios multifunción con íconos limpios */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-black text-[#1E1620]">Elige tu movilidad o auxilio</p>
-                    <span className="rounded-full bg-[#F4ECF5] px-2.5 py-0.5 text-[10px] font-black text-[#402B42]">
+                    <p className="text-xs font-black text-[#280119]">Elige tu movilidad o auxilio</p>
+                    <span className="rounded-full bg-[#280119] px-2.5 py-0.5 text-[10px] font-black text-[#FFCB3D]">
                       {rideRouteCalc.label} · {rideRouteCalc.roadKm.toFixed(1)} km
                     </span>
                   </div>
                   {[
                     {
                       id: "MOTO" as const,
-                      emoji: "🛵",
+                      Icon: Bike,
                       name: "TropiMoto",
                       detail: "Llega en 2 min · 1 pasajero",
                       price: Math.max(10, rideRouteCalc.motoFare),
                     },
                     {
                       id: "TORITO" as const,
-                      emoji: "🛺",
+                      Icon: Navigation,
                       name: "TropiTorito",
                       detail: "Llega en 4 min · Hasta 3 personas",
                       price: Math.max(12, Math.round(rideRouteCalc.motoFare + Math.max(2, toritoFare - motoFare))),
                     },
                     {
                       id: "AUTO_TAXI" as const,
-                      emoji: "🚕",
+                      Icon: Car,
                       name: "TropiAuto / Taxi",
                       detail: "Comodidad · Hasta 4 personas",
                       price: Math.max(15, rideRouteCalc.motoFare + 5),
                     },
                     {
                       id: "CARGA_LIVIANA" as const,
-                      emoji: "🚚",
+                      Icon: Truck,
                       name: "Carga y Mudanza (300–1000kg)",
                       detail: "Camioneta / Flete urbano",
                       price: Math.max(30, rideRouteCalc.motoFare + 20),
                     },
                     {
                       id: "GRUA_PLANCHA" as const,
-                      emoji: "🏗️",
+                      Icon: ShieldCheck,
                       name: "Grúa y Auxilio Vial",
                       detail: "Plancha / Pluma en ruta o pueblo",
                       price: Math.max(80, rideRouteCalc.motoFare + 70),
                     },
-                  ].map((vehicle) => (
+                  ].map((vehicle) => {
+                    const VIcon = vehicle.Icon;
+                    return (
                     <button
                       key={vehicle.id}
                       type="button"
                       onClick={() => setRideVehicle(vehicle.id)}
                       className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all ${
                         rideVehicle === vehicle.id
-                          ? "border-[#402B42] bg-[#F4ECF5] ring-2 ring-[#402B42]/20"
-                          : "border-[#E6D9C8] bg-white hover:bg-[#FFFDF9]"
+                          ? "border-[#54801A] bg-[#54801A]/8 ring-2 ring-[#54801A]/25"
+                          : "border-[#E6D9C8] bg-white hover:bg-[#F6F2E7]"
                       }`}
                     >
-                      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-2xl shadow-sm">
-                        {vehicle.emoji}
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#54801A] shadow-xs">
+                        <VIcon className="h-5 w-5" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-sm font-black text-[#1E1620]">
+                        <span className="flex items-center gap-1.5 text-sm font-black text-[#280119]">
                           {vehicle.name}
                           {rideVehicle === vehicle.id && (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-[#004D2E]" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#54801A]" />
                           )}
                         </span>
                         <span className="block text-[10px] text-[#786673]">{vehicle.detail}</span>
                       </span>
-                      <span className="text-sm font-black text-[#C84B09]">
+                      <span className="text-sm font-black text-[#54801A]">
                         Bs. {vehicle.price.toFixed(2)}
                       </span>
                     </button>
-                  ))}
+                  );
+                  })}
                 </div>
 
                 {/* Pasajero */}

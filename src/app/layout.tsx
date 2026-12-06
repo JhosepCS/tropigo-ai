@@ -24,9 +24,9 @@ const fira = Fira_Code({
 });
 
 export const metadata: Metadata = {
-  title: "TropiGO | Movemos el Trópico — Delivery & Mototaxis en Ivirgarzama",
+  title: "TropiGO | Tu delivery tropical, rápido y fresco — Ivirgarzama",
   description:
-    "Plataforma profesional de delivery de comida, compras de farmacia, mandados express y mototaxis en Ivirgarzama y el Trópico de Cochabamba.",
+    "Tu delivery tropical, rápido y fresco. Delivery, restaurantes, farmacias, viajes y envíos en Ivirgarzama y el Trópico de Cochabamba.",
   applicationName: "TropiGO",
   appleWebApp: {
     capable: true,
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#402B42",
+  themeColor: "#280119",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
