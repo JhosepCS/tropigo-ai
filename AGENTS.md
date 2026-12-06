@@ -79,9 +79,11 @@ fidelidad con QR personal.
 - El pedido confirmado avisa por WhatsApp al comercio; al asignar repartidor se
   avisa al rider y al cliente. El cliente sigue el pedido en `/seguimiento/[id]`.
 - Los productos del **Mercado TropiGO** (`slug: mercado-tropigo`) son abarrotes,
-  bebidas y limpieza de marcas bolivianas, con fotos packshot locales en
-  `public/products/mercado/` (`scripts/seed-market-products.ts` las carga de
-  forma idempotente por `order`). La IA las envía por WhatsApp y `/pedir` las
+  lácteos, bebidas, snacks, limpieza y cuidado personal de marcas bolivianas
+  (66 productos), con fotos packshot locales en `public/products/mercado/`
+  (`scripts/seed-market-products.ts` las carga de forma idempotente por `order`
+  y las guarda como data URL para servirlas por
+  `/api/public/product-image/[id]`). La IA las envía por WhatsApp y `/pedir` las
   muestra con `object-contain` sobre fondo blanco.
 - Worker de Render opcional para el modo QR no oficial.
 - CRM de conversaciones en vivo: polling cada 2 s, filtros (todas / IA activa /

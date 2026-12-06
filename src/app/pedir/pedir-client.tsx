@@ -189,6 +189,7 @@ function categoryEmoji(value: string): string {
   if (key.includes("fruta") || key.includes("verdura")) return "🥬";
   if (key.includes("lácteo") || key.includes("lacteo") || key.includes("leche")) return "🥛";
   if (key.includes("limpieza") || key.includes("aseo")) return "🧼";
+  if (key.includes("cuidado") || key.includes("higiene") || key.includes("personal")) return "🧴";
   if (key.includes("medic") || key.includes("farmacia") || key.includes("salud")) return "💊";
   if (key.includes("snack") || key.includes("galleta") || key.includes("dulce")) return "🍪";
   if (key.includes("abarrote") || key.includes("despensa")) return "🛒";
