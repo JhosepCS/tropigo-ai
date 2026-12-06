@@ -6,6 +6,7 @@ import { pricingTool } from "./pricing-tool";
 import { schedulesTool } from "./schedules-tool";
 import { zonesTool } from "./zones-tool";
 import { deliveryFeesTool } from "./delivery-fees-tool";
+import { rideRequestTool } from "./ride-request-tool";
 import { servicesTool } from "./services-tool";
 import { ordersTool } from "./orders-tool";
 import { orderSummaryTool } from "./order-summary-tool";
@@ -34,6 +35,7 @@ export * from "./pricing-tool";
 export * from "./schedules-tool";
 export * from "./zones-tool";
 export * from "./delivery-fees-tool";
+export * from "./ride-request-tool";
 export * from "./services-tool";
 export * from "./orders-tool";
 export * from "./order-summary-tool";
@@ -63,6 +65,7 @@ export const TROPIGO_TOOLS: IAssistantTool[] = [
   schedulesTool,
   zonesTool,
   deliveryFeesTool,
+  rideRequestTool,
   servicesTool,
   ordersTool,
   orderSummaryTool,
@@ -102,6 +105,7 @@ const CORE_TOOL_NAMES = new Set([
   "preparar_resumen_pedido",
   "registrar_pedido",
   "cotizar_tarifa",
+  "solicitar_mototaxi",
   "consultar_zonas_cobertura",
   "solicitar_ubicacion",
   "pasar_a_humano",
@@ -132,6 +136,19 @@ export function selectToolDefinitionsForContext(
 
   if (/(pedido|orden|trp-|estado|donde va|repartidor|rider|demora|llega)/i.test(recentText)) {
     selected.add("consultar_estado_pedido");
+  }
+
+  // Movilidad: cotizar y solicitar la carrera real. El modelo solo debe crear
+  // la carrera cuando ya tenga origen y destino confirmados.
+  if (
+    /(mototaxi|moto taxi|torito|trim[oó]vil|carrera|viaje|ll[eé]vame|trasl[aá]dame|punto de partida|recogerme|pasajero)/i.test(
+      recentText
+    )
+  ) {
+    selected.add("cotizar_tarifa");
+    selected.add("solicitar_mototaxi");
+    selected.add("consultar_estado_pedido");
+    selected.add("solicitar_ubicacion");
   }
 
   const asksLoyalty =
@@ -168,7 +185,11 @@ export function selectToolDefinitionsForContext(
     selected.add("enviar_ubicacion");
   }
 
-  if (/(foto|imagen|visual|carta|recomienda|sugier|antes|anterior|favorit|promo|oferta|descuento)/i.test(recentText)) {
+  if (
+    /(foto|imagen|visual|carta|men[uú]|cat[aá]logo|producto|plato|recomienda|sugier|antes|anterior|favorit|promo|oferta|descuento)/i.test(
+      recentText
+    )
+  ) {
     selected.add("mostrar_catalogo_visual");
     selected.add("sugerir_pedido_anterior");
     selected.add("consultar_promociones");

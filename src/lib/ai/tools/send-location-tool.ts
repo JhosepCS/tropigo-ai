@@ -63,7 +63,7 @@ export const sendLocationTool: IAssistantTool = {
 
         if (!merchant) {
           return {
-            error: `No encontré el comercio '${term}' en el catálogo oficial. Usa 'consultar_comercios_disponibles' para ver los nombres exactos.`,
+            error: `No encontré el comercio '${term}' en el catálogo oficial. Usa 'consultar_comercios' para ver los nombres exactos.`,
           };
         }
 

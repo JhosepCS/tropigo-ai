@@ -28,20 +28,39 @@ export const paymentStatusTool: IAssistantTool = {
       }
 
       const code = String(args?.codigo || "").trim().toUpperCase();
+      const isRideCode = code.startsWith("VIAJE-");
 
-      const orderWhere: any = { customerId: context.customerId };
-      if (code) {
-        orderWhere.orderNumber = code;
-      }
+      const orders = isRideCode
+        ? []
+        : await prisma.order.findMany({
+            where: {
+              customerId: context.customerId,
+              ...(code ? { orderNumber: code } : {}),
+            },
+            orderBy: { createdAt: "desc" },
+            take: code ? 1 : 5,
+            select: {
+              id: true,
+              orderNumber: true,
+              totalAmount: true,
+              paymentStatus: true,
+              paymentMethod: true,
+              status: true,
+              createdAt: true,
+            },
+          });
 
-      const orders = await prisma.order.findMany({
-        where: orderWhere,
+      const rides = await prisma.rideTrip.findMany({
+        where: {
+          customerId: context.customerId,
+          ...(code ? { tripNumber: code } : {}),
+        },
         orderBy: { createdAt: "desc" },
         take: code ? 1 : 5,
         select: {
           id: true,
-          orderNumber: true,
-          totalAmount: true,
+          tripNumber: true,
+          fareAmount: true,
           paymentStatus: true,
           paymentMethod: true,
           status: true,
@@ -49,21 +68,27 @@ export const paymentStatusTool: IAssistantTool = {
         },
       });
 
-      if (orders.length === 0) {
+      if (orders.length === 0 && rides.length === 0) {
         return {
           pagos: [],
           mensaje: code
-            ? `No encontré el pedido ${code} para este cliente.`
-            : "No encontré pedidos recientes para este cliente.",
+            ? `No encontré el pedido o viaje ${code} para este cliente.`
+            : "No encontré pedidos ni carreras recientes para este cliente.",
         };
       }
 
       const records = await prisma.paymentRecord.findMany({
-        where: { orderId: { in: orders.map((order) => order.id) } },
+        where: {
+          OR: [
+            { orderId: { in: orders.map((order) => order.id) } },
+            { rideTripId: { in: rides.map((ride) => ride.id) } },
+          ],
+        },
         orderBy: { createdAt: "desc" },
         take: 10,
         select: {
           orderId: true,
+          rideTripId: true,
           amount: true,
           provider: true,
           methodId: true,
@@ -75,9 +100,11 @@ export const paymentStatusTool: IAssistantTool = {
       });
 
       const byOrder = new Map(orders.map((order) => [order.id, order]));
+      const byRide = new Map(rides.map((ride) => [ride.id, ride]));
 
       const pagos = records.map((record) => {
         const order = record.orderId ? byOrder.get(record.orderId) : null;
+        const ride = record.rideTripId ? byRide.get(record.rideTripId) : null;
         let wallet = record.provider;
         try {
           const parsed = record.receiptAnalysisJson
@@ -90,6 +117,7 @@ export const paymentStatusTool: IAssistantTool = {
 
         return {
           pedido: order?.orderNumber || null,
+          viaje: ride?.tripNumber || null,
           montoBs: record.amount,
           estadoPago: record.verificationStatus,
           billetera: wallet,
@@ -103,6 +131,7 @@ export const paymentStatusTool: IAssistantTool = {
         .filter((order) => !records.some((record) => record.orderId === order.id))
         .map((order) => ({
           pedido: order.orderNumber,
+          viaje: null,
           montoBs: order.totalAmount,
           estadoPago: order.paymentStatus,
           billetera: null,
@@ -111,12 +140,30 @@ export const paymentStatusTool: IAssistantTool = {
           fecha: order.createdAt.toISOString(),
         }));
 
-      const todos = [...pagos, ...ordersWithoutRecords].slice(0, 10);
+      const ridesWithoutRecords = rides
+        .filter((ride) => !records.some((record) => record.rideTripId === ride.id))
+        .map((ride) => ({
+          pedido: null,
+          viaje: ride.tripNumber,
+          montoBs: ride.fareAmount,
+          estadoPago: ride.paymentStatus,
+          billetera: null,
+          metodo: paymentMethodLabel(ride.paymentMethod),
+          referencia: null,
+          fecha: ride.createdAt.toISOString(),
+        }));
+
+      const todos = [...pagos, ...ordersWithoutRecords, ...ridesWithoutRecords].slice(
+        0,
+        10
+      );
 
       const lineas = todos
         .map(
           (pago) =>
-            `• ${pago.pedido || "Pedido"}: ${Number(pago.montoBs).toFixed(2)} Bs. — ${
+            `• ${pago.pedido || pago.viaje || "Pedido"}: ${Number(
+              pago.montoBs
+            ).toFixed(2)} Bs. — ${
               pago.estadoPago === "PAGADO_VERIFICADO"
                 ? "PAGO VERIFICADO"
                 : pago.estadoPago === "RECHAZADO"

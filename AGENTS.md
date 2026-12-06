@@ -78,6 +78,11 @@ fidelidad con QR personal.
     carrera; el comercio recibe su enlace con cada pedido nuevo.
 - El pedido confirmado avisa por WhatsApp al comercio; al asignar repartidor se
   avisa al rider y al cliente. El cliente sigue el pedido en `/seguimiento/[id]`.
+- Los productos del **Mercado TropiGO** (`slug: mercado-tropigo`) son abarrotes,
+  bebidas y limpieza de marcas bolivianas, con fotos packshot locales en
+  `public/products/mercado/` (`scripts/seed-market-products.ts` las carga de
+  forma idempotente por `order`). La IA las envía por WhatsApp y `/pedir` las
+  muestra con `object-contain` sobre fondo blanco.
 - Worker de Render opcional para el modo QR no oficial.
 - CRM de conversaciones en vivo: polling cada 2 s, filtros (todas / IA activa /
   humano / cerradas), envío en un clic y layout móvil lista↔chat.
@@ -139,6 +144,7 @@ npm run dev:worker   # solo el worker Baileys
 npm run build        # prisma generate + next build
 npm start            # servidor de producción
 npm run start:worker # worker Baileys
+npm run qr:page      # página local (127.0.0.1:3999) con el QR vivo del worker
 npx tsc --noEmit     # verificación de tipos
 npx prisma migrate deploy
 npx prisma studio

@@ -21,6 +21,7 @@ import { BaileysAdapter } from "../lib/whatsapp/baileys-adapter";
 import { MediaDownloader } from "../lib/whatsapp/media-downloader";
 import { isSafeExplicitConfirmation } from "../lib/orders/confirmation";
 import { confirmAndCreateOrder } from "../lib/orders/order-service";
+import { calculateRideFare, getRideFareConfig } from "../lib/rides/fare";
 import { sanitizeAssistantReply, ensureEmoji } from "../lib/ai/response-format";
 import { renderCatalogCard } from "../lib/catalog/card";
 import { getAppUrl } from "../lib/app-url";
@@ -484,22 +485,24 @@ function isPureGreeting(text: string): boolean {
   ) || /^(hola|buenas)\s+(tropibot|tropigo|amigo|buenas)$/.test(normalized);
 }
 
+const DEFAULT_QUICK_REPLIES = [
+  { label: "🍕 Pedir comida", message: "menu", enabled: true },
+  { label: "🛒 Mercado", message: "market", enabled: true },
+  { label: "🛵 Mototaxi", message: "taxi", enabled: true },
+];
+
 function buildQuickMenu(
   quickReplies?: Array<{ label: string; message: string; enabled?: boolean }>
 ): string {
-  const active = (quickReplies || [])
-    .filter((q) => q && q.enabled !== false && q.label?.trim() && q.message?.trim())
-    .slice(0, 3);
+  const configured = (quickReplies || []).filter(
+    (q) => q && q.enabled !== false && q.label?.trim() && q.message?.trim()
+  );
+  const active = (configured.length > 0 ? configured : DEFAULT_QUICK_REPLIES).slice(0, 3);
 
   const keycaps = ["1️⃣", "2️⃣", "3️⃣"];
-  const lines =
-    active.length > 0
-      ? active.map((q, idx) => `${keycaps[idx]} ${q.label.trim().slice(0, 20)}`)
-      : [
-          "1️⃣ 🍕 Pedir comida",
-          "2️⃣ 🛵 Mototaxi",
-          "3️⃣ 🎁 Mi tarjeta",
-        ];
+  const lines = active.map(
+    (q, idx) => `${keycaps[idx]} ${q.label.trim().slice(0, 20)}`
+  );
 
   return (
     "🌴 *TropiGO* — ¿Qué deseas hoy?\n" +
@@ -1209,22 +1212,44 @@ async function sendCatalogCardToChat(
 async function sendLiveCatalogToWhatsApp(
   sock: any,
   jid: string,
-  conversationId?: string
+  conversationId?: string,
+  options?: { marketOnly?: boolean }
 ): Promise<string> {
+  const marketFilter = {
+    isOpen: true,
+    OR: [
+      { category: { contains: "mercado", mode: "insensitive" as const } },
+      { category: { contains: "abarrote", mode: "insensitive" as const } },
+      { name: { contains: "mercado", mode: "insensitive" as const } },
+      { name: { contains: "market", mode: "insensitive" as const } },
+      { name: { contains: "despensa", mode: "insensitive" as const } },
+    ],
+  };
+
   const products = await prisma.product.findMany({
     where: {
       isAvailable: true,
-      merchant: { isOpen: true },
+      merchant: options?.marketOnly ? marketFilter : { isOpen: true },
     },
     include: {
       merchant: { select: { name: true } },
       images: { select: { imageUrl: true }, take: 1 },
     },
-    orderBy: [{ imageUrl: "desc" }, { order: "asc" }],
-    take: 8,
+    orderBy: [{ order: "asc" }, { price: "asc" }],
+    take: 40,
+  });
+
+  // Las fotos primero: en PostgreSQL un ORDER BY ... DESC deja los NULL al
+  // inicio, por eso se ordena en memoria antes de recortar.
+  products.sort((a, b) => {
+    const aHas = Boolean(a.images[0]?.imageUrl || a.imageUrl);
+    const bHas = Boolean(b.images[0]?.imageUrl || b.imageUrl);
+    if (aHas !== bHas) return aHas ? -1 : 1;
+    return a.order - b.order || a.price - b.price;
   });
 
   const visualItems = products
+    .slice(0, 8)
     .map((p) => ({
       id: p.id,
       nombre: p.name.replace(/^\[DEMO\]\s*/i, ""),
@@ -1255,21 +1280,21 @@ async function sendLiveCatalogToWhatsApp(
 
   const summaryMsg =
     (photosSent > 0
-      ? `📸 Te envié ${photosSent} platos con foto y precio.\n`
+      ? `📸 Te envié ${photosSent} productos con foto y precio.\n`
       : cardSent
-        ? "🖼️ Te envié el menú en imagen.\n"
-        : `🍔 *Menú disponible hoy:*\n${listLines}\n`) +
+        ? "🖼️ Te envié el catálogo en imagen.\n"
+        : `🛍️ *Catálogo disponible hoy:*\n${listLines}\n`) +
     `\n🛒 Te envío el catálogo con fotos por aquí.\n` +
-    `¿Qué plato te gustaría pedir?`;
+    `¿Cuál te gustaría pedir?`;
 
   await sock.sendMessage(jid, { text: summaryMsg });
   return summaryMsg;
 }
 
-function buildQuickReply(intent: QuickIntent): {
+async function buildQuickReply(intent: QuickIntent): Promise<{
   text: string;
   handoff: boolean;
-} {
+}> {
   switch (intent) {
     case "menu":
       return {
@@ -1291,14 +1316,26 @@ function buildQuickReply(intent: QuickIntent): {
           "Te envío el catálogo por aquí.\n\n" +
           "¿Qué necesitas?",
       };
-    case "taxi":
+    case "taxi": {
+      const fareConfig = await getRideFareConfig();
+      const motoFare = calculateRideFare({
+        vehicleType: "MOTO",
+        config: fareConfig,
+      }).fare;
+      const toritoFare = calculateRideFare({
+        vehicleType: "TORITO",
+        config: fareConfig,
+      }).fare;
       return {
         handoff: false,
         text:
           "🛵 *TropiTaxi*\n" +
-          "Moto 10 Bs · Torito 15 Bs.\n\n" +
+          `Moto desde ${motoFare.toFixed(0)} Bs · Torito desde ${toritoFare.toFixed(
+            0
+          )} Bs.\n\n` +
           "Dime: ¿desde dónde y hacia dónde vas?",
       };
+    }
     case "gps":
       return {
         handoff: false,
@@ -1830,9 +1867,15 @@ async function processBatch(
       .trim();
 
     const assistantConfig = await getAssistantConfig();
-    const activeQuickReplies = (assistantConfig.quickReplies || [])
+    const configuredQuickReplies = (assistantConfig.quickReplies || [])
       .filter((q) => q && q.enabled !== false && q.label?.trim() && q.message?.trim())
       .slice(0, 3);
+    // Si el CRM no tiene botones configurados, se usan los tres atajos por
+    // defecto. Así los botones nativos y el menú numerado siempre coinciden.
+    const activeQuickReplies =
+      configuredQuickReplies.length > 0
+        ? configuredQuickReplies
+        : DEFAULT_QUICK_REPLIES;
 
     // Si el cliente responde 1, 2, 3 o el título del botón configurado en el CRM
     const normQuick = normalizeIntentText(customerText).replace(/^(opcion|el|la|numero|nro)\s+/, "").trim();
@@ -1881,8 +1924,32 @@ async function processBatch(
       return;
     }
 
+    if (!matchedQuickButton && intent === "market") {
+      const catalogReply = await sendLiveCatalogToWhatsApp(
+        sock,
+        jid,
+        conversation.id,
+        { marketOnly: true }
+      );
+      await prisma.message.create({
+        data: {
+          conversationId: conversation.id,
+          sender: "ASSISTANT",
+          content: catalogReply,
+          providerModel: "quick-action/market-visual",
+          tokensUsed: 0,
+          latencyMs: 30,
+        },
+      });
+      await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { lastMessageAt: new Date() },
+      });
+      return;
+    }
+
     if (!matchedQuickButton && intent) {
-      const quick = buildQuickReply(intent);
+      const quick = await buildQuickReply(intent);
       await sock.sendMessage(jid, { text: quick.text });
       await prisma.message.create({
         data: {

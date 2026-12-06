@@ -41,15 +41,12 @@ export const paymentMethodsTool: IAssistantTool = {
           ? { tripNumber: codigo }
           : { orderNumber: codigo };
 
-        if (!isRide && context?.customerId) {
+        if (context?.customerId) {
           where.customerId = context.customerId;
-        } else if (
-          !isRide &&
-          !ADMIN_ROLES.includes(context?.actorRole || "")
-        ) {
+        } else if (!ADMIN_ROLES.includes(context?.actorRole || "")) {
           return {
             error:
-              "No se pudo identificar al cliente para consultar ese pedido. Pide el código exacto o escribe desde el WhatsApp registrado.",
+              "No se pudo identificar al cliente para consultar ese pedido o carrera. Pide el código exacto o escribe desde el WhatsApp registrado.",
           };
         }
 
@@ -164,14 +161,45 @@ export const paymentMethodsTool: IAssistantTool = {
               : null,
           };
         }
+
+        // Si no hay pedidos recientes, se ofrece la última carrera de mototaxi.
+        if (!orderLink) {
+          const ride = await prisma.rideTrip.findFirst({
+            where: {
+              customerId: context.customerId,
+              status: { not: "CANCELADO" },
+              createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+            },
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              tripNumber: true,
+              status: true,
+              fareAmount: true,
+              paymentStatus: true,
+            },
+          });
+
+          if (ride) {
+            orderLink = {
+              tipo: "MOTOTAXI",
+              codigo: ride.tripNumber,
+              estado: ride.status,
+              totalBs: ride.fareAmount,
+              estadoPago: ride.paymentStatus,
+              urlPago: `${appUrl}/pagar/${ride.id}`,
+              urlSeguimiento: `${appUrl}/seguimiento/${ride.id}`,
+            };
+          }
+        }
       }
 
       return {
         metodos: methods.map(publicMethod),
         enlacePedido: orderLink,
         instruccion:
-          "Explica los métodos con los datos exactos. Para QR o billeteras, comparte el enlace de pago del pedido si existe. " +
-          "El cliente debe reportar el pago desde ese enlace; la verificación la realiza un operador.",
+          "Explica los métodos con los datos exactos. No envíes enlaces clicables en el chat: si el cliente quiere pagar, usa 'enviar_qr_pago' para mandar el QR como imagen. " +
+          "El cliente debe reportar el pago por este chat con su comprobante; la verificación la realiza un operador.",
       };
     } catch (error: any) {
       console.error("[PaymentMethodsTool] Error:", error);

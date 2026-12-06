@@ -91,12 +91,17 @@ export const catalogVisualTool: IAssistantTool = {
             take: 1,
           },
         },
-        orderBy: [
-          { imageUrl: "desc" },
-          { order: "asc" },
-          { price: "asc" },
-        ],
-        take: 8,
+        orderBy: [{ order: "asc" }, { price: "asc" }],
+        take: 40,
+      });
+
+      // Las fotos son lo más importante para este catálogo: los productos con
+      // imagen van primero y los que no tienen foto quedan al final.
+      products.sort((a, b) => {
+        const aHas = Boolean(a.images[0]?.imageUrl || a.imageUrl);
+        const bHas = Boolean(b.images[0]?.imageUrl || b.imageUrl);
+        if (aHas !== bHas) return aHas ? -1 : 1;
+        return a.order - b.order || a.price - b.price;
       });
 
       if (products.length === 0) {
@@ -108,11 +113,12 @@ export const catalogVisualTool: IAssistantTool = {
             ? `El restaurante ${merchant.name} no tiene platos disponibles con esos filtros en este momento.`
             : "No hay platos disponibles con foto en este momento. Consulta el catálogo completo.",
           instruccionParaIA:
-            "No inventes platos ni fotos. Ofrece consultar el catálogo por nombre o muestra el enlace del catálogo completo.",
+            "No inventes platos ni fotos. Ofrece consultar el catálogo por nombre o por categoría, sin enviar enlaces.",
         };
       }
 
-      const items = products.map((p) => {
+      // Se muestran hasta 10 opciones, siempre priorizando las que tienen foto.
+      const items = products.slice(0, 10).map((p) => {
         const rawImage = p.images[0]?.imageUrl || p.imageUrl || null;
         // El CRM guarda las fotos como data URL. Para que WhatsApp (Meta y el
         // worker) pueda descargarlas se expone una URL pública por producto.
