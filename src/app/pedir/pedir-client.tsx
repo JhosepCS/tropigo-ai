@@ -398,9 +398,21 @@ export function PedirClient({
   const [ordersFilter, setOrdersFilter] = useState<"ENVIADOS" | "CANCELADOS">("ENVIADOS");
   const [selectedZoneId, setSelectedZoneId] = useState("");
 
-  // Formulario Checkout
+  // Formulario Checkout & Sesión de Usuario estilo PedidosYa
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [authProvider, setAuthProvider] = useState<"GOOGLE" | "FACEBOOK" | "PHONE" | "EMAIL" | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authMethodDraft, setAuthMethodDraft] = useState<"GOOGLE" | "FACEBOOK" | "PHONE" | "EMAIL">("PHONE");
+  const [authStep, setAuthStep] = useState<"MENU" | "FORM">("MENU");
+  const [authDraftName, setAuthDraftName] = useState("");
+  const [authDraftPhone, setAuthDraftPhone] = useState("");
+  const [authDraftEmail, setAuthDraftEmail] = useState("");
+
+  const [hasConfirmedLocation, setHasConfirmedLocation] = useState(Boolean(initialAddress));
+  const [locationPopoverDismissed, setLocationPopoverDismissed] = useState(false);
+
   const [deliveryAddress, setDeliveryAddress] = useState(initialAddress);
   const [referencePoint, setReferencePoint] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"EFECTIVO" | "QR_BANCO">("EFECTIVO");
@@ -533,8 +545,12 @@ export function PedirClient({
         const saved = JSON.parse(rawCustomer) as {
           name?: string;
           phone?: string;
+          email?: string;
+          authProvider?: "GOOGLE" | "FACEBOOK" | "PHONE" | "EMAIL";
           address?: string;
           reference?: string;
+          confirmedLocation?: boolean;
+          coord?: MapCoord;
         };
         if (saved.name) {
           setCustomerName(saved.name);
@@ -544,8 +560,17 @@ export function PedirClient({
           setCustomerPhone(saved.phone);
           setRidePassengerPhone((current) => current || saved.phone!);
         }
+        if (saved.email) setCustomerEmail(saved.email);
+        if (saved.authProvider) setAuthProvider(saved.authProvider);
         if (saved.address) setDeliveryAddress(saved.address);
         if (saved.reference) setReferencePoint(saved.reference);
+        if (saved.coord) setDeliveryCoord(saved.coord);
+        if (saved.confirmedLocation) setHasConfirmedLocation(true);
+        if (!saved.authProvider && !saved.phone) {
+          setIsAuthModalOpen(true);
+        }
+      } else {
+        setIsAuthModalOpen(true);
       }
 
       const rawOrders = window.localStorage.getItem(ORDERS_STORAGE_KEY);
@@ -954,9 +979,13 @@ export function PedirClient({
     }
   };
 
-  // Enviar Carrera de Mototaxi (la tarifa siempre la calcula el servidor)
+  // Enviar Carrera de Mototaxi (requiere ubicación confirmada)
   const handleRequestRide = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasConfirmedLocation && !rideDestCoord) {
+      setIsAddressModalOpen(true);
+      return;
+    }
     if (!ridePassengerName || !ridePassengerPhone || !rideOrigin || !rideDestination) return;
 
     setIsSubmittingRide(true);
@@ -1301,6 +1330,39 @@ export function PedirClient({
       </header>
 
       {/* ============================================================== */}
+      {/* CUADRO FLOTANTE "CONFIRMAR UBICACIÓN" ESTILO PEDIDOSYA */}
+      {/* ============================================================== */}
+      {!hasConfirmedLocation && !locationPopoverDismissed && !isAuthModalOpen && (
+        <div className="relative z-30 mx-auto w-full max-w-2xl px-4 lg:max-w-6xl lg:px-6">
+          <div className="relative -mt-2 max-w-[290px] rounded-2xl border border-[#E6D9C8] bg-white p-4 shadow-xl">
+            <div className="absolute -top-2 left-6 h-4 w-4 rotate-45 border-l border-t border-[#E6D9C8] bg-white" />
+            <h4 className="text-sm font-black leading-snug text-[#280119]">
+              Completa los detalles de tu ubicación
+            </h4>
+            <p className="mt-1 text-xs leading-relaxed text-[#52434E]">
+              Descubre locales cerca de ti, tarifas exactas y promociones en Ivirgarzama.
+            </p>
+            <div className="mt-3 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsAddressModalOpen(true)}
+                className="rounded-full bg-[#54801A] px-3.5 py-1.5 text-[11px] font-black text-white shadow-xs hover:bg-[#466B15]"
+              >
+                Elegir en mapa
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocationPopoverDismissed(true)}
+                className="rounded-full px-3 py-1.5 text-[11px] font-black text-[#280119] hover:bg-[#F6F2E7]"
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
       {/* 2. CUERPO PRINCIPAL */}
       {/* ============================================================== */}
       <main className="relative z-20 mx-auto w-full max-w-2xl space-y-6 px-4 lg:max-w-6xl lg:px-6">
@@ -1325,19 +1387,22 @@ export function PedirClient({
 
             <div className="scrollbar-none -mx-1 flex items-center gap-2 overflow-x-auto px-1">
               {[
-                { label: "Envío gratis", emoji: "🛵" },
-                { label: "Menos de 30 min", emoji: "⏱️" },
-                { label: "Mejor valorados", emoji: "⭐" },
-                { label: "Promos", emoji: "🔥" },
-              ].map((chip) => (
+                { label: "Envío desde 10 Bs.", Icon: Bike },
+                { label: "Menos de 30 min", Icon: Clock },
+                { label: "Mejor valorados", Icon: Star },
+                { label: "Promos", Icon: Percent },
+              ].map((chip) => {
+                const ChipIcon = chip.Icon;
+                return (
                 <span
                   key={chip.label}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E6D9C8] bg-white px-3.5 py-2 text-[11px] font-bold text-[#52434E] shadow-sm"
+                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E6D9C8] bg-white px-3.5 py-2 text-[11px] font-bold text-[#280119] shadow-sm"
                 >
-                  <span>{chip.emoji}</span>
+                  <ChipIcon className="h-3.5 w-3.5 text-[#54801A]" />
                   {chip.label}
                 </span>
-              ))}
+                );
+              })}
             </div>
 
             {!searchQuery.trim() && (
@@ -1761,10 +1826,18 @@ export function PedirClient({
                 </div>
 
                 <button
-                  onClick={() => setIsCheckoutOpen(true)}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#C84B09] py-4 text-sm font-black text-white shadow-lg transition-transform active:scale-[0.99]"
+                  onClick={() => {
+                    if (!hasConfirmedLocation && !deliveryCoord) {
+                      setIsAddressModalOpen(true);
+                      return;
+                    }
+                    setIsCheckoutOpen(true);
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#54801A] py-4 text-sm font-black text-white shadow-lg transition-transform active:scale-[0.99]"
                 >
-                  Confirmar pedido · {formatBs(grandTotal)}
+                  {hasConfirmedLocation || deliveryCoord
+                    ? `Confirmar pedido · ${formatBs(grandTotal)}`
+                    : "Confirmar ubicación para pedir"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <p className="text-center text-[10px] text-[#786673]">
@@ -1794,32 +1867,31 @@ export function PedirClient({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-black text-[#1E1620]">Tipo y tamaño del envío</p>
+              <p className="text-xs font-black text-[#280119]">Tipo y tamaño del envío</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
-                  { id: "SOBRE" as const, label: "Sobre / Docs", price: 10, icon: Package },
-                  { id: "CAJA" as const, label: "Paquete / Caja", price: 12, icon: Package },
-                  { id: "REGALO" as const, label: "Regalo", price: 15, icon: Gift },
-                  { id: "CARGA" as const, label: "Carga", price: 30, icon: Truck },
-                ].map((size) => {
-                  const Icon = size.icon;
-                  return (
-                    <button
-                      key={size.id}
-                      type="button"
-                      onClick={() => setShipSize(size.id)}
-                      className={`rounded-2xl border p-3 text-center transition-all ${
-                        shipSize === size.id
-                          ? "border-[#C84B09] bg-[#FFF3E8] ring-2 ring-[#C84B09]/30"
-                          : "border-[#E6D9C8] bg-white"
-                      }`}
-                    >
-                      <Icon className="mx-auto h-5 w-5 text-[#C84B09]" />
-                      <p className="mt-1 text-xs font-black text-[#1E1620]">{size.label}</p>
-                      <p className="text-[10px] font-bold text-[#786673]">Desde Bs. {size.price}</p>
-                    </button>
-                  );
-                })}
+                  { id: "SOBRE" as const, label: "Sobre / Docs", price: 10, image: "/images/categories/envios.svg" },
+                  { id: "CAJA" as const, label: "Paquete / Caja", price: 12, image: "/images/categories/envios.svg" },
+                  { id: "REGALO" as const, label: "Regalo", price: 15, image: "/images/categories/tiendas.jpg" },
+                  { id: "CARGA" as const, label: "Carga", price: 30, image: "/images/vehicles/carga.svg" },
+                ].map((size) => (
+                  <button
+                    key={size.id}
+                    type="button"
+                    onClick={() => setShipSize(size.id)}
+                    className={`rounded-2xl border p-2.5 text-center transition-all ${
+                      shipSize === size.id
+                        ? "border-[#54801A] bg-[#54801A]/8 ring-2 ring-[#54801A]/25"
+                        : "border-[#E6D9C8] bg-white"
+                    }`}
+                  >
+                    <div className="mx-auto h-11 w-11 overflow-hidden rounded-xl bg-[#F4F4F5] p-1">
+                      <img src={size.image} alt={size.label} className="h-full w-full rounded-lg object-cover" />
+                    </div>
+                    <p className="mt-1.5 text-xs font-black text-[#280119]">{size.label}</p>
+                    <p className="text-[10px] font-bold text-[#54801A]">Desde Bs. {size.price}</p>
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -2620,42 +2692,40 @@ export function PedirClient({
                   {[
                     {
                       id: "MOTO" as const,
-                      Icon: Bike,
+                      image: "/images/categories/viajes.jpg",
                       name: "TropiMoto",
                       detail: "Llega en 2 min · 1 pasajero",
                       price: Math.max(10, rideRouteCalc.motoFare),
                     },
                     {
                       id: "TORITO" as const,
-                      Icon: Navigation,
+                      image: "/images/vehicles/torito.svg",
                       name: "TropiTorito",
                       detail: "Llega en 4 min · Hasta 3 personas",
                       price: Math.max(12, Math.round(rideRouteCalc.motoFare + Math.max(2, toritoFare - motoFare))),
                     },
                     {
                       id: "AUTO_TAXI" as const,
-                      Icon: Car,
+                      image: "/images/vehicles/auto.svg",
                       name: "TropiAuto / Taxi",
                       detail: "Comodidad · Hasta 4 personas",
                       price: Math.max(15, rideRouteCalc.motoFare + 5),
                     },
                     {
                       id: "CARGA_LIVIANA" as const,
-                      Icon: Truck,
+                      image: "/images/vehicles/carga.svg",
                       name: "Carga y Mudanza (300–1000kg)",
                       detail: "Camioneta / Flete urbano",
                       price: Math.max(30, rideRouteCalc.motoFare + 20),
                     },
                     {
                       id: "GRUA_PLANCHA" as const,
-                      Icon: ShieldCheck,
+                      image: "/images/categories/grua.svg",
                       name: "Grúa y Auxilio Vial",
                       detail: "Plancha / Pluma en ruta o pueblo",
                       price: Math.max(80, rideRouteCalc.motoFare + 70),
                     },
-                  ].map((vehicle) => {
-                    const VIcon = vehicle.Icon;
-                    return (
+                  ].map((vehicle) => (
                     <button
                       key={vehicle.id}
                       type="button"
@@ -2666,8 +2736,12 @@ export function PedirClient({
                           : "border-[#E6D9C8] bg-white hover:bg-[#F6F2E7]"
                       }`}
                     >
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#54801A] shadow-xs">
-                        <VIcon className="h-5 w-5" />
+                      <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#F4F4F5] p-1 shadow-xs">
+                        <img
+                          src={vehicle.image}
+                          alt={vehicle.name}
+                          className="h-full w-full rounded-lg object-cover"
+                        />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 text-sm font-black text-[#280119]">
@@ -2682,8 +2756,7 @@ export function PedirClient({
                         Bs. {vehicle.price.toFixed(2)}
                       </span>
                     </button>
-                  );
-                  })}
+                  ))}
                 </div>
 
                 {/* Pasajero */}
@@ -3573,6 +3646,29 @@ export function PedirClient({
                 <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
               </button>
 
+              <button
+                onClick={() => {
+                  setAuthStep("MENU");
+                  setIsAuthModalOpen(true);
+                }}
+                className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#FFFDF9]"
+              >
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4ECF5] text-[#280119]">
+                    <User className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h4 className="text-xs font-black text-[#280119] sm:text-sm">
+                      {authProvider ? `Sesión con ${authProvider}` : "Iniciar sesión o cambiar cuenta"}
+                    </h4>
+                    <p className="text-[11px] text-[#786673]">
+                      {customerEmail || customerPhone || "Google, Facebook, Celular o E-mail"}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
+              </button>
+
               <a
                 href="/tropigo.apk"
                 download="TropiGO.apk"
@@ -4239,11 +4335,240 @@ export function PedirClient({
 
             <button
               type="button"
-              onClick={() => setIsAddressModalOpen(false)}
-              className="w-full rounded-2xl bg-[#402B42] py-3 text-xs font-black text-white"
+              onClick={() => {
+                setHasConfirmedLocation(true);
+                setLocationPopoverDismissed(true);
+                try {
+                  const prev = JSON.parse(window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}");
+                  window.localStorage.setItem(
+                    CUSTOMER_STORAGE_KEY,
+                    JSON.stringify({
+                      ...prev,
+                      address: deliveryAddress || "Plaza Principal de Ivirgarzama",
+                      confirmedLocation: true,
+                      coord: deliveryCoord || IVIRGARZAMA_CENTER,
+                    })
+                  );
+                } catch {}
+                setIsAddressModalOpen(false);
+              }}
+              className="w-full rounded-2xl bg-[#54801A] py-3.5 text-xs font-black text-white shadow-md hover:bg-[#466B15]"
             >
               Confirmar ubicación · Envío {formatBs(deliveryFee)}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 10. MODAL DE ACCESO / BIENVENIDA ESTILO PEDIDOSYA */}
+      {/* ============================================================== */}
+      {isAuthModalOpen && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/65 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+          <div className="w-full max-w-md rounded-t-[2rem] bg-[#F6F2E7] p-6 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between pb-3">
+              <div className="flex items-center gap-2.5">
+                <TropiGOLogo size={40} />
+                <div>
+                  <p className="text-lg leading-none">
+                    <TropiGOWordmark dark />
+                  </p>
+                  <p className="text-[10px] font-semibold text-[#52434E]">
+                    Tu delivery tropical, rápido y fresco
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAuthModalOpen(false)}
+                className="rounded-full bg-white p-2 text-xs font-bold text-[#52434E] shadow-xs"
+              >
+                ✕
+              </button>
+            </div>
+
+            {authStep === "MENU" ? (
+              <div className="mt-2 space-y-2.5">
+                <h3 className="text-base font-black text-[#280119]">
+                  ¿Cómo quieres ingresar hoy?
+                </h3>
+                <p className="text-xs text-[#52434E]">
+                  Elige una opción para guardar tus direcciones, pedidos y sellos en la ruleta.
+                </p>
+
+                <div className="space-y-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMethodDraft("GOOGLE");
+                      setAuthDraftName(customerName);
+                      setAuthDraftEmail(customerEmail);
+                      setAuthDraftPhone(customerPhone);
+                      setAuthStep("FORM");
+                    }}
+                    className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#E6D9C8] bg-white py-3 text-xs font-black text-[#280119] shadow-xs hover:bg-slate-50"
+                  >
+                    <svg className="h-4 w-4" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.47H12v4.67h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.59-5.15 3.59-8.82z"/>
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.11A12 12 0 0 0 12 24z"/>
+                      <path fill="#FBBC05" d="M5.27 14.28a7.21 7.21 0 0 1 0-4.56V6.61H1.27a12 12 0 0 0 0 10.78l4-3.11z"/>
+                      <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.11c.95-2.85 3.6-4.97 6.73-4.97z"/>
+                    </svg>
+                    Continuar con Google
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMethodDraft("FACEBOOK");
+                      setAuthDraftName(customerName);
+                      setAuthDraftEmail(customerEmail);
+                      setAuthDraftPhone(customerPhone);
+                      setAuthStep("FORM");
+                    }}
+                    className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#1877F2] py-3 text-xs font-black text-white shadow-xs hover:bg-[#166FE5]"
+                  >
+                    <span className="text-sm font-black">f</span>
+                    Continuar con Facebook
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMethodDraft("PHONE");
+                      setAuthDraftName(customerName);
+                      setAuthDraftPhone(customerPhone);
+                      setAuthStep("FORM");
+                    }}
+                    className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#54801A] py-3 text-xs font-black text-white shadow-xs hover:bg-[#466B15]"
+                  >
+                    <Phone className="h-4 w-4" />
+                    Ingresar con número de celular
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMethodDraft("EMAIL");
+                      setAuthDraftName(customerName);
+                      setAuthDraftEmail(customerEmail);
+                      setAuthDraftPhone(customerPhone);
+                      setAuthStep("FORM");
+                    }}
+                    className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#280119]/20 bg-white py-3 text-xs font-black text-[#280119] hover:bg-white/80"
+                  >
+                    <MessageCircle className="h-4 w-4 text-[#54801A]" />
+                    Ingresar con E-mail
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAuthModalOpen(false)}
+                  className="mt-2 w-full py-2 text-center text-[11px] font-bold text-[#786673] hover:text-[#280119]"
+                >
+                  Seguir explorando
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const finalName = authDraftName.trim() || "Cliente TropiGO";
+                  const finalPhone = authDraftPhone.trim();
+                  const finalEmail = authDraftEmail.trim();
+                  setCustomerName(finalName);
+                  setRidePassengerName(finalName);
+                  if (finalPhone) {
+                    setCustomerPhone(finalPhone);
+                    setRidePassengerPhone(finalPhone);
+                  }
+                  if (finalEmail) setCustomerEmail(finalEmail);
+                  setAuthProvider(authMethodDraft);
+                  try {
+                    const prev = JSON.parse(window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}");
+                    window.localStorage.setItem(
+                      CUSTOMER_STORAGE_KEY,
+                      JSON.stringify({
+                        ...prev,
+                        name: finalName,
+                        phone: finalPhone || prev.phone,
+                        email: finalEmail || prev.email,
+                        authProvider: authMethodDraft,
+                      })
+                    );
+                  } catch {}
+                  setIsAuthModalOpen(false);
+                }}
+                className="mt-2 space-y-3 text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAuthStep("MENU")}
+                    className="rounded-lg p-1 text-[#280119] hover:bg-white"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </button>
+                  <h3 className="text-sm font-black text-[#280119]">
+                    {authMethodDraft === "GOOGLE"
+                      ? "Ingresar con Google"
+                      : authMethodDraft === "FACEBOOK"
+                      ? "Ingresar con Facebook"
+                      : authMethodDraft === "EMAIL"
+                      ? "Ingresar con E-mail"
+                      : "Ingresar con tu celular"}
+                  </h3>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#280119]">Tu nombre</label>
+                  <input
+                    type="text"
+                    required
+                    value={authDraftName}
+                    onChange={(e) => setAuthDraftName(e.target.value)}
+                    placeholder="Ej: Carlos Mendoza"
+                    className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs text-[#280119] outline-none focus:border-[#54801A]"
+                  />
+                </div>
+
+                {(authMethodDraft === "GOOGLE" || authMethodDraft === "FACEBOOK" || authMethodDraft === "EMAIL") && (
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#280119]">Correo electrónico</label>
+                    <input
+                      type="email"
+                      required
+                      value={authDraftEmail}
+                      onChange={(e) => setAuthDraftEmail(e.target.value)}
+                      placeholder="tu@correo.com"
+                      className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs text-[#280119] outline-none focus:border-[#54801A]"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#280119]">
+                    Número de celular / WhatsApp {authMethodDraft === "PHONE" ? "*" : "(para entregas)"}
+                  </label>
+                  <input
+                    type="tel"
+                    required={authMethodDraft === "PHONE"}
+                    value={authDraftPhone}
+                    onChange={(e) => setAuthDraftPhone(e.target.value)}
+                    placeholder="Ej: 71234567"
+                    className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs text-[#280119] outline-none focus:border-[#54801A]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-2xl bg-[#54801A] py-3 text-xs font-black text-white shadow-md hover:bg-[#466B15]"
+                >
+                  Continuar a TropiGO
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

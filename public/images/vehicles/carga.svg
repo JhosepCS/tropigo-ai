@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="32" fill="#F4F4F5"/>
+  <ellipse cx="120" cy="182" rx="86" ry="12" fill="#E4E4E7"/>
+  <!-- Camioneta de Carga y Mudanza 300-1000kg -->
+  <rect x="36" y="84" width="96" height="68" rx="10" fill="#FFCB3D"/>
+  <rect x="48" y="96" width="72" height="16" rx="4" fill="#FFFFFF" opacity="0.7"/>
+  <rect x="48" y="118" width="44" height="12" rx="4" fill="#280119" opacity="0.25"/>
+  <!-- Cabina -->
+  <path d="M132 94h36l24 26v32h-60V94z" fill="#54801A"/>
+  <path d="M140 102h24l15 18h-39v-18z" fill="#F6F2E7"/>
+  <!-- Chasis -->
+  <rect x="34" y="148" width="164" height="12" rx="5" fill="#280119"/>
+  <!-- Ruedas -->
+  <circle cx="72" cy="164" r="17" fill="#280119"/>
+  <circle cx="72" cy="164" r="7" fill="#D4D4D8"/>
+  <circle cx="168" cy="164" r="17" fill="#280119"/>
+  <circle cx="168" cy="164" r="7" fill="#D4D4D8"/>
+</svg>
