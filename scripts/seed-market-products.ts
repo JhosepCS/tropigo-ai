@@ -12,6 +12,8 @@
  *   npx tsx scripts/seed-market-products.ts
  */
 import { prisma } from "../src/lib/prisma";
+import fs from "fs";
+import path from "path";
 
 interface MarketProduct {
   order: number;
@@ -20,6 +22,19 @@ interface MarketProduct {
   price: number;
   category: string;
   imageUrl: string;
+}
+
+/**
+ * Lee la foto packshot de `public/products/mercado` y la devuelve como data URL.
+ * Se guarda en `ProductImage` para que `/api/public/product-image/[id]` la
+ * sirva al instante en producción y en WhatsApp, sin depender de un redeploy
+ * de los archivos estáticos.
+ */
+function readImageDataUrl(publicPath: string): string | null {
+  const filePath = path.join(process.cwd(), "public", publicPath.replace(/^\/+/, ""));
+  if (!fs.existsSync(filePath)) return null;
+  const buffer = fs.readFileSync(filePath);
+  return `data:image/jpeg;base64,${buffer.toString("base64")}`;
 }
 
 const MARKET_PRODUCTS: MarketProduct[] = [
@@ -232,11 +247,30 @@ async function main() {
       order: item.order,
     };
 
+    const saved = existing
+      ? await prisma.product.update({ where: { id: existing.id }, data })
+      : await prisma.product.create({ data });
+
+    // Foto lista para producción y WhatsApp: `/api/public/product-image/[id]`
+    // sirve la imagen guardada como data URL, sin depender de que el redeploy
+    // de Vercel incluya los archivos estáticos.
+    const imageDataUrl = readImageDataUrl(item.imageUrl);
+    await prisma.product.update({
+      where: { id: saved.id },
+      data: {
+        imageUrl: `/api/public/product-image/${saved.id}`,
+        images: imageDataUrl
+          ? {
+              deleteMany: {},
+              create: [{ imageUrl: imageDataUrl, order: 0 }],
+            }
+          : undefined,
+      },
+    });
+
     if (existing) {
-      await prisma.product.update({ where: { id: existing.id }, data });
       updated += 1;
     } else {
-      await prisma.product.create({ data });
       created += 1;
     }
   }
