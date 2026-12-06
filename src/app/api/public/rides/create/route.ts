@@ -8,6 +8,7 @@ import {
 } from "@/lib/rides/fare";
 import { consumeRidePrizeClaim } from "@/lib/loyalty/service";
 import { getAppUrl } from "@/lib/app-url";
+import { calcularDistanciaLineaRectaKm } from "@/lib/geo/distance";
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -22,6 +23,11 @@ export async function POST(req: NextRequest) {
       originAddress,
       destinationAddress,
       vehicleType,
+      originLat: rawOriginLat,
+      originLng: rawOriginLng,
+      destLat: rawDestLat,
+      destLng: rawDestLng,
+      passengerNotes,
     } = body;
 
     if (!passengerPhone || !originAddress || !destinationAddress) {
@@ -31,19 +37,58 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // La tarifa SIEMPRE se calcula en el servidor. El navegador no puede
-    // imponer un precio inferior al tarifario oficial ni a la carrera mínima.
+    // La tarifa SIEMPRE se calcula en el servidor según distancia y tipo de servicio.
+    const rawVehicleUpper = String(vehicleType || "MOTO").toUpperCase();
     const normalizedVehicle = normalizeVehicleType(vehicleType);
     const fareConfig = await getRideFareConfig();
     const [destinationZone, originZone] = await Promise.all([
       findActiveZoneForQuery(destinationAddress),
       findActiveZoneForQuery(originAddress),
     ]);
+
+    const parsedOrigLat = Number.isFinite(Number(rawOriginLat)) ? Number(rawOriginLat) : null;
+    const parsedOrigLng = Number.isFinite(Number(rawOriginLng)) ? Number(rawOriginLng) : null;
+    const parsedDestLat = Number.isFinite(Number(rawDestLat)) ? Number(rawDestLat) : null;
+    const parsedDestLng = Number.isFinite(Number(rawDestLng)) ? Number(rawDestLng) : null;
+
+    let distanceKm: number | null = null;
+    let zoneOrDistanceFare = destinationZone.zone?.baseRideCost;
+
+    if (
+      parsedOrigLat != null &&
+      parsedOrigLng != null &&
+      parsedDestLat != null &&
+      parsedDestLng != null
+    ) {
+      const straight = calcularDistanciaLineaRectaKm(
+        { latitude: parsedOrigLat, longitude: parsedOrigLng },
+        { latitude: parsedDestLat, longitude: parsedDestLng }
+      );
+      distanceKm = Math.round(straight * 1.25 * 100) / 100;
+      const extraKm = Math.max(0, distanceKm - 1.4);
+      zoneOrDistanceFare = Math.max(
+        fareConfig.minFare,
+        Math.round(fareConfig.minFare + extraKm * 2.5)
+      );
+    }
+
     const fareBreakdown = calculateRideFare({
-      zoneFare: destinationZone.zone?.baseRideCost,
+      zoneFare: zoneOrDistanceFare,
       vehicleType: normalizedVehicle,
       config: fareConfig,
     });
+
+    // Ajuste de tarifa mínima para servicios multifunción especiales
+    let computedFare = fareBreakdown.fare;
+    if (rawVehicleUpper.includes("AUTO") || rawVehicleUpper.includes("TAXI")) {
+      computedFare = Math.max(15, round2(computedFare + 5));
+    } else if (rawVehicleUpper.includes("CARGA")) {
+      computedFare = Math.max(30, round2(computedFare + 20));
+    } else if (rawVehicleUpper.includes("GRUA")) {
+      computedFare = Math.max(80, round2(computedFare + 70));
+    } else {
+      computedFare = Math.max(10, computedFare);
+    }
 
     // 1. Obtener o crear cliente
     let customer = await prisma.customer.findUnique({
@@ -82,10 +127,16 @@ export async function POST(req: NextRequest) {
           cityId: destinationZone.zone?.cityId || originZone.zone?.cityId || null,
           originZoneId: originZone.zone?.id || null,
           destZoneId: destinationZone.zone?.id || null,
-          vehicleType: normalizedVehicle,
+          vehicleType: rawVehicleUpper || normalizedVehicle,
           originAddress,
           destinationAddress,
-          fareAmount: fareBreakdown.fare,
+          originLat: parsedOrigLat,
+          originLng: parsedOrigLng,
+          destLat: parsedDestLat,
+          destLng: parsedDestLng,
+          distanceKm,
+          passengerNotes: passengerNotes ? String(passengerNotes).slice(0, 300) : null,
+          fareAmount: computedFare,
           status: "SOLICITADO",
           paymentMethod: "EFECTIVO",
           paymentStatus: "PENDIENTE",
@@ -96,7 +147,7 @@ export async function POST(req: NextRequest) {
         customerId: customer.id,
         rideId: created.id,
         tripNumber,
-        fareAmount: fareBreakdown.fare,
+        fareAmount: computedFare,
       });
 
       if (!consumption.consumed) {
@@ -104,7 +155,7 @@ export async function POST(req: NextRequest) {
       }
 
       const finalFare = round2(
-        Math.max(0, fareBreakdown.fare - consumption.discountAmount)
+        Math.max(0, computedFare - consumption.discountAmount)
       );
       const updated = await tx.rideTrip.update({
         where: { id: created.id },

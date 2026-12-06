@@ -16,6 +16,10 @@ import {
   Store,
 } from "lucide-react";
 import type { TrackingData } from "@/lib/tracking/service";
+import {
+  IvirgarzamaInteractiveMap,
+  IVIRGARZAMA_CENTER,
+} from "@/components/map/ivirgarzama-map";
 
 const FINAL_STATUSES = new Set(["ENTREGADO", "FINALIZADO", "CANCELADO"]);
 
@@ -155,24 +159,42 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
             </span>
           </div>
 
-          <div className="relative h-[300px] w-full bg-[#E6D9C8] sm:h-[380px]">
-            <iframe
-              title={`Mapa de seguimiento ${data.code}`}
-              src={data.embedUrl}
-              className="h-full w-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
+          <div className="p-3">
+            <IvirgarzamaInteractiveMap
+              mode="tracking"
+              heightClass="h-[300px] sm:h-[360px]"
+              origin={
+                data.originLat != null && data.originLng != null
+                  ? {
+                      lat: data.originLat,
+                      lng: data.originLng,
+                      label: data.originAddress || "Punto de salida",
+                    }
+                  : {
+                      lat: IVIRGARZAMA_CENTER.lat,
+                      lng: IVIRGARZAMA_CENTER.lng,
+                      label: data.originAddress || "Ivirgarzama Centro",
+                    }
+              }
+              destination={
+                data.destinationLat != null && data.destinationLng != null
+                  ? {
+                      lat: data.destinationLat,
+                      lng: data.destinationLng,
+                      label: data.destinationAddress,
+                    }
+                  : null
+              }
+              riderLocation={
+                data.rider?.latitude != null && data.rider?.longitude != null
+                  ? {
+                      lat: data.rider.latitude,
+                      lng: data.rider.longitude,
+                      label: `${data.rider.name} (${data.rider.vehicleType})`,
+                    }
+                  : null
+              }
             />
-            <div className="absolute left-3 top-3 rounded-xl bg-white/95 px-3 py-2 text-[10px] font-bold text-[#52434E] shadow-sm backdrop-blur">
-              <span className="flex items-center gap-1.5">
-                <Navigation className="h-3 w-3 text-emerald-600" />
-                {data.distanceKm != null
-                  ? `${data.distanceKm.toFixed(1)} km estimados`
-                  : "GPS aún no disponible"}
-                {data.etaMinutes != null ? ` · ~${data.etaMinutes} min` : ""}
-              </span>
-            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">

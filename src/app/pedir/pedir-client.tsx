@@ -57,6 +57,14 @@ import {
   PartyPopper,
   Store as StoreIcon,
 } from "lucide-react";
+import {
+  IvirgarzamaInteractiveMap,
+  IVIRGARZAMA_CENTER,
+  haversineKm,
+  classifyRideDistance,
+  type MapCoord,
+  type MapZonePoint,
+} from "@/components/map/ivirgarzama-map";
 
 interface Product {
   id: string;
@@ -88,6 +96,7 @@ interface Zone {
   baseDeliveryCost: number;
   baseRideCost: number;
   estimatedMinutes: number;
+  polygonGeoJson?: string | null;
 }
 
 interface CartItem {
@@ -245,7 +254,10 @@ function TropiGOLogo({
 
 // Imágenes reales de comida de alta calidad
 function getProductPhoto(product: Product): string {
-  if (product.imageUrl && /^(https?:|data:|\/api\/)/i.test(product.imageUrl.trim())) {
+  if (
+    product.imageUrl &&
+    /^(https?:|data:|\/api\/|\/products\/)/i.test(product.imageUrl.trim())
+  ) {
     return product.imageUrl;
   }
   const name = product.name.toLowerCase();
@@ -280,10 +292,16 @@ function getProductPhoto(product: Product): string {
 }
 
 function getMerchantCover(merchant: Merchant): string {
-  if (merchant.bannerUrl && /^(https?:|data:|\/api\/)/i.test(merchant.bannerUrl.trim())) {
+  if (
+    merchant.bannerUrl &&
+    /^(https?:|data:|\/api\/|\/products\/)/i.test(merchant.bannerUrl.trim())
+  ) {
     return merchant.bannerUrl;
   }
-  if (merchant.imageUrl && /^(https?:|data:|\/api\/)/i.test(merchant.imageUrl.trim())) {
+  if (
+    merchant.imageUrl &&
+    /^(https?:|data:|\/api\/|\/products\/)/i.test(merchant.imageUrl.trim())
+  ) {
     return merchant.imageUrl;
   }
   const cat = merchant.category?.toLowerCase() || "";
@@ -354,9 +372,16 @@ export function PedirClient({
   const [selectedMerchantId, setSelectedMerchantId] = useState<string | null>(null);
   const [menuCategory, setMenuCategory] = useState("DESTACADOS");
   const [loyaltyCode, setLoyaltyCode] = useState("");
-  const [shipSize, setShipSize] = useState<"SOBRE" | "CAJA" | "CARGA">("SOBRE");
-  const [shipOrigin, setShipOrigin] = useState("Mercado Central de Ivirgarzama");
+  const [shipSize, setShipSize] = useState<"SOBRE" | "CAJA" | "REGALO" | "CARGA">("SOBRE");
+  const [shipOrigin, setShipOrigin] = useState("Plaza Principal de Ivirgarzama");
   const [shipDestination, setShipDestination] = useState("");
+  const [shipOriginCoord, setShipOriginCoord] = useState<MapCoord>({
+    lat: IVIRGARZAMA_CENTER.lat,
+    lng: IVIRGARZAMA_CENTER.lng,
+    label: "Plaza Principal de Ivirgarzama",
+  });
+  const [shipDestCoord, setShipDestCoord] = useState<MapCoord | null>(null);
+  const [deliveryCoord, setDeliveryCoord] = useState<MapCoord | null>(null);
   const [shipRecipient, setShipRecipient] = useState("");
   const [shipRecipientPhone, setShipRecipientPhone] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
@@ -409,11 +434,81 @@ export function PedirClient({
     "Av. Blanco Galindo, Cochabamba",
   ];
 
-  // Formulario Mototaxi estilo Yango
-  const [rideOrigin, setRideOrigin] = useState("Mercado Central de Ivirgarzama");
-  const [rideDestination, setRideDestination] = useState("Terminal de Buses");
-  const [rideVehicle, setRideVehicle] = useState<"MOTO" | "TORITO">(initialVehicle);
-  const estimatedRideFare = rideVehicle === "MOTO" ? motoFare : toritoFare;
+  // Formulario Viajes & Auxilio TropiGO (multifunción)
+  const [rideOrigin, setRideOrigin] = useState("Plaza Principal de Ivirgarzama");
+  const [rideDestination, setRideDestination] = useState("Terminal de Ivirgarzama");
+  const [rideOriginCoord, setRideOriginCoord] = useState<MapCoord>({
+    lat: IVIRGARZAMA_CENTER.lat,
+    lng: IVIRGARZAMA_CENTER.lng,
+    label: "Plaza Principal de Ivirgarzama",
+  });
+  const [rideDestCoord, setRideDestCoord] = useState<MapCoord | null>({
+    lat: -17.0464902,
+    lng: -64.8596039,
+    label: "Terminal de Ivirgarzama",
+  });
+  const [rideVehicle, setRideVehicle] = useState<
+    "MOTO" | "TORITO" | "AUTO_TAXI" | "CARGA_LIVIANA" | "GRUA_PLANCHA"
+  >(initialVehicle);
+
+  const mapZones: MapZonePoint[] = useMemo(() => {
+    const out: MapZonePoint[] = [];
+    for (const z of zones) {
+      if (!z.polygonGeoJson) continue;
+      try {
+        const g = JSON.parse(z.polygonGeoJson);
+        if (typeof g?.latitude === "number" && typeof g?.longitude === "number") {
+          out.push({
+            id: z.id,
+            name: z.name,
+            lat: g.latitude,
+            lng: g.longitude,
+            category: g.category,
+            streets: g.streets,
+            baseDeliveryCost: Math.max(10, Number(z.baseDeliveryCost) || 10),
+            baseRideCost: Math.max(10, Number(z.baseRideCost) || 10),
+          });
+        }
+      } catch {}
+    }
+    return out;
+  }, [zones]);
+
+  const rideRouteCalc = useMemo(() => {
+    if (!rideOriginCoord || !rideDestCoord) {
+      return {
+        roadKm: 1.2,
+        type: "CORTA" as const,
+        label: "Carrera Corta",
+        etaMinutes: 8,
+        motoFare: Math.max(10, motoFare),
+      };
+    }
+    const straight = haversineKm(rideOriginCoord, rideDestCoord);
+    const roadKm = Math.round(straight * 1.25 * 100) / 100;
+    return {
+      roadKm,
+      ...classifyRideDistance(roadKm),
+    };
+  }, [rideOriginCoord, rideDestCoord, motoFare]);
+
+  const estimatedRideFare = useMemo(() => {
+    const baseMoto = Math.max(10, rideRouteCalc.motoFare);
+    if (rideVehicle === "TORITO") return Math.max(12, Math.round(baseMoto + Math.max(2, toritoFare - motoFare)));
+    if (rideVehicle === "AUTO_TAXI") return Math.max(15, baseMoto + 5);
+    if (rideVehicle === "CARGA_LIVIANA") return Math.max(30, baseMoto + 20);
+    if (rideVehicle === "GRUA_PLANCHA") return Math.max(80, baseMoto + 70);
+    return baseMoto;
+  }, [rideVehicle, rideRouteCalc.motoFare, motoFare, toritoFare]);
+
+  const shipEstimatedFare = useMemo(() => {
+    const baseSize =
+      shipSize === "SOBRE" ? 10 : shipSize === "CAJA" ? 12 : shipSize === "REGALO" ? 15 : 30;
+    if (!shipOriginCoord || !shipDestCoord) return baseSize;
+    const roadKm = Math.round(haversineKm(shipOriginCoord, shipDestCoord) * 1.25 * 100) / 100;
+    const extraKm = Math.max(0, roadKm - 1.4);
+    return Math.max(10, Math.round(baseSize + extraKm * 2.2));
+  }, [shipSize, shipOriginCoord, shipDestCoord]);
   const [ridePassengerName, setRidePassengerName] = useState("");
   const [ridePassengerPhone, setRidePassengerPhone] = useState("");
   const [isSubmittingRide, setIsSubmittingRide] = useState(false);
@@ -738,7 +833,14 @@ export function PedirClient({
 
   const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
   const selectedZone = zones.find((zone) => zone.id === selectedZoneId) ?? null;
-  const deliveryFee = selectedZone ? selectedZone.baseDeliveryCost : defaultDeliveryFee;
+  const deliveryFee = useMemo(() => {
+    if (deliveryCoord) {
+      const roadKm = Math.round(haversineKm(IVIRGARZAMA_CENTER, deliveryCoord) * 1.25 * 100) / 100;
+      const extraKm = Math.max(0, roadKm - 1.2);
+      return Math.max(10, Math.round(10 + extraKm * 2.2));
+    }
+    return Math.max(10, selectedZone ? selectedZone.baseDeliveryCost : defaultDeliveryFee);
+  }, [deliveryCoord, selectedZone, defaultDeliveryFee]);
   const grandTotal = subtotal + deliveryFee;
   const totalItemsCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
@@ -769,12 +871,16 @@ export function PedirClient({
       .join("\n");
 
     const zoneLabel = selectedZone?.name ?? "A confirmar por TropiBot";
+    const mapsPinLine = deliveryCoord
+      ? `🛰️ *Ubicación GPS:* https://maps.google.com/?q=${deliveryCoord.lat},${deliveryCoord.lng}\n`
+      : "";
     const message =
       `🌴 *NUEVO PEDIDO DESDE TROPIGO (APP / WEB)*\n\n` +
       `🧾 *Código web:* ${code}\n` +
       `👤 *Cliente:* ${customerName.trim()}\n` +
       `📱 *WhatsApp:* ${customerPhone.trim()}\n` +
       `📍 *Dirección de entrega:* ${deliveryAddress.trim()}\n` +
+      mapsPinLine +
       (referencePoint.trim() ? `🏠 *Referencia:* ${referencePoint.trim()}\n` : "") +
       `🗺️ *Zona:* ${zoneLabel}\n` +
       `💳 *Forma de pago:* ${
@@ -849,6 +955,10 @@ export function PedirClient({
           originAddress: rideOrigin,
           destinationAddress: rideDestination,
           vehicleType: rideVehicle,
+          originLat: rideOriginCoord?.lat,
+          originLng: rideOriginCoord?.lng,
+          destLat: rideDestCoord?.lat,
+          destLng: rideDestCoord?.lng,
         }),
       });
 
@@ -1421,11 +1531,11 @@ export function PedirClient({
                           onClick={() => openProductModal(product, selectedMerchant.name)}
                           className="flex cursor-pointer gap-3 rounded-2xl border border-[#E6D9C8] bg-white p-3 shadow-sm transition-all hover:border-[#C84B09] hover:shadow-md"
                         >
-                          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F7EBD9]">
+                          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
                             <img
                               src={getProductPhoto(product)}
                               alt={product.name}
-                              className="h-full w-full object-cover"
+                              className="h-full w-full object-contain p-1"
                             />
                           </div>
                           <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -1661,17 +1771,19 @@ export function PedirClient({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-black text-[#1E1620]">Tamaño del envío</p>
-              <div className="grid grid-cols-3 gap-2">
+              <p className="text-xs font-black text-[#1E1620]">Tipo y tamaño del envío</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
-                  { id: "SOBRE" as const, label: "Sobre", price: 8, icon: Package },
-                  { id: "CAJA" as const, label: "Caja", price: 12, icon: Package },
-                  { id: "CARGA" as const, label: "Carga", price: 22, icon: Truck },
+                  { id: "SOBRE" as const, label: "Sobre / Docs", price: 10, icon: Package },
+                  { id: "CAJA" as const, label: "Paquete / Caja", price: 12, icon: Package },
+                  { id: "REGALO" as const, label: "Regalo", price: 15, icon: Gift },
+                  { id: "CARGA" as const, label: "Carga", price: 30, icon: Truck },
                 ].map((size) => {
                   const Icon = size.icon;
                   return (
                     <button
                       key={size.id}
+                      type="button"
                       onClick={() => setShipSize(size.id)}
                       className={`rounded-2xl border p-3 text-center transition-all ${
                         shipSize === size.id
@@ -1681,12 +1793,28 @@ export function PedirClient({
                     >
                       <Icon className="mx-auto h-5 w-5 text-[#C84B09]" />
                       <p className="mt-1 text-xs font-black text-[#1E1620]">{size.label}</p>
-                      <p className="text-[10px] font-bold text-[#786673]">Bs. {size.price}</p>
+                      <p className="text-[10px] font-bold text-[#786673]">Desde Bs. {size.price}</p>
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            <IvirgarzamaInteractiveMap
+              mode="route"
+              heightClass="h-52 sm:h-60"
+              zones={mapZones}
+              origin={shipOriginCoord}
+              destination={shipDestCoord}
+              onSelectOrigin={(coord) => {
+                setShipOriginCoord(coord);
+                if (coord.label) setShipOrigin(coord.label);
+              }}
+              onSelectDestination={(coord) => {
+                setShipDestCoord(coord);
+                if (coord.label) setShipDestination(coord.label);
+              }}
+            />
 
             <div className="space-y-3 rounded-2xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
               <div className="flex items-start gap-3">
@@ -1739,14 +1867,14 @@ export function PedirClient({
 
             <a
               href={`https://wa.me/59157770679?text=${encodeURIComponent(
-                `📦 *NUEVO ENVÍO EXPRESS TROPIGO*\n\n📐 Tamaño: ${shipSize}\n📍 Recoger en: ${shipOrigin}\n🎯 Entregar en: ${shipDestination || "A confirmar"}\n👤 Destinatario: ${shipRecipient || "A confirmar"}\n📱 WhatsApp: ${shipRecipientPhone || "A confirmar"}\n\n¡Hola TropiBot! Confirma el envío y asígname un repartidor.`
+                `📦 *NUEVO ENVÍO EXPRESS TROPIGO*\n\n📐 Tipo: ${shipSize}\n📍 Recoger en: ${shipOrigin}${shipOriginCoord ? ` (https://maps.google.com/?q=${shipOriginCoord.lat},${shipOriginCoord.lng})` : ""}\n🎯 Entregar en: ${shipDestination || "A confirmar"}${shipDestCoord ? ` (https://maps.google.com/?q=${shipDestCoord.lat},${shipDestCoord.lng})` : ""}\n💰 Tarifa estimada: Bs. ${shipEstimatedFare}\n👤 Destinatario: ${shipRecipient || "A confirmar"}\n📱 WhatsApp: ${shipRecipientPhone || "A confirmar"}\n\n¡Hola TropiBot! Confirma el envío y asígname un repartidor.`
               )}`}
               target="_blank"
               rel="noreferrer"
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] py-4 text-sm font-black text-white shadow-lg"
             >
               <Package className="h-4 w-4" />
-              Solicitar envío · Bs. {shipSize === "SOBRE" ? 8 : shipSize === "CAJA" ? 12 : 22}
+              Solicitar envío · Bs. {shipEstimatedFare.toFixed(2)}
             </a>
           </div>
         )}
@@ -2061,11 +2189,11 @@ export function PedirClient({
                     onClick={() => openProductModal(product, merchantName)}
                     className="group flex gap-3 rounded-2xl border border-[#E6D9C8] bg-white p-3 text-left shadow-sm transition-all hover:border-[#C84B09] hover:shadow-md"
                   >
-                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F7EBD9]">
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
                       <img
                         src={getProductPhoto(product)}
                         alt={product.name}
-                        className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                        className="h-full w-full object-contain p-1 transition-transform group-hover:scale-105"
                       />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -2228,11 +2356,11 @@ export function PedirClient({
                             onClick={() => openProductModal(product, merchant.name)}
                             className="cursor-pointer bg-slate-50/80 hover:bg-white rounded-2xl border border-slate-200/70 hover:border-[#004D2E] p-3 flex gap-3 transition-all duration-150"
                           >
-                            <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-200 shrink-0">
+                            <div className="w-20 h-20 rounded-xl overflow-hidden bg-white shrink-0">
                               <img
                                 src={getProductPhoto(product)}
                                 alt={product.name}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-contain p-1"
                               />
                             </div>
 
@@ -2316,41 +2444,22 @@ export function PedirClient({
               </span>
             </div>
 
-            {/* Mapa de ruta */}
-            <div className="relative h-44 overflow-hidden rounded-[1.75rem] border border-[#E6D9C8] bg-[#EFE4D6] shadow-sm sm:h-56">
-              <div
-                className="absolute inset-0 opacity-70"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(#E6D9C8 1px, transparent 1px), linear-gradient(90deg, #E6D9C8 1px, transparent 1px)",
-                  backgroundSize: "34px 34px",
-                }}
-              />
-              <div className="absolute -left-10 top-6 h-32 w-32 rounded-full bg-[#004D2E]/15 blur-xl" />
-              <div className="absolute -bottom-6 right-0 h-40 w-40 rounded-full bg-[#C84B09]/15 blur-xl" />
-              <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 220" fill="none">
-                <path
-                  d="M40 180 C 110 160, 120 80, 200 90 S 320 120, 360 50"
-                  stroke="#C84B09"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeDasharray="2 9"
-                />
-                <circle cx="40" cy="180" r="7" fill="#004D2E" stroke="white" strokeWidth="3" />
-                <circle cx="360" cy="50" r="7" fill="#C84B09" stroke="white" strokeWidth="3" />
-              </svg>
-              <div className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-[10px] font-black text-[#402B42] shadow">
-                🛵 3 conductores cerca
-              </div>
-              <div className="absolute bottom-3 left-3 right-3 rounded-xl border border-[#E6D9C8] bg-white/95 p-2.5 shadow">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-[#786673]">
-                  Ruta estimada
-                </p>
-                <p className="truncate text-[11px] font-black text-[#1E1620]">
-                  {rideOrigin} → {rideDestination || "Elige tu destino"}
-                </p>
-              </div>
-            </div>
+            {/* Mapa interactivo real de Ivirgarzama (Google Maps / Satélite) */}
+            <IvirgarzamaInteractiveMap
+              mode="route"
+              heightClass="h-56 sm:h-64"
+              zones={mapZones}
+              origin={rideOriginCoord}
+              destination={rideDestCoord}
+              onSelectOrigin={(coord) => {
+                setRideOriginCoord(coord);
+                if (coord.label) setRideOrigin(coord.label);
+              }}
+              onSelectDestination={(coord) => {
+                setRideDestCoord(coord);
+                if (coord.label) setRideDestination(coord.label);
+              }}
+            />
 
             <div className="flex items-center justify-between rounded-2xl bg-[#C84B09] px-4 py-3 text-white shadow-sm">
               <span className="flex items-center gap-2 text-xs font-black">
@@ -2468,23 +2577,49 @@ export function PedirClient({
                   ))}
                 </div>
 
-                {/* Vehículos */}
+                {/* Vehículos y servicios multifunción */}
                 <div className="space-y-2">
-                  <p className="text-xs font-black text-[#1E1620]">Elige tu viaje</p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-black text-[#1E1620]">Elige tu movilidad o auxilio</p>
+                    <span className="rounded-full bg-[#F4ECF5] px-2.5 py-0.5 text-[10px] font-black text-[#402B42]">
+                      {rideRouteCalc.label} · {rideRouteCalc.roadKm.toFixed(1)} km
+                    </span>
+                  </div>
                   {[
                     {
                       id: "MOTO" as const,
                       emoji: "🛵",
                       name: "TropiMoto",
                       detail: "Llega en 2 min · 1 pasajero",
-                      price: motoFare,
+                      price: Math.max(10, rideRouteCalc.motoFare),
                     },
                     {
                       id: "TORITO" as const,
                       emoji: "🛺",
                       name: "TropiTorito",
                       detail: "Llega en 4 min · Hasta 3 personas",
-                      price: toritoFare,
+                      price: Math.max(12, Math.round(rideRouteCalc.motoFare + Math.max(2, toritoFare - motoFare))),
+                    },
+                    {
+                      id: "AUTO_TAXI" as const,
+                      emoji: "🚕",
+                      name: "TropiAuto / Taxi",
+                      detail: "Comodidad · Hasta 4 personas",
+                      price: Math.max(15, rideRouteCalc.motoFare + 5),
+                    },
+                    {
+                      id: "CARGA_LIVIANA" as const,
+                      emoji: "🚚",
+                      name: "Carga y Mudanza (300–1000kg)",
+                      detail: "Camioneta / Flete urbano",
+                      price: Math.max(30, rideRouteCalc.motoFare + 20),
+                    },
+                    {
+                      id: "GRUA_PLANCHA" as const,
+                      emoji: "🏗️",
+                      name: "Grúa y Auxilio Vial",
+                      detail: "Plancha / Pluma en ruta o pueblo",
+                      price: Math.max(80, rideRouteCalc.motoFare + 70),
                     },
                   ].map((vehicle) => (
                     <button
@@ -2553,8 +2688,8 @@ export function PedirClient({
                 >
                   <Navigation className="h-4 w-4 text-[#F5C22B]" />
                   {isSubmittingRide
-                    ? "Buscando conductor..."
-                    : `Pedir ${rideVehicle === "MOTO" ? "TropiMoto" : "TropiTorito"} · ${estimatedRideFare.toFixed(2)} ${fareCurrency}`}
+                    ? "Buscando unidad..."
+                    : `Solicitar servicio · ${estimatedRideFare.toFixed(2)} ${fareCurrency}`}
                 </button>
                 <p className="text-center text-[10px] text-[#786673]">
                   La tarifa final la calcula TropiGO según la ruta real.
@@ -2632,6 +2767,20 @@ export function PedirClient({
                       <ShieldCheck className="w-4 h-4 text-[#004D2E]" />
                       <span className="font-semibold">Estado actualizado por TropiGO</span>
                     </div>
+                    <IvirgarzamaInteractiveMap
+                      mode="tracking"
+                      heightClass="h-44 sm:h-52"
+                      origin={{
+                        lat: IVIRGARZAMA_CENTER.lat,
+                        lng: IVIRGARZAMA_CENTER.lng,
+                        label: "Punto de salida / Comercio",
+                      }}
+                      destination={deliveryCoord || {
+                        lat: IVIRGARZAMA_CENTER.lat - 0.004,
+                        lng: IVIRGARZAMA_CENTER.lng - 0.002,
+                        label: deliveryAddress || "Destino del cliente",
+                      }}
+                    />
                     {trackingResult.rider ? (
                       <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-200">
                         <div>
@@ -2825,11 +2974,11 @@ export function PedirClient({
                       className="bg-white rounded-2xl p-3 border border-emerald-100 shadow-xs flex flex-col justify-between group hover:shadow-md transition-shadow relative"
                     >
                       <div>
-                        <div className="relative aspect-square rounded-xl overflow-hidden bg-slate-50 mb-2.5">
+                        <div className="relative aspect-square rounded-xl overflow-hidden bg-white mb-2.5">
                           <img
                             src={getProductPhoto(product)}
                             alt={product.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                           />
                           {product.category && (
                             <span className="absolute top-1.5 left-1.5 bg-white/90 text-slate-700 font-bold text-[9px] px-1.5 py-0.5 rounded-md shadow-xs max-w-[85%] truncate">
@@ -2957,11 +3106,11 @@ export function PedirClient({
                       className="bg-white rounded-3xl border border-slate-100 p-3.5 shadow-sm hover:shadow-md transition-shadow flex gap-3.5 items-center justify-between"
                     >
                       <div className="flex gap-3 items-center min-w-0">
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-slate-100 shrink-0 relative">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-white shrink-0 relative">
                           <img
                             src={getProductPhoto(product)}
                             alt={product.name}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-contain p-1"
                           />
                         </div>
 
@@ -3422,11 +3571,11 @@ export function PedirClient({
         <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150">
           <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
             {/* Foto grande superior con botón de cerrar */}
-            <div className="relative h-48 sm:h-56 w-full bg-slate-900">
+            <div className="relative h-48 sm:h-56 w-full bg-white">
               <img
                 src={getProductPhoto(selectedProductForModal.product)}
                 alt={selectedProductForModal.product.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain p-4"
               />
               <button
                 onClick={() => setSelectedProductForModal(null)}
@@ -3990,13 +4139,13 @@ export function PedirClient({
       )}
 
       {/* ============================================================== */}
-      {/* 9. MODAL DE CAMBIO RÁPIDO DE DIRECCIÓN */}
+      {/* 9. MODAL DE CAMBIO RÁPIDO DE DIRECCIÓN CON MAPA INTERACTIVO */}
       {/* ============================================================== */}
       {isAddressModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-black text-sm text-slate-900">Seleccionar Ubicación</h3>
+              <h3 className="font-black text-sm text-slate-900">Elige tu ubicación en el mapa</h3>
               <button
                 onClick={() => setIsAddressModalOpen(false)}
                 className="text-slate-400 font-bold"
@@ -4005,24 +4154,44 @@ export function PedirClient({
               </button>
             </div>
 
+            <IvirgarzamaInteractiveMap
+              mode="single"
+              heightClass="h-56 sm:h-64"
+              zones={mapZones}
+              selectedPoint={deliveryCoord || IVIRGARZAMA_CENTER}
+              onSelectPoint={(coord) => {
+                setDeliveryCoord(coord);
+                if (coord.label) setDeliveryAddress(coord.label);
+              }}
+            />
+
             <div className="space-y-2">
-              <p className="text-[11px] text-slate-500">Puntos de referencia en Ivirgarzama:</p>
-              <div className="space-y-1.5 max-h-56 overflow-y-auto">
+              <p className="text-[11px] font-bold text-slate-500">O toca un punto frecuente de Ivirgarzama:</p>
+              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
                 {ivirgarzamaPOIs.map((poi) => (
                   <button
                     key={poi}
+                    type="button"
                     onClick={() => {
                       setDeliveryAddress(poi);
                       setIsAddressModalOpen(false);
                     }}
-                    className="w-full p-2.5 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#004D2E] flex items-center gap-2 border border-slate-100 transition-colors"
+                    className="px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:text-[#004D2E] flex items-center gap-1 border border-slate-200 transition-colors"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-[#004D2E] shrink-0" />
+                    <MapPin className="w-3 h-3 text-[#004D2E] shrink-0" />
                     <span>{poi}</span>
                   </button>
                 ))}
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsAddressModalOpen(false)}
+              className="w-full rounded-2xl bg-[#402B42] py-3 text-xs font-black text-white"
+            >
+              Confirmar ubicación · Envío {formatBs(deliveryFee)}
+            </button>
           </div>
         </div>
       )}
