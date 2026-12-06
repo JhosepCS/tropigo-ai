@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="32" fill="#F4F4F5"/>
+  <ellipse cx="120" cy="196" rx="72" ry="12" fill="#E4E4E7"/>
+  <!-- Botella de vino/licor y copa -->
+  <path d="M84 48h20v24l12 24v88c0 6-5 10-11 10H83c-6 0-11-4-11-10V96l12-24V48z" fill="#280119"/>
+  <rect x="82" y="40" width="24" height="10" rx="3" fill="#FFCB3D"/>
+  <rect x="76" y="114" width="36" height="42" rx="3" fill="#F6F2E7"/>
+  <rect x="82" y="124" width="24" height="5" rx="2" fill="#54801A"/>
+  <path d="M136 96h36l-4 32c-2 12-10 20-14 20s-12-8-14-20l-4-32z" fill="#A91D48" opacity="0.88"/>
+  <rect x="152" y="146" width="4" height="40" fill="#A1A1AA"/>
+  <ellipse cx="154" cy="186" rx="16" ry="5" fill="#A1A1AA"/>
+</svg>

@@ -223,7 +223,7 @@ type PortalTab =
   | "envios"
   | "premios";
 
-// Componente Oficial Logo TropiGO (Morado #280119, Aguacate #54801A, Mango #FFCB3D, Crema #F6F2E7)
+// Logo Oficial TropiGO (imagen exacta subida por el usuario)
 function TropiGOLogo({
   size = 38,
   className = "",
@@ -235,20 +235,13 @@ function TropiGOLogo({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`rounded-[24%] bg-[#54801A] flex items-center justify-center shadow-sm select-none shrink-0 overflow-hidden ${className}`}
+      className={`rounded-[22%] bg-[#54801A] flex items-center justify-center shadow-sm select-none shrink-0 overflow-hidden ${className}`}
     >
-      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-        {/* Remate derecho blanco de la barra superior */}
-        <path
-          d="M52 24H76C80.97 24 85 28.03 85 33C85 37.97 80.97 42 76 42H52V24Z"
-          fill="#FFFFFF"
-        />
-        {/* T inclinada en Mango #FFCB3D */}
-        <path
-          d="M21 24H60C64.97 24 69 28.03 69 33C69 37.97 64.97 42 60 42H51.5L43.8 79.2C42.9 83.55 39.06 86.6 34.62 86.2C30.18 85.8 26.95 81.9 27.65 77.45L33.5 42H21C16.03 42 12 37.97 12 33C12 28.03 16.03 24 21 24Z"
-          fill="#FFCB3D"
-        />
-      </svg>
+      <img
+        src="/images/tropigo-logo.png"
+        alt="TropiGO"
+        className="w-full h-full object-cover"
+      />
     </div>
   );
 }
@@ -599,7 +592,7 @@ export function PedirClient({
     }
   };
 
-  // Categorías estilo PedidosYa con ilustraciones reales (sin emojis)
+  // 14 Categorías estilo PedidosYa con imágenes/ilustraciones reales (sin emojis)
   const quickCategories: Array<{
     label: string;
     image: string;
@@ -608,13 +601,19 @@ export function PedirClient({
     tab?: PortalTab;
   }> = [
     { label: "Restaurantes", image: "/images/categories/restaurantes.jpg", cat: "Restaurante" },
-    { label: "Súper", image: "/images/categories/super.jpg", cat: "TODOS", query: "" },
+    { label: "Súper", image: "/images/categories/super.jpg", tab: "mercados" },
     { label: "Farmacias", image: "/images/categories/farmacias.jpg", cat: "Farmacia" },
     { label: "Bebidas", image: "/images/categories/bebidas.svg", query: "bebida" },
-    { label: "Café & Postres", image: "/images/categories/cafe.jpg", query: "helado" },
+    { label: "Café & Postres", image: "/images/categories/cafe.jpg", query: "café" },
     { label: "Tiendas", image: "/images/categories/tiendas.jpg", cat: "Mandados" },
+    { label: "Mascotas", image: "/images/categories/mascotas.svg", query: "mascota" },
+    { label: "Helados", image: "/images/categories/helados.svg", query: "helado" },
+    { label: "Pollos", image: "/images/categories/pollos.svg", query: "pollo" },
+    { label: "Pizzas", image: "/images/categories/pizza.svg", query: "pizza" },
+    { label: "Licorería", image: "/images/categories/licoreria.svg", query: "licor" },
     { label: "Viajes", image: "/images/categories/viajes.jpg", tab: "viajes" },
     { label: "Envíos", image: "/images/categories/envios.svg", tab: "envios" },
+    { label: "Grúa & Carga", image: "/images/categories/grua.svg", tab: "viajes" },
   ];
 
   // Locales reales cargados desde la base de datos
@@ -1235,45 +1234,66 @@ export function PedirClient({
             </button>
           </div>
 
-          {/* Hero solo en Inicio — limpio y sin solapamiento en móvil */}
+          {/* Carrusel deslizable de banners estilo PedidosYa */}
           {activeTab === "inicio" && (
-            <div className="pt-0.5">
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-[#FFCB3D] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#280119]">
-                      Ivirgarzama
-                    </span>
-                    <span className="text-[11px] font-bold text-[#9BC53D]">Tarifa base 10 Bs.</span>
+            <div className="pt-1">
+              <div className="scrollbar-none -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
+                {[
+                  {
+                    badge: "Ivirgarzama · Delivery",
+                    tag: "Desde 10 Bs.",
+                    title: "Tu delivery tropical, rápido y fresco.",
+                    cta: "Pedir ahora",
+                    tab: "delivery" as PortalTab,
+                    img: "/images/categories/restaurantes.jpg",
+                    bg: "from-[#54801A]/90 to-[#280119]/90",
+                  },
+                  {
+                    badge: "Viajes & Auxilio",
+                    tag: "Corta / Larga",
+                    title: "Mototaxi, Torito, Taxi y Grúas en vivo.",
+                    cta: "Pedir viaje",
+                    tab: "viajes" as PortalTab,
+                    img: "/images/categories/viajes.jpg",
+                    bg: "from-[#280119] to-[#54801A]/85",
+                  },
+                  {
+                    badge: "Súper & Premios",
+                    tag: "Ruleta TropiGO",
+                    title: "Compra en mercados, farmacias y gana premios.",
+                    cta: "Ver Súper",
+                    tab: "mercados" as PortalTab,
+                    img: "/images/categories/super.jpg",
+                    bg: "from-[#C84B09]/90 to-[#280119]",
+                  },
+                ].map((slide) => (
+                  <div
+                    key={slide.title}
+                    className={`flex w-[88%] shrink-0 snap-center items-center justify-between gap-3 rounded-2xl border border-white/15 bg-gradient-to-r ${slide.bg} p-4 shadow-lg sm:w-[420px]`}
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-[#FFCB3D] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#280119]">
+                          {slide.badge}
+                        </span>
+                        <span className="text-[10px] font-bold text-[#9BC53D]">{slide.tag}</span>
+                      </div>
+                      <h2 className="font-display text-sm font-extrabold leading-snug text-white sm:text-base">
+                        {slide.title}
+                      </h2>
+                      <button
+                        onClick={() => goTab(slide.tab)}
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black text-[#280119] shadow-xs active:scale-95"
+                      >
+                        {slide.cta}
+                        <ArrowRight className="h-3.5 w-3.5 text-[#54801A]" />
+                      </button>
+                    </div>
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-white sm:h-24 sm:w-24">
+                      <img src={slide.img} alt={slide.title} className="h-full w-full object-cover" />
+                    </div>
                   </div>
-                  <h2 className="font-display text-base font-extrabold leading-snug text-white sm:text-xl">
-                    Tu delivery tropical, rápido y fresco.
-                  </h2>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button
-                      onClick={() => goTab("delivery")}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#FFCB3D] px-3.5 py-1.5 text-[11px] font-black text-[#280119] shadow-sm active:scale-95"
-                    >
-                      Pedir ahora
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => goTab("viajes")}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold text-white"
-                    >
-                      <Bike className="h-3.5 w-3.5 text-[#FFCB3D]" />
-                      Pedir viaje
-                    </button>
-                  </div>
-                </div>
-
-                <div className="hidden h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-white/10 sm:block">
-                  <img
-                    src="/images/categories/restaurantes.jpg"
-                    alt="Delivery TropiGO"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
+                ))}
               </div>
             </div>
           )}

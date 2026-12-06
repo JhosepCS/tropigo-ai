@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="32" fill="#F4F4F5"/>
+  <ellipse cx="120" cy="192" rx="76" ry="13" fill="#E4E4E7"/>
+  <!-- Balde de pollo broaster -->
+  <path d="M74 102h92l-12 82c-1 6-6 10-12 10H98c-6 0-11-4-12-10l-12-82z" fill="#C84B09"/>
+  <rect x="70" y="96" width="100" height="14" rx="7" fill="#FFFFFF"/>
+  <rect x="86" y="130" width="68" height="28" rx="6" fill="#FFCB3D"/>
+  <!-- Presas doradas -->
+  <ellipse cx="96" cy="86" rx="22" ry="18" transform="rotate(-18 96 86)" fill="#D97706"/>
+  <ellipse cx="136" cy="82" rx="24" ry="18" transform="rotate(15 136 82)" fill="#B45309"/>
+  <ellipse cx="118" cy="92" rx="22" ry="16" fill="#F59E0B"/>
+  <rect x="148" y="64" width="14" height="24" rx="7" transform="rotate(28 148 64)" fill="#F6F2E7"/>
+</svg>

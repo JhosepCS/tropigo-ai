@@ -25,6 +25,7 @@ import {
   Percent,
   Calendar,
   ArrowLeft,
+  Pencil,
 } from "lucide-react";
 
 export function CatalogoClient({
@@ -46,6 +47,8 @@ export function CatalogoClient({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
+  const [editingProduct, setEditingProduct] = useState<any | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const [selectedMerchantId, setSelectedMerchantId] = useState(merchants[0]?.id || "");
   const [name, setName] = useState("");
@@ -80,6 +83,37 @@ export function CatalogoClient({
       (p.merchant?.name && p.merchant.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (p.category && p.category.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const handleSaveProductEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    setIsSavingEdit(true);
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingProduct.id,
+          name: editingProduct.name,
+          price: Number(editingProduct.price),
+          category: editingProduct.category,
+          description: editingProduct.description,
+          imageUrl: editingProduct.imageUrl,
+          isAvailable: editingProduct.isAvailable,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || "Error al actualizar producto.");
+      setProducts((prev) =>
+        prev.map((p) => (p.id === editingProduct.id ? { ...p, ...data.product } : p))
+      );
+      setEditingProduct(null);
+    } catch (err: any) {
+      alert(err?.message || "No se pudo actualizar el producto.");
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
 
   const handleToggleProductAvailability = async (productId: string, current: boolean) => {
     setTogglingProductId(productId);
@@ -477,18 +511,28 @@ export function CatalogoClient({
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={togglingProductId === p.id}
-                        onClick={() => handleToggleProductAvailability(p.id, p.isAvailable)}
-                        className={`px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${
-                          p.isAvailable
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-[#E6D9C8] text-[#52434E]"
-                        }`}
-                      >
-                        {p.isAvailable ? "Disponible" : "Agotado"}
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setEditingProduct({ ...p })}
+                          title="Editar precio y detalles"
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={togglingProductId === p.id}
+                          onClick={() => handleToggleProductAvailability(p.id, p.isAvailable)}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${
+                            p.isAvailable
+                              ? "bg-emerald-100 text-emerald-700"
+                              : "bg-[#E6D9C8] text-[#52434E]"
+                          }`}
+                        >
+                          {p.isAvailable ? "Disponible" : "Agotado"}
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -552,12 +596,21 @@ export function CatalogoClient({
                         {Number(p.price || 0).toFixed(2)} Bs.
                       </td>
                       <td className="p-3.5 text-right">
-                        <button
-                          onClick={() => handleToggleProductAvailability(p.id, p.isAvailable)}
-                          disabled={isToggling}
-                          className={`text-[10px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1 transition-all ${
-                            p.isAvailable
-                              ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200"
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingProduct({ ...p })}
+                            className="text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 inline-flex items-center gap-1"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            Editar
+                          </button>
+                          <button
+                            onClick={() => handleToggleProductAvailability(p.id, p.isAvailable)}
+                            disabled={isToggling}
+                            className={`text-[10px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1 transition-all ${
+                              p.isAvailable
+                                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200"
                               : "bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 hover:bg-red-200"
                           }`}
                         >
@@ -568,6 +621,7 @@ export function CatalogoClient({
                           />
                           <span>{p.isAvailable ? "Disponible" : "Agotado"}</span>
                         </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -887,6 +941,71 @@ export function CatalogoClient({
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Modal Editar Producto / Precio */}
+      <Modal
+        isOpen={Boolean(editingProduct)}
+        onClose={() => setEditingProduct(null)}
+        title="Editar Producto y Precio"
+      >
+        {editingProduct && (
+          <form onSubmit={handleSaveProductEdit} className="space-y-4 text-xs">
+            <div className="space-y-1">
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Nombre *</label>
+              <input
+                type="text"
+                required
+                value={editingProduct.name}
+                onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="font-semibold text-[#52434E] dark:text-slate-200">Precio (Bs.) *</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  required
+                  value={editingProduct.price}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, price: e.target.value })}
+                  className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 font-black text-emerald-700 dark:text-emerald-400"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-[#52434E] dark:text-slate-200">Categoría</label>
+                <input
+                  type="text"
+                  value={editingProduct.category || ""}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                  className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-[#52434E] dark:text-slate-200">Descripción</label>
+              <textarea
+                rows={2}
+                value={editingProduct.description || ""}
+                onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                className="w-full bg-[#FDF6EC] dark:bg-slate-800 border border-[#E6D9C8] dark:border-slate-700 rounded-xl px-3 py-2 text-[#1E1620] dark:text-white"
+              />
+            </div>
+
+            <div className="pt-3 border-t border-[#E6D9C8] dark:border-slate-800 flex justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingProduct(null)}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="primary" size="sm" isLoading={isSavingEdit}>
+                Guardar Cambios
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
     </div>
   );

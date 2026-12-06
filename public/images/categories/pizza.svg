@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="32" fill="#F4F4F5"/>
+  <ellipse cx="120" cy="192" rx="76" ry="12" fill="#E4E4E7"/>
+  <!-- Pizza slice -->
+  <path d="M120 48L54 176c42 18 90 18 132 0L120 48z" fill="#FFCB3D"/>
+  <path d="M48 168c44 22 100 22 144 0l-6 14c-42 18-90 18-132 0l-6-14z" fill="#D97706"/>
+  <!-- Pepperoni y albahaca -->
+  <circle cx="118" cy="108" r="11" fill="#C84B09"/>
+  <circle cx="96" cy="146" r="12" fill="#C84B09"/>
+  <circle cx="144" cy="144" r="11" fill="#C84B09"/>
+  <ellipse cx="122" cy="142" rx="8" ry="5" transform="rotate(25 122 142)" fill="#54801A"/>
+  <ellipse cx="106" cy="126" rx="7" ry="4" transform="rotate(-25 106 126)" fill="#54801A"/>
+</svg>

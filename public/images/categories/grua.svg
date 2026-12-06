@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="32" fill="#F4F4F5"/>
+  <ellipse cx="120" cy="188" rx="82" ry="12" fill="#E4E4E7"/>
+  <!-- Camión Grúa TropiGO -->
+  <rect x="44" y="138" width="98" height="14" rx="4" fill="#280119"/>
+  <path d="M142 96h34l18 24v32h-52V96z" fill="#54801A"/>
+  <path d="M150 104h22l12 16h-34v-16z" fill="#F6F2E7"/>
+  <path d="M56 138L124 88l10 10-58 40H56z" fill="#FFCB3D"/>
+  <path d="M128 92v32" stroke="#280119" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="72" cy="158" r="16" fill="#280119"/>
+  <circle cx="72" cy="158" r="7" fill="#E4E4E7"/>
+  <circle cx="168" cy="158" r="16" fill="#280119"/>
+  <circle cx="168" cy="158" r="7" fill="#E4E4E7"/>
+</svg>

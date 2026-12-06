@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="32" fill="#F4F4F5"/>
+  <ellipse cx="120" cy="198" rx="52" ry="10" fill="#E4E4E7"/>
+  <!-- Cono de helado -->
+  <path d="M88 118h64l-32 76-32-76z" fill="#D99B52"/>
+  <path d="M98 118l22 76m22-76l-22 76" stroke="#BA7D38" stroke-width="3"/>
+  <path d="M95 138h50M103 158h34" stroke="#BA7D38" stroke-width="3"/>
+  <!-- Bochas de helado -->
+  <circle cx="102" cy="100" r="26" fill="#FFCB3D"/>
+  <circle cx="138" cy="100" r="26" fill="#9BC53D"/>
+  <circle cx="120" cy="76" r="27" fill="#A91D48"/>
+  <circle cx="110" cy="68" r="6" fill="#FFFFFF" opacity="0.35"/>
+  <!-- Cereza arriba -->
+  <circle cx="120" cy="46" r="8" fill="#DC2626"/>
+</svg>
