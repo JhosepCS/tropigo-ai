@@ -182,8 +182,16 @@ function statusTone(status: string): string {
   return "bg-sky-100 text-sky-800 border-sky-200";
 }
 
+function normalizeText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 function categoryEmoji(value: string): string {
-  const key = value.toLowerCase();
+  const key = normalizeText(value);
   if (key.includes("bebida") || key.includes("gaseosa") || key.includes("jugo")) return "🥤";
   if (key.includes("carne") || key.includes("pollo") || key.includes("embutido")) return "🍖";
   if (key.includes("fruta") || key.includes("verdura")) return "🥬";
@@ -193,7 +201,11 @@ function categoryEmoji(value: string): string {
   if (key.includes("medic") || key.includes("farmacia") || key.includes("salud")) return "💊";
   if (key.includes("snack") || key.includes("galleta") || key.includes("dulce")) return "🍪";
   if (key.includes("abarrote") || key.includes("despensa")) return "🛒";
-  if (key.includes("pan") || key.includes("panadería") || key.includes("panaderia")) return "🥖";
+  if (key.includes("pan") || key.includes("panaderia")) return "🥖";
+  if (key.includes("bebe") || key.includes("bebé")) return "🍼";
+  if (key.includes("mascota") || key.includes("gato") || key.includes("perro")) return "🐾";
+  if (key.includes("fresco") || key.includes("huevo") || key.includes("verdura")) return "🥚";
+  if (key.includes("enlatado") || key.includes("conserva")) return "🥫";
   return "📦";
 }
 
@@ -391,6 +403,7 @@ export function PedirClient({
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [marketSearch, setMarketSearch] = useState("");
   const [marketCategory, setMarketCategory] = useState("TODOS");
+  const [marketSort, setMarketSort] = useState<"default" | "price-asc" | "price-desc">("default");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -666,10 +679,10 @@ export function PedirClient({
     return ["TODOS", ...Array.from(values).sort((a, b) => a.localeCompare(b))];
   }, [merchants]);
 
-  // Catálogo real del Market: primero comercios tipo mercado/farmacia/tienda
+  // Catálogo real del Market: primero comercios tipo mercado/supermercado/despensa
   const marketCatalog = useMemo(() => {
     const preferred = merchants.filter((merchant) =>
-      /mercado|market|super|mini|farmacia|tienda|mandado|despensa/i.test(
+      /mercado|market|super|despensa|minimarket|abarrotes/i.test(
         `${merchant.category} ${merchant.name}`
       )
     );
@@ -683,16 +696,31 @@ export function PedirClient({
   }, [merchants]);
 
   const filteredMarketCatalog = useMemo(() => {
-    const query = marketSearch.trim().toLowerCase();
+    const query = normalizeText(marketSearch);
+    const category = normalizeText(marketCategory);
     return marketCatalog.filter(({ product, merchantName }) => {
-      const haystack = `${product.category ?? ""} ${product.name} ${product.description ?? ""} ${merchantName}`.toLowerCase();
-      if (marketCategory !== "TODOS" && !haystack.includes(marketCategory.toLowerCase())) {
+      const haystack = normalizeText(
+        `${product.category ?? ""} ${product.name} ${product.description ?? ""} ${merchantName}`
+      );
+      if (marketCategory !== "TODOS" && !haystack.includes(category)) {
         return false;
       }
       if (!query) return true;
-      return haystack.includes(query);
+      const words = query.split(/\s+/).filter(Boolean);
+      return words.every((word) => haystack.includes(word));
     });
   }, [marketCatalog, marketCategory, marketSearch]);
+
+  const visibleMarketCatalog = useMemo(() => {
+    if (marketSort === "default") return filteredMarketCatalog;
+    const copy = [...filteredMarketCatalog];
+    copy.sort((a, b) =>
+      marketSort === "price-asc"
+        ? a.product.price - b.product.price
+        : b.product.price - a.product.price
+    );
+    return copy;
+  }, [filteredMarketCatalog, marketSort]);
 
   // Categorías reales disponibles dentro del catálogo de mercado
   const marketCategories = useMemo(() => {
@@ -704,7 +732,6 @@ export function PedirClient({
     });
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
       .map(([label, count]) => ({ label, count, emoji: categoryEmoji(label) }));
   }, [marketCatalog]);
 
@@ -2978,8 +3005,30 @@ export function PedirClient({
               <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             </div>
 
+            {/* Búsquedas rápidas para descubrir el catálogo */}
+            <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+              {["Leche", "Arroz", "Coca-Cola", "Pañal", "Detergente", "Snacks", "Mascotas"].map(
+                (term) => (
+                  <button
+                    key={term}
+                    onClick={() => {
+                      setMarketSearch(term);
+                      setMarketCategory("TODOS");
+                    }}
+                    className={`shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-full border transition-colors ${
+                      normalizeText(marketSearch) === normalizeText(term)
+                        ? "bg-[#004D2E] text-white border-[#004D2E]"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-[#004D2E]"
+                    }`}
+                  >
+                    {term}
+                  </button>
+                )
+              )}
+            </div>
+
             {/* Categorías reales del catálogo estilo PDF Pág 4 */}
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
               <button
                 onClick={() => setMarketCategory("TODOS")}
                 className="flex flex-col items-center gap-1.5 group text-center"
@@ -3049,13 +3098,41 @@ export function PedirClient({
 
             {/* Contenedor Verde Pastel TropiGO Market estilo PDF Pág 4 */}
             <div className="bg-[#F7EBD9] rounded-3xl p-4 sm:p-5 border border-emerald-200/80 shadow-sm space-y-4">
-              <div>
-                <span className="text-[11px] font-black text-[#004D2E] uppercase tracking-wider">
-                  TropiGO Market
-                </span>
-                <h3 className="text-base sm:text-lg font-black text-[#1E1620] leading-tight">
-                  Ofertas del día con envío gratis
-                </h3>
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-black text-[#004D2E] uppercase tracking-wider">
+                    TropiGO Market
+                  </span>
+                  <h3 className="text-base sm:text-lg font-black text-[#1E1620] leading-tight">
+                    {marketCategory === "TODOS" && !marketSearch
+                      ? `${marketCatalog.length} productos de Bolivia y el mundo`
+                      : `${filteredMarketCatalog.length} resultados`}
+                  </h3>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <select
+                    value={marketSort}
+                    onChange={(e) =>
+                      setMarketSort(e.target.value as "default" | "price-asc" | "price-desc")
+                    }
+                    className="text-[10px] font-bold text-slate-700 bg-white/80 border border-emerald-200 rounded-full px-2 py-1 focus:outline-none"
+                  >
+                    <option value="default">Sugeridos</option>
+                    <option value="price-asc">Menor precio</option>
+                    <option value="price-desc">Mayor precio</option>
+                  </select>
+                  {(marketCategory !== "TODOS" || marketSearch) && (
+                    <button
+                      onClick={() => {
+                        setMarketCategory("TODOS");
+                        setMarketSearch("");
+                      }}
+                      className="text-[10px] font-bold text-[#004D2E] bg-white/80 border border-emerald-200 rounded-full px-2.5 py-1 hover:bg-white"
+                    >
+                      Limpiar
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Grid de productos reales del catálogo con botón "+" */}
@@ -3076,7 +3153,7 @@ export function PedirClient({
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {filteredMarketCatalog.map(({ product, merchantName }) => (
+                  {visibleMarketCatalog.map(({ product, merchantName }) => (
                     <div
                       key={`${product.merchantId}-${product.id}`}
                       className="bg-white rounded-2xl p-3 border border-emerald-100 shadow-xs flex flex-col justify-between group hover:shadow-md transition-shadow relative"
@@ -3086,6 +3163,8 @@ export function PedirClient({
                           <img
                             src={getProductPhoto(product)}
                             alt={product.name}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                           />
                           {product.category && (
