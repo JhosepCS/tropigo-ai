@@ -91,6 +91,19 @@ fidelidad con QR personal.
   migración es `prisma/migrations/20261207120000_app_order_channel/`.
 - El pedido confirmado avisa por WhatsApp al comercio; al asignar repartidor se
   avisa al rider y al cliente. El cliente sigue el pedido en `/seguimiento/[id]`.
+- En el mapa de seguimiento y en el panel del rider, el repartidor se muestra
+  como un **muñequito en moto visto desde arriba** (SVG propio) dentro de un
+  círculo amarillo con pulso animado; la moto rota según el rumbo entre dos
+  lecturas GPS. Estilos en `src/app/globals.css` (`.tropigo-rider-*`).
+- Los pedidos se resuelven por `comercioId` y `productoId` cuando están
+  disponibles. `matchUnique` ignora el prefijo `[DEMO]` en ambos lados, así que
+  tanto “[DEMO] Mandados Express TropiGO” como “Mandados Express TropiGO”
+  apuntan al mismo comercio. Un comercio sin productos disponibles no puede
+  cotizar: se responde con un mensaje claro que sugiere Mercado TropiGO.
+- “Insumos”, “abarrotes”, “limpieza”, “frescos” o “compra de mercado” se
+  interpretan como Mercado TropiGO: `consultar_catalogo` traduce la intención,
+  prioriza Mercado y el prompt operativo prohíbe cotizar en comercios vacíos.
+  `/pedir` solo lista comercios abiertos con al menos un producto disponible.
 - Los productos del **Mercado TropiGO** (`slug: mercado-tropigo`) son abarrotes,
   lácteos, frescos, panadería, bebidas, snacks, limpieza, cuidado personal,
   bebés y mascotas, con marcas bolivianas e internacionales que se venden en

@@ -39,31 +39,72 @@ export const catalogTool: IAssistantTool = {
         whereClause.isAvailable = true;
       }
 
+      const andFilters: any[] = [];
+
       if (args.comercio && args.comercio.trim()) {
         const comTerm = args.comercio.trim();
-        whereClause.merchant = {
-          name: { contains: comTerm, mode: "insensitive" },
-        };
+        andFilters.push({
+          merchant: { name: { contains: comTerm, mode: "insensitive" } },
+        });
       }
 
       if (args.categoria && args.categoria.trim()) {
         const catTerm = args.categoria.trim();
-        whereClause.OR = [
-          { category: { contains: catTerm, mode: "insensitive" } },
-          { productCategory: { name: { contains: catTerm, mode: "insensitive" } } },
-        ];
+        andFilters.push({
+          OR: [
+            { category: { contains: catTerm, mode: "insensitive" } },
+            { productCategory: { name: { contains: catTerm, mode: "insensitive" } } },
+          ],
+        });
       }
 
       if (args.buscar && args.buscar.trim()) {
         const search = args.buscar.trim();
-        whereClause.AND = [
-          {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { description: { contains: search, mode: "insensitive" } },
-            ],
-          },
-        ];
+        const normalized = search
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
+
+        // "Insumos" no es el nombre de un producto: es una intención de compra.
+        // Se traduce a abarrotes, limpieza, cuidado personal y frescos.
+        const isSupplies = /insumo|abarrote|mercado|despensa|super|compra/.test(
+          normalized
+        );
+
+        andFilters.push(
+          isSupplies
+            ? {
+                OR: [
+                  { category: { contains: "abarrote", mode: "insensitive" } },
+                  { category: { contains: "limpieza", mode: "insensitive" } },
+                  { category: { contains: "cuidado", mode: "insensitive" } },
+                  { category: { contains: "fresco", mode: "insensitive" } },
+                  { category: { contains: "bebida", mode: "insensitive" } },
+                  { category: { contains: "snack", mode: "insensitive" } },
+                  { category: { contains: "enlatado", mode: "insensitive" } },
+                  { category: { contains: "panader", mode: "insensitive" } },
+                  { category: { contains: "bebé", mode: "insensitive" } },
+                  { category: { contains: "bebe", mode: "insensitive" } },
+                  { category: { contains: "mascota", mode: "insensitive" } },
+                  { merchant: { name: { contains: "mercado", mode: "insensitive" } } },
+                  { merchant: { category: { contains: "abarrote", mode: "insensitive" } } },
+                  { productCategory: { name: { contains: "abarrote", mode: "insensitive" } } },
+                  { productCategory: { name: { contains: "limpieza", mode: "insensitive" } } },
+                  { name: { contains: search, mode: "insensitive" } },
+                  { description: { contains: search, mode: "insensitive" } },
+                ],
+              }
+            : {
+                OR: [
+                  { name: { contains: search, mode: "insensitive" } },
+                  { description: { contains: search, mode: "insensitive" } },
+                ],
+              }
+        );
+      }
+
+      if (andFilters.length > 0) {
+        whereClause.AND = andFilters;
       }
 
       const products = await prisma.product.findMany({
@@ -74,11 +115,25 @@ export const catalogTool: IAssistantTool = {
           variants: { where: { isAvailable: true } },
           optionGroups: { include: { items: true } },
         },
-        orderBy: [{ merchant: { name: "asc" } }, { price: "asc" }],
-        take: 15,
+        orderBy: [{ price: "asc" }],
+        take: 60,
       });
 
-      if (products.length === 0) {
+      // Mercado TropiGO primero: es el catálogo de abarrotes e insumos.
+      const isMarket = (m: { name: string; category?: string | null }) =>
+        /mercado|market|super|despensa|minimarket|abarrote/i.test(
+          `${m.name} ${m.category ?? ""}`
+        );
+      const prioritized = products
+        .sort((a, b) => {
+          const marketA = isMarket(a.merchant) ? 0 : 1;
+          const marketB = isMarket(b.merchant) ? 0 : 1;
+          if (marketA !== marketB) return marketA - marketB;
+          return a.price - b.price;
+        })
+        .slice(0, 15);
+
+      if (prioritized.length === 0) {
         return {
           total: 0,
           mensaje:
@@ -87,7 +142,7 @@ export const catalogTool: IAssistantTool = {
         };
       }
 
-      const formatted = products.map((p) => {
+      const formatted = prioritized.map((p) => {
         const cleanProductName = p.name.replace(/^\[DEMO\]\s*/i, "");
         const cleanMerchantName = p.merchant.name.replace(/^\[DEMO\]\s*/i, "");
 
@@ -95,6 +150,7 @@ export const catalogTool: IAssistantTool = {
           id: p.id,
           nombre: cleanProductName,
           comercio: cleanMerchantName,
+          comercioId: p.merchantId,
           comercioAbierto: p.merchant.isOpen,
           categoria: p.productCategory?.name || p.category || "General",
           precioBs: p.price,

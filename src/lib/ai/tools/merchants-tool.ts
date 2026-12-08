@@ -72,7 +72,15 @@ export const merchantsTool: IAssistantTool = {
         };
       }
 
-      const formatted = merchants.map((m) => {
+      const ordered = [...merchants].sort((a, b) => {
+        const emptyA = a._count.products > 0 ? 0 : 1;
+        const emptyB = b._count.products > 0 ? 0 : 1;
+        if (emptyA !== emptyB) return emptyA - emptyB;
+        if (a.isOpen !== b.isOpen) return Number(b.isOpen) - Number(a.isOpen);
+        return b.rating - a.rating;
+      });
+
+      const formatted = ordered.map((m) => {
         // Limpiar etiqueta de demo si existe para que la respuesta sea profesional
         const cleanName = m.name.replace(/^\[DEMO\]\s*/i, "");
         return {
@@ -84,6 +92,11 @@ export const merchantsTool: IAssistantTool = {
           direccion: m.address,
           telefono: m.phone,
           platosDisponibles: m._count.products,
+          recibePedidos: m._count.products > 0,
+          nota:
+            m._count.products > 0
+              ? undefined
+              : "Sin productos cargados: NO cotizar pedidos aquí.",
           descripcion: m.description,
           coordenadas:
             m.latitude && m.longitude

@@ -283,18 +283,27 @@ export async function getRealDataContextPrompt(): Promise<string> {
     const [merchants, products, zones, business, activePromos] = await Promise.all([
       prisma.merchant.findMany({
         where: { isOpen: true },
-        select: { name: true, category: true, phone: true, address: true, isOpen: true },
-        take: 4,
+        select: {
+          name: true,
+          category: true,
+          phone: true,
+          address: true,
+          isOpen: true,
+          _count: {
+            select: { products: { where: { isAvailable: true } } },
+          },
+        },
       }),
       prisma.product.findMany({
         where: { isAvailable: true },
         select: {
           name: true,
           price: true,
-          merchant: { select: { name: true } },
+          merchant: { select: { name: true, category: true } },
           category: true,
         },
-        take: 6,
+        orderBy: { createdAt: "desc" },
+        take: 30,
       }),
       prisma.deliveryZone.findMany({
         where: { isActive: true },
@@ -313,11 +322,32 @@ export async function getRealDataContextPrompt(): Promise<string> {
             .join(" | ")
         : "Sin promos activas";
 
+    const isMarketMerchant = (m: { name: string; category?: string | null }) =>
+      /mercado|market|super|despensa|minimarket|abarrote/i.test(
+        `${m.name} ${m.category ?? ""}`
+      );
+
     const cleanMerchants = merchants
-      .map((m: any) => `${m.name.replace(/^\[DEMO\]\s*/i, "")} (${m.category})`)
+      .map((m: any) => {
+        const count = m._count?.products ?? 0;
+        const name = m.name.replace(/^\[DEMO\]\s*/i, "");
+        return count > 0
+          ? `${name} (${m.category}, ${count} productos)`
+          : `${name} (${m.category}, SIN productos: no cotizar pedidos aquí)`;
+      })
       .join(" | ");
 
-    const cleanProducts = products
+    // Mercado TropiGO primero: concentra abarrotes, limpieza, frescos e insumos.
+    const featuredProducts = [...products]
+      .sort((a: any, b: any) => {
+        const marketA = isMarketMerchant(a.merchant) ? 0 : 1;
+        const marketB = isMarketMerchant(b.merchant) ? 0 : 1;
+        if (marketA !== marketB) return marketA - marketB;
+        return a.price - b.price;
+      })
+      .slice(0, 18);
+
+    const cleanProducts = featuredProducts
       .map(
         (p: any) =>
           `${p.name.replace(/^\[DEMO\]\s*/i, "")} [${p.merchant.name.replace(/^\[DEMO\]\s*/i, "")}]: ${p.price.toFixed(0)} Bs`
@@ -355,6 +385,7 @@ export async function getRealDataContextPrompt(): Promise<string> {
     return (
       `[DATOS EN VIVO IVIRGARZAMA]\n` +
       `Comercios: ${cleanMerchants || "Disponibles en catálogo"}\n` +
+      `Regla: insumos, abarrotes, limpieza, frescos o compra de mercado → SIEMPRE Mercado TropiGO. Nunca cotices en un comercio con "SIN productos".\n` +
       `Destacados: ${cleanProducts || "Consultar catálogo"}\n` +
       `Zonas principales: ${cleanZones || `Urbana: Envío 5 Bs / Moto ${minRideFare} Bs`} (y +240 calles/negocios en 'consultar_zonas_cobertura'; +${Number(
         business?.deliveryPerKmFee ?? 2

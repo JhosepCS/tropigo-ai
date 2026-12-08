@@ -51,6 +51,21 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
   return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 
+/** Rumbo en grados (0 = norte) desde un punto a otro, para orientar la moto. */
+export function bearingDegrees(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number }
+): number {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const toDeg = (value: number) => (value * 180) / Math.PI;
+  const dLon = toRad(b.lng - a.lng);
+  const y = Math.sin(dLon) * Math.cos(toRad(b.lat));
+  const x =
+    Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) -
+    Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(dLon);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
 export function classifyRideDistance(roadKm: number): {
   type: "CORTA" | "MEDIA" | "LARGA";
   label: string;
@@ -149,6 +164,8 @@ export function IvirgarzamaInteractiveMap({
   const tileLayerRef = useRef<any>(null);
   const markersLayerRef = useRef<any>(null);
   const poiLayerRef = useRef<any>(null);
+  const riderLastPointRef = useRef<{ lat: number; lng: number } | null>(null);
+  const riderHeadingRef = useRef<number | null>(null);
 
   const [satellite, setSatellite] = useState(false);
   const [showPois, setShowPois] = useState(true);
@@ -405,7 +422,6 @@ export function IvirgarzamaInteractiveMap({
       const PIN_ICON = pinSvg('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>');
       const ORIGIN_ICON = pinSvg('<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/>');
       const FLAG_ICON = pinSvg('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>');
-      const RIDER_ICON = pinSvg('<polygon points="3 11 22 2 13 21 11 13 3 11"/>');
 
       const makeIcon = (bg: string, svg: string) =>
         L.divIcon({
@@ -413,6 +429,35 @@ export function IvirgarzamaInteractiveMap({
           html: `<div style="width:34px;height:34px;border-radius:9999px;background:${bg};color:#fff;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;">${svg}</div>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
+        });
+
+      // Muñequito de repartidor en moto visto desde arriba (rota según el rumbo).
+      const RIDER_MOTO_SVG = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 48 48" fill="none">
+          <rect x="21.5" y="2.5" width="5" height="12" rx="2.5" fill="#1F1720"/>
+          <rect x="12" y="12" width="24" height="3" rx="1.5" fill="#402B42"/>
+          <circle cx="11" cy="13.5" r="1.9" fill="#402B42"/>
+          <circle cx="37" cy="13.5" r="1.9" fill="#402B42"/>
+          <rect x="9" y="15.5" width="30" height="5" rx="2.5" fill="#402B42"/>
+          <rect x="15" y="17.5" width="18" height="15" rx="7.5" fill="#C84B09"/>
+          <circle cx="24" cy="21.5" r="6.6" fill="#F5C22B" stroke="#FFFFFF" stroke-width="1.4"/>
+          <path d="M20.5 20a4 4 0 0 1 7 0" stroke="#402B42" stroke-width="1.3" stroke-linecap="round"/>
+          <rect x="15" y="31" width="18" height="12.5" rx="3" fill="#F5C22B" stroke="#402B42" stroke-width="1.5"/>
+          <rect x="19" y="35.2" width="10" height="2.2" rx="1.1" fill="#402B42"/>
+        </svg>`;
+
+      const makeRiderIcon = (heading: number | null) =>
+        L.divIcon({
+          className: "tropigo-rider-marker",
+          html:
+            `<span class="tropigo-rider-pulse"></span>` +
+            `<span class="tropigo-rider-badge">` +
+            `<span class="tropigo-rider-rotor"${
+              heading == null ? "" : ` style="transform:rotate(${Math.round(heading)}deg)"`
+            }>${RIDER_MOTO_SVG}</span>` +
+            `</span>`,
+          iconSize: [50, 50],
+          iconAnchor: [25, 25],
         });
 
       const bounds: [number, number][] = [];
@@ -500,11 +545,21 @@ export function IvirgarzamaInteractiveMap({
         }
 
         if (riderLocation) {
+          const previous = riderLastPointRef.current;
+          if (previous && haversineKm(previous, riderLocation) > 0.004) {
+            riderHeadingRef.current = bearingDegrees(previous, riderLocation);
+          }
+          riderLastPointRef.current = {
+            lat: riderLocation.lat,
+            lng: riderLocation.lng,
+          };
+
           const r = L.marker([riderLocation.lat, riderLocation.lng], {
-            icon: makeIcon("#FFCB3D", RIDER_ICON),
-            zIndexOffset: 600,
+            icon: makeRiderIcon(riderHeadingRef.current),
+            interactive: true,
+            zIndexOffset: 700,
           }).addTo(layer);
-          r.bindTooltip("Repartidor / Conductor en camino", { direction: "top" });
+          r.bindTooltip("🛵 Repartidor en camino", { direction: "top" });
           bounds.push([riderLocation.lat, riderLocation.lng]);
         }
       }

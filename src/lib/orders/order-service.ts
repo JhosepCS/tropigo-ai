@@ -43,6 +43,7 @@ export interface OrderToolContext {
 
 export interface QuoteItemInput {
   producto: string;
+  productoId?: string;
   cantidad: number;
   variante?: string;
   opciones?: string[];
@@ -51,6 +52,8 @@ export interface QuoteItemInput {
 
 export interface CreateQuoteInput {
   comercio: string;
+  /** ID oficial del comercio. Si viene, manda sobre el nombre y evita ambigüedad. */
+  comercioId?: string;
   items: QuoteItemInput[];
   direccionEntrega: string;
   zonaDestino?: string;
@@ -97,6 +100,16 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * Los comercios de demostración llevan el prefijo "[DEMO]" en la base para
+ * distinguirlos, pero ese prefijo no forma parte del nombre que ve el cliente.
+ * Se descarta en TODAS las comparaciones para que "Mandados Express TropiGO"
+ * (limpio) y "[DEMO] Mandados Express TropiGO" (base) sean el mismo comercio.
+ */
+function stripDemoPrefix(value: string): string {
+  return String(value || "").replace(/^\[DEMO\]\s*/i, "").trim();
+}
+
 function normalizeText(value: string): string {
   return String(value || "")
     .normalize("NFD")
@@ -106,21 +119,25 @@ function normalizeText(value: string): string {
     .trim();
 }
 
+function normalizeMatchText(value: string): string {
+  return normalizeText(stripDemoPrefix(value));
+}
+
 function matchUnique<T>(
   items: T[],
   query: string,
   getName: (item: T) => string
 ): T | null {
-  const q = normalizeText(query);
+  const q = normalizeMatchText(query);
   if (!q) return null;
 
-  const exact = items.filter((item) => normalizeText(getName(item)) === q);
+  const exact = items.filter((item) => normalizeMatchText(getName(item)) === q);
   if (exact.length === 1) return exact[0];
 
-  const starts = items.filter((item) => normalizeText(getName(item)).startsWith(q));
+  const starts = items.filter((item) => normalizeMatchText(getName(item)).startsWith(q));
   if (starts.length === 1) return starts[0];
 
-  const contains = items.filter((item) => normalizeText(getName(item)).includes(q));
+  const contains = items.filter((item) => normalizeMatchText(getName(item)).includes(q));
   if (contains.length === 1) return contains[0];
 
   return null;
@@ -389,7 +406,7 @@ export async function createOrderQuote(input: CreateQuoteInput, context: OrderTo
       };
     }
 
-    if (!input.comercio || !input.comercio.trim()) {
+    if ((!input.comercio || !input.comercio.trim()) && !input.comercioId) {
       return { error: "Debe indicar el comercio o restaurante donde se realiza el pedido." };
     }
     if (!Array.isArray(input.items) || input.items.length === 0) {
@@ -420,19 +437,33 @@ export async function createOrderQuote(input: CreateQuoteInput, context: OrderTo
     }
 
     const allMerchants = await prisma.merchant.findMany({
-      include: { city: true },
+      include: {
+        city: true,
+        _count: {
+          select: { products: { where: { isAvailable: true } } },
+        },
+      },
     });
-    const merchant = matchUnique(allMerchants, input.comercio, (m) =>
-      m.name.replace(/^\[DEMO\]\s*/i, "")
-    );
+    const merchant =
+      (input.comercioId
+        ? allMerchants.find((m) => m.id === input.comercioId) ?? null
+        : null) ??
+      matchUnique(allMerchants, input.comercio, (m) => m.name);
 
     if (!merchant) {
+      const options = allMerchants
+        .filter((m) => m.isOpen && m._count.products > 0)
+        .slice(0, 4)
+        .map((m) => stripDemoPrefix(m.name))
+        .join(", ");
       return {
-        error: `No encontramos el comercio '${input.comercio}' de forma inequívoca. Comercios registrados: ${allMerchants
-          .map((m) => m.name.replace(/^\[DEMO\]\s*/i, ""))
-          .join(", ")}`,
+        error:
+          `No encontramos el comercio '${stripDemoPrefix(input.comercio || "") || input.comercioId || ""}'. ` +
+          `Prueba con uno de estos: ${options || "Mercado TropiGO"}.`,
       };
     }
+
+    const merchantDisplayName = stripDemoPrefix(merchant.name);
 
     const openState = await isMerchantOpenNow(merchant);
     if (!openState.open) {
@@ -450,6 +481,15 @@ export async function createOrderQuote(input: CreateQuoteInput, context: OrderTo
       },
     });
 
+    if (!products.some((product) => product.isAvailable)) {
+      return {
+        error:
+          `${merchantDisplayName} todavía no tiene productos disponibles para pedir. ` +
+          `Para insumos, abarrotes y compras de mercado usa Mercado TropiGO.`,
+        comercioSinCatalogo: true,
+      };
+    }
+
     const snapshot: QuoteSnapshotItem[] = [];
     let subtotal = 0;
 
@@ -459,16 +499,15 @@ export async function createOrderQuote(input: CreateQuoteInput, context: OrderTo
         return { error: "La cantidad máxima por producto es 99 unidades." };
       }
 
-      const product = matchUnique(products, requested.producto, (p) =>
-        p.name.replace(/^\[DEMO\]\s*/i, "")
-      );
+      const product =
+        (requested.productoId
+          ? products.find((p) => p.id === requested.productoId) ?? null
+          : null) ??
+        matchUnique(products, requested.producto, (p) => p.name);
 
       if (!product) {
         return {
-          error: `El producto '${requested.producto}' no existe o es ambiguo en el catálogo de ${merchant.name.replace(
-            /^\[DEMO\]\s*/i,
-            ""
-          )}.`,
+          error: `El producto '${stripDemoPrefix(requested.producto) || requested.productoId}' no existe o es ambiguo en el catálogo de ${merchantDisplayName}.`,
         };
       }
 
@@ -684,7 +723,7 @@ export async function createOrderQuote(input: CreateQuoteInput, context: OrderTo
 
     const resumenTexto =
       `📋 *RESUMEN DE TU PEDIDO - TROPIGO*\n` +
-      `🏪 *Comercio:* ${merchant.name.replace(/^\[DEMO\]\s*/i, "")}\n\n` +
+      `🏪 *Comercio:* ${merchantDisplayName}\n\n` +
       `*Detalle de productos:*\n${itemsListText}\n\n` +
       `💵 *Subtotal productos:* ${subtotal.toFixed(2)} Bs.\n` +
       `🛵 *Costo de envío:* ${deliveryFee.toFixed(2)} Bs. (${zone.name})\n` +
@@ -757,7 +796,7 @@ export async function createOrderQuote(input: CreateQuoteInput, context: OrderTo
       token: quote.token,
       expiraEn: expiresAt.toISOString(),
       comercioId: merchant.id,
-      comercioNombre: merchant.name.replace(/^\[DEMO\]\s*/i, ""),
+      comercioNombre: merchantDisplayName,
       items: snapshot.map((item) => ({
         productId: item.productId,
         nombre: item.productName,

@@ -7,6 +7,7 @@ import {
 
 export interface OrderItemInput {
   producto: string;
+  productoId?: string;
   cantidad: number;
   variante?: string;
   opciones?: string[];
@@ -25,7 +26,14 @@ export const orderSummaryTool: IAssistantTool = {
     properties: {
       comercio: {
         type: "string",
-        description: "Nombre o ID del restaurante o comercio (ej: 'Pollería El Pahuichi', 'Comidas Doña Julia').",
+        description:
+          "Nombre o ID del restaurante o comercio (ej: 'Pollería El Pahuichi', 'Comidas Doña Julia'). " +
+          "Para insumos, abarrotes o compras de mercado usa SIEMPRE 'Mercado TropiGO'.",
+      },
+      comercioId: {
+        type: "string",
+        description:
+          "ID oficial del comercio devuelto por 'consultar_comercios' o 'consultar_catalogo'. Si lo tienes, envíalo para evitar ambigüedad.",
       },
       items: {
         type: "array",
@@ -33,6 +41,11 @@ export const orderSummaryTool: IAssistantTool = {
           type: "object",
           properties: {
             producto: { type: "string", description: "Nombre del plato o producto a pedir." },
+            productoId: {
+              type: "string",
+              description:
+                "ID oficial del producto devuelto por 'consultar_catalogo'. Si lo tienes, envíalo para evitar ambigüedad.",
+            },
             cantidad: { type: "integer", minimum: 1, description: "Cantidad de porciones o unidades." },
             variante: { type: "string", description: "Variante opcional (ej: 'Pierna', 'Pecho', 'Doble')." },
             opciones: {
@@ -81,7 +94,7 @@ export const orderSummaryTool: IAssistantTool = {
           "Nombre del cliente tal como lo dio en la conversación (ej: 'Jhosep'). Se guarda en su perfil. No pidas registros ni cuentas: el número de WhatsApp ya identifica al cliente.",
       },
     },
-    required: ["comercio", "items", "direccionEntrega"],
+    required: ["items", "direccionEntrega"],
   },
   async execute(args: CreateQuoteInput, context?: OrderToolContext) {
     return createOrderQuote(args, context || {});

@@ -45,7 +45,7 @@ export default async function PedirPage({
 
   const [merchants, zones, business, promotions] = await Promise.all([
     prisma.merchant.findMany({
-      where: { isOpen: true },
+      where: { isOpen: true, products: { some: { isAvailable: true } } },
       include: {
         products: {
           where: { isAvailable: true },

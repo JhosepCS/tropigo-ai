@@ -173,3 +173,75 @@ body {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+/* ============================================================
+   Repartidor en moto sobre el mapa (seguimiento y panel rider)
+   ============================================================ */
+.tropigo-rider-marker {
+  background: transparent;
+  border: 0;
+}
+
+.tropigo-rider-badge {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 3px;
+  border-radius: 9999px;
+  background: #f5c22b;
+  border: 3px solid #ffffff;
+  box-shadow: 0 8px 20px rgba(64, 43, 66, 0.35);
+  animation: tropigo-rider-bob 2.4s ease-in-out infinite;
+}
+
+.tropigo-rider-rotor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.5s ease;
+}
+
+.tropigo-rider-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  border-radius: 9999px;
+  background: rgba(245, 194, 43, 0.55);
+  animation: tropigo-rider-pulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tropigo-rider-pulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes tropigo-rider-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tropigo-rider-badge,
+  .tropigo-rider-pulse {
+    animation: none;
+  }
+}

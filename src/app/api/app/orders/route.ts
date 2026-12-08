@@ -260,8 +260,10 @@ export async function POST(req: NextRequest) {
     const quote = await createOrderQuote(
       {
         comercio: merchant.name,
+        comercioId: merchant.id,
         items: Array.from(grouped.entries()).map(([productId, value]) => ({
           producto: productById.get(productId)?.name || "",
+          productoId: productId,
           cantidad: value.quantity,
           notas: value.notes.join(" · ") || undefined,
         })),
