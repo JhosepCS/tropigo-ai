@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
   Bike,
   CheckCircle2,
@@ -14,6 +13,46 @@ import {
   Store,
   XCircle,
 } from "lucide-react";
+
+function playKitchenAlert(count: number) {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      const start = ctx.currentTime;
+      [0, 0.24, 0.48].forEach((offset, index) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = index === 2 ? 1046 : 880;
+        gain.gain.setValueAtTime(0.0001, start + offset);
+        gain.gain.exponentialRampToValueAtTime(0.22, start + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.18);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start + offset);
+        osc.stop(start + offset + 0.2);
+      });
+      window.setTimeout(() => ctx.close().catch(() => {}), 1200);
+    }
+  } catch {
+    // El navegador puede bloquear el audio hasta que el usuario toque la pantalla.
+  }
+
+  if (typeof navigator !== "undefined" && navigator.vibrate) {
+    navigator.vibrate([180, 80, 180]);
+  }
+
+  if (count > 0) {
+    const original = document.title;
+    document.title = `🔔 ${count} pedido(s) nuevo(s) · TropiGO`;
+    window.setTimeout(() => {
+      document.title = original;
+    }, 6000);
+  }
+}
 
 type MerchantOrder = {
   id: string;
@@ -79,17 +118,56 @@ export function MerchantAccessClient({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
-  const router = useRouter();
+  const knownNewRef = useRef<Set<string>>(
+    new Set(initialOrders.filter((order) => order.status === "RECIBIDO").map((order) => order.id))
+  );
 
-  // Refrescar la cocina cada 25 segundos: los pedidos nuevos aparecen solos.
+  // Sincronizar cambios que llegan desde el servidor.
   useEffect(() => {
     setOrders(initialOrders);
+    initialOrders
+      .filter((order) => order.status === "RECIBIDO")
+      .forEach((order) => knownNewRef.current.add(order.id));
   }, [initialOrders]);
 
+  // Cocina en vivo: consulta liviana cada 8 segundos, sin recargar la página.
   useEffect(() => {
-    const timer = window.setInterval(() => router.refresh(), 25_000);
-    return () => window.clearInterval(timer);
-  }, [router]);
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/comercio/acceso/${token}/orders`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (cancelled || !Array.isArray(data?.orders)) return;
+
+        setOrders(data.orders);
+        const incoming = (data.orders as MerchantOrder[]).filter(
+          (order) => order.status === "RECIBIDO" && !knownNewRef.current.has(order.id)
+        );
+        if (incoming.length > 0) {
+          incoming.forEach((order) => knownNewRef.current.add(order.id));
+          playKitchenAlert(incoming.length);
+          setFlash(
+            incoming.length === 1
+              ? `🔔 Pedido nuevo ${incoming[0].orderNumber}. Acepta y ponlo en cocina.`
+              : `🔔 ${incoming.length} pedidos nuevos. Acepta para enviarlos a cocina.`
+          );
+        }
+      } catch {
+        // Sin conexión: el próximo ciclo reintenta solo.
+      }
+    };
+
+    load();
+    const timer = window.setInterval(load, 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [token]);
 
   useEffect(() => {
     if (!flash) return;
@@ -380,7 +458,8 @@ export function MerchantAccessClient({
       {onTheWay.length > 0 && (
         <p className="flex items-center justify-center gap-1.5 text-[10px] text-[#52434E]">
           <Store className="h-3 w-3" />
-          {onTheWay.length} pedido(s) en reparto. Esta página se actualiza al recargar.
+          {onTheWay.length} pedido(s) en reparto. La cocina se actualiza sola y suena
+          cuando entra un pedido nuevo.
         </p>
       )}
     </div>

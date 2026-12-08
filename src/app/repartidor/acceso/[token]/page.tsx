@@ -117,7 +117,15 @@ export default async function RiderAccessPage({
       },
       include: {
         customer: { select: { name: true, phone: true } },
-        merchant: { select: { name: true, address: true, phone: true } },
+        merchant: {
+          select: {
+            name: true,
+            address: true,
+            phone: true,
+            latitude: true,
+            longitude: true,
+          },
+        },
         items: true,
       },
       orderBy: { createdAt: "asc" },
@@ -168,6 +176,10 @@ export default async function RiderAccessPage({
           merchantName: order.merchant?.name || "Comercio",
           merchantAddress: order.merchant?.address || null,
           merchantPhone: order.merchant?.phone || null,
+          merchantLatitude: order.merchant?.latitude ?? null,
+          merchantLongitude: order.merchant?.longitude ?? null,
+          customerLatitude: order.latitude ?? null,
+          customerLongitude: order.longitude ?? null,
           items: order.items.map((item) => ({
             name: item.productName,
             quantity: item.quantity,

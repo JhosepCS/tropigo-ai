@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   UtensilsCrossed,
@@ -135,7 +135,11 @@ interface SavedOrder {
   deliveryFee: number;
   total: number;
   zoneName: string | null;
-  status: "ENVIADO" | "CANCELADO";
+  status: "ENVIADO" | "RECIBIDO" | "EN_PREPARACION" | "LISTO_RECOJO" | "ASIGNADO" | "EN_CAMINO" | "ENTREGADO" | "CANCELADO";
+  /** Pedido registrado directamente en la base por la app (sin WhatsApp). */
+  direct?: boolean;
+  trackingUrl?: string;
+  orderNumber?: string;
 }
 
 interface TrackingResult {
@@ -407,6 +411,9 @@ export function PedirClient({
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderSubmitError, setOrderSubmitError] = useState<string | null>(null);
+  const orderAttemptRef = useRef<{ key: string; id: string } | null>(null);
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [ordersFilter, setOrdersFilter] = useState<"ENVIADOS" | "CANCELADOS">("ENVIADOS");
   const [selectedZoneId, setSelectedZoneId] = useState("");
@@ -911,9 +918,11 @@ export function PedirClient({
   const grandTotal = subtotal + deliveryFee;
   const totalItemsCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Enviar el pedido a WhatsApp con TropiBot (único flujo de confirmación seguro)
+  // Registrar el pedido: primero en la app (directo a la base y a cocina).
+  // Si la red o el servidor fallan, cae al flujo de WhatsApp como respaldo.
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingOrder) return;
     if (!customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
       alert("Por favor completa tu nombre, teléfono y dirección de entrega.");
       return;
@@ -925,6 +934,136 @@ export function PedirClient({
     if (cart.length === 0) {
       alert("Tu carrito está vacío.");
       return;
+    }
+
+    const merchantIds = Array.from(
+      new Set(cart.map((item) => item.product.merchantId).filter(Boolean))
+    );
+
+    // Pedido directo desde la app: un solo comercio, precio validado en el
+    // servidor e idempotencia para que un reintento nunca duplique el pedido.
+    if (merchantIds.length === 1 && merchantIds[0]) {
+      const attemptKey = JSON.stringify({
+        merchant: merchantIds[0],
+        items: cart
+          .map((item) => [item.product.id, item.quantity, item.notes || ""])
+          .sort(),
+        phone: customerPhone.replace(/\D/g, ""),
+        address: deliveryAddress.trim().toLowerCase(),
+        zone: selectedZoneId,
+      });
+
+      if (!orderAttemptRef.current || orderAttemptRef.current.key !== attemptKey) {
+        const requestId =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        orderAttemptRef.current = { key: attemptKey, id: requestId };
+      }
+      const clientRequestId = orderAttemptRef.current.id;
+
+      setSubmittingOrder(true);
+      setOrderSubmitError(null);
+      try {
+        const payload = {
+          merchantId: merchantIds[0],
+          items: cart.map((item) => ({
+            productId: item.product.id,
+            quantity: item.quantity,
+            notes: item.notes || undefined,
+          })),
+          customer: { name: customerName.trim(), phone: customerPhone.trim() },
+          delivery: {
+            address: deliveryAddress.trim(),
+            reference: referencePoint.trim() || undefined,
+            latitude: deliveryCoord?.lat,
+            longitude: deliveryCoord?.lng,
+            zoneId: selectedZoneId || undefined,
+          },
+          paymentMethod,
+          notes: cart.map((item) => item.notes).filter(Boolean).join(" · ") || undefined,
+          clientRequestId,
+        };
+
+        let res = await fetch("/api/app/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        let data = await res.json().catch(() => ({}));
+
+        // Un corte de red justo después de enviar puede dejar la respuesta
+        // perdida. Reintentamos una vez con la misma clave: es idempotente.
+        if (!res.ok && (res.status >= 500 || res.status === 0)) {
+          await new Promise((resolve) => window.setTimeout(resolve, 900));
+          res = await fetch("/api/app/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          data = await res.json().catch(() => ({}));
+        }
+
+        if (!res.ok || !data?.success) {
+          const code = data?.code as string | undefined;
+          const canFixInApp =
+            res.status < 500 && code && code !== "SERVER_ERROR";
+          if (canFixInApp) {
+            setOrderSubmitError(
+              data?.error || "No se pudo registrar el pedido. Revisa los datos."
+            );
+            return;
+          }
+          throw new Error(data?.error || "No hubo conexión con el servidor.");
+        }
+
+        const apiOrder = data.order;
+        const orderItems: SavedOrderItem[] = cart.map((item) => ({
+          id: item.product.id,
+          name: item.product.name,
+          price: item.product.price,
+          image: item.product.imageUrl ?? null,
+          merchantName: item.merchantName,
+          quantity: item.quantity,
+          notes: item.notes,
+        }));
+
+        const savedOrder: SavedOrder = {
+          code: apiOrder.orderNumber,
+          orderNumber: apiOrder.orderNumber,
+          createdAt: apiOrder.createdAt || new Date().toISOString(),
+          items: orderItems,
+          subtotal: apiOrder.subtotal,
+          deliveryFee: apiOrder.deliveryFee,
+          total: apiOrder.totalAmount,
+          zoneName: selectedZone?.name ?? null,
+          status: "RECIBIDO",
+          direct: true,
+          trackingUrl: apiOrder.trackingUrl,
+        };
+
+        persistCustomer({
+          name: customerName.trim(),
+          phone: customerPhone.trim(),
+          address: deliveryAddress.trim(),
+          reference: referencePoint.trim(),
+        });
+
+        const nextOrders = [savedOrder, ...savedOrders].slice(0, MAX_SAVED_ORDERS);
+        setSavedOrders(nextOrders);
+        persistOrders(nextOrders);
+        setLastSentOrder(savedOrder);
+        setIsOrderSentOpen(true);
+        setIsCartOpen(false);
+        setIsCheckoutOpen(false);
+        setCart([]);
+        orderAttemptRef.current = null;
+        return;
+      } catch {
+        // Sin respuesta del servidor: el respaldo por WhatsApp sigue disponible.
+      } finally {
+        setSubmittingOrder(false);
+      }
     }
 
     const code = `WEB-${Date.now().toString(36).slice(-5).toUpperCase()}`;
@@ -1859,6 +1998,7 @@ export function PedirClient({
                       return;
                     }
                     setIsCheckoutOpen(true);
+                    setOrderSubmitError(null);
                   }}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#54801A] py-4 text-sm font-black text-white shadow-lg transition-transform active:scale-[0.99]"
                 >
@@ -3443,7 +3583,7 @@ export function PedirClient({
               {(() => {
                 const visibleOrders = savedOrders.filter((order) =>
                   ordersFilter === "ENVIADOS"
-                    ? order.status === "ENVIADO"
+                    ? order.status !== "CANCELADO"
                     : order.status === "CANCELADO"
                 );
 
@@ -3482,6 +3622,20 @@ export function PedirClient({
                         >
                           {order.status === "CANCELADO"
                             ? "Cancelado"
+                            : order.direct
+                            ? order.status === "RECIBIDO"
+                              ? "Recibido · en cocina"
+                              : order.status === "EN_PREPARACION"
+                              ? "En preparación"
+                              : order.status === "LISTO_RECOJO"
+                              ? "Listo para recojo"
+                              : order.status === "ASIGNADO"
+                              ? "Repartidor asignado"
+                              : order.status === "EN_CAMINO"
+                              ? "En camino"
+                              : order.status === "ENTREGADO"
+                              ? "Entregado"
+                              : "Registrado en la app"
                             : "Enviado por WhatsApp"}{" "}
                           • {formatOrderDate(order.createdAt)}
                         </span>
@@ -3540,14 +3694,22 @@ export function PedirClient({
                         <span>Repetir</span>
                       </button>
                       <a
-                        href={`https://wa.me/59157770679?text=${encodeURIComponent(
-                          `Hola TropiBot, quiero consultar el estado de mi pedido ${order.code}`
-                        )}`}
-                        target="_blank"
+                        href={
+                          order.direct && order.trackingUrl
+                            ? order.trackingUrl
+                            : `https://wa.me/59157770679?text=${encodeURIComponent(
+                                `Hola TropiBot, quiero consultar el estado de mi pedido ${order.code}`
+                              )}`
+                        }
+                        target={order.direct ? undefined : "_blank"}
                         rel="noreferrer"
                         className="bg-[#004D2E] hover:bg-[#402B42] text-white font-black text-xs py-2.5 rounded-full flex items-center justify-center gap-1.5"
                       >
-                        <MessageCircle className="w-3.5 h-3.5" />
+                        {order.direct ? (
+                          <Navigation className="w-3.5 h-3.5" />
+                        ) : (
+                          <MessageCircle className="w-3.5 h-3.5" />
+                        )}
                         <span>Seguimiento</span>
                       </a>
                     </div>
@@ -4037,6 +4199,7 @@ export function PedirClient({
                   onClick={() => {
                     setIsCartOpen(false);
                     setIsCheckoutOpen(true);
+                    setOrderSubmitError(null);
                   }}
                   className="w-full bg-[#C84B09] hover:bg-[#A83D05] text-white font-black text-xs sm:text-sm py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-98"
                 >
@@ -4207,14 +4370,29 @@ export function PedirClient({
                 </div>
               </div>
 
+              {orderSubmitError && (
+                <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+                  {orderSubmitError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="w-full bg-[#C84B09] hover:bg-[#A83D05] text-white font-black text-xs sm:text-sm py-3.5 rounded-2xl shadow-md transition-all active:scale-98"
+                disabled={submittingOrder}
+                className="w-full bg-[#C84B09] hover:bg-[#A83D05] disabled:opacity-60 text-white font-black text-xs sm:text-sm py-3.5 rounded-2xl shadow-md transition-all active:scale-98 inline-flex items-center justify-center gap-2"
               >
-                Enviar Pedido por WhatsApp
+                {submittingOrder ? (
+                  <>
+                    <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                    Registrando pedido...
+                  </>
+                ) : (
+                  "Confirmar pedido en la app"
+                )}
               </button>
               <p className="text-[10px] text-slate-500 text-center leading-snug">
-                TropiBot valida precios, envío y disponibilidad antes de confirmar tu pedido.
+                TropiGO valida precios, envío y disponibilidad en el servidor. Si no hay
+                conexión, el pedido se puede enviar por WhatsApp sin perder tus datos.
               </p>
             </form>
           </div>
@@ -4231,17 +4409,20 @@ export function PedirClient({
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <h3 className="font-black text-base text-slate-900">¡Pedido enviado!</h3>
+              <h3 className="font-black text-base text-slate-900">
+                {lastSentOrder.direct ? "¡Pedido registrado!" : "¡Pedido enviado!"}
+              </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                TropiBot recibió tu resumen en WhatsApp. Confirma el mensaje para que el pedido
-                quede registrado y te asigne un repartidor.
+                {lastSentOrder.direct
+                  ? "La cocina ya recibió tu pedido y lo está confirmando. Sigue el estado en el mapa en tiempo real."
+                  : "TropiBot recibió tu resumen en WhatsApp. Confirma el mensaje para que el pedido quede registrado y te asigne un repartidor."}
               </p>
             </div>
 
             <div className="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 text-left space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Código web
+                  {lastSentOrder.direct ? "Número de pedido" : "Código web"}
                 </span>
                 <button
                   onClick={() => copyPromoCode(lastSentOrder.code)}
@@ -4270,17 +4451,27 @@ export function PedirClient({
             )}
 
             <div className="space-y-2">
-              <a
-                href={`https://wa.me/59157770679?text=${encodeURIComponent(
-                  `Hola TropiBot, acabo de enviar el pedido ${lastSentOrder.code}. ¿Me confirmas la cotización y el tiempo de entrega?`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full bg-[#004D2E] hover:bg-[#004D2E] text-white font-black text-xs sm:text-sm py-3 rounded-2xl flex items-center justify-center gap-2 shadow-md"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Abrir WhatsApp de nuevo</span>
-              </a>
+              {lastSentOrder.direct ? (
+                <a
+                  href={lastSentOrder.trackingUrl || "#"}
+                  className="w-full bg-[#004D2E] hover:bg-[#0A5A37] text-white font-black text-xs sm:text-sm py-3 rounded-2xl flex items-center justify-center gap-2 shadow-md"
+                >
+                  <Navigation className="w-4 h-4" />
+                  <span>Ver estado en el mapa</span>
+                </a>
+              ) : (
+                <a
+                  href={`https://wa.me/59157770679?text=${encodeURIComponent(
+                    `Hola TropiBot, acabo de enviar el pedido ${lastSentOrder.code}. ¿Me confirmas la cotización y el tiempo de entrega?`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full bg-[#004D2E] hover:bg-[#004D2E] text-white font-black text-xs sm:text-sm py-3 rounded-2xl flex items-center justify-center gap-2 shadow-md"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Abrir WhatsApp de nuevo</span>
+                </a>
+              )}
               <button
                 onClick={() => {
                   setIsOrderSentOpen(false);
@@ -4401,6 +4592,24 @@ export function PedirClient({
                     type="button"
                     onClick={() => {
                       setDeliveryAddress(poi);
+                      const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
+                      if (!deliveryCoord) setDeliveryCoord(finalCoord);
+                      setHasConfirmedLocation(true);
+                      setLocationPopoverDismissed(true);
+                      try {
+                        const prev = JSON.parse(
+                          window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
+                        );
+                        window.localStorage.setItem(
+                          CUSTOMER_STORAGE_KEY,
+                          JSON.stringify({
+                            ...prev,
+                            address: poi,
+                            confirmedLocation: true,
+                            coord: finalCoord,
+                          })
+                        );
+                      } catch {}
                       setIsAddressModalOpen(false);
                     }}
                     className="px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:text-[#004D2E] flex items-center gap-1 border border-slate-200 transition-colors"
@@ -4415,6 +4624,11 @@ export function PedirClient({
             <button
               type="button"
               onClick={() => {
+                const finalAddress =
+                  deliveryAddress.trim() || "Plaza Principal de Ivirgarzama";
+                const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
+                if (!deliveryAddress.trim()) setDeliveryAddress(finalAddress);
+                if (!deliveryCoord) setDeliveryCoord(finalCoord);
                 setHasConfirmedLocation(true);
                 setLocationPopoverDismissed(true);
                 try {
@@ -4423,9 +4637,9 @@ export function PedirClient({
                     CUSTOMER_STORAGE_KEY,
                     JSON.stringify({
                       ...prev,
-                      address: deliveryAddress || "Plaza Principal de Ivirgarzama",
+                      address: finalAddress,
                       confirmedLocation: true,
-                      coord: deliveryCoord || IVIRGARZAMA_CENTER,
+                      coord: finalCoord,
                     })
                   );
                 } catch {}

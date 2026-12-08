@@ -396,6 +396,11 @@ model Order {
   deliveryZoneId       String?
   deliveryZone         DeliveryZone? @relation("DeliveryZone", fields: [deliveryZoneId], references: [id], onDelete: SetNull)
   orderType            String        @default("DELIVERY") // DELIVERY, MANDADO_EXPRESS, TAKEAWAY
+  // Canal que originó el pedido: APP (aplicación TropiGO), WHATSAPP, CRM, WEB.
+  source               String        @default("WHATSAPP")
+  // Clave de idempotencia enviada por la app: si la red falla y el cliente
+  // reintenta, se devuelve el mismo pedido en lugar de duplicarlo.
+  clientRequestId      String?       @unique
   itemsJson            String // JSON para retrocompatibilidad instantánea con KDS
   subtotal             Float         @default(0.0)
   deliveryFee          Float         @default(5.0)

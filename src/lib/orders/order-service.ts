@@ -36,7 +36,7 @@ export interface OrderToolContext {
   conversationId?: string;
   confirmationVerified?: boolean;
   operatorConfirmed?: boolean;
-  source?: "WHATSAPP" | "WEBCHAT" | "CRM" | "PUBLIC" | "SYSTEM";
+  source?: "WHATSAPP" | "WEBCHAT" | "CRM" | "PUBLIC" | "SYSTEM" | "APP";
   actorUserId?: string;
   actorRole?: string;
 }
@@ -926,7 +926,13 @@ async function recalculateSnapshot(
 }
 
 export async function confirmAndCreateOrder(
-  input: { quoteId: string; token?: string; customerNotes?: string },
+  input: {
+    quoteId: string;
+    token?: string;
+    customerNotes?: string;
+    /** Clave de idempotencia emitida por la app móvil. */
+    clientRequestId?: string;
+  },
   context: OrderToolContext
 ) {
   try {
@@ -1106,6 +1112,8 @@ export async function confirmAndCreateOrder(
           merchantId: quote.merchantId,
           deliveryZoneId: quote.deliveryZoneId,
           orderType: "DELIVERY",
+          source: context.source === "APP" ? "APP" : "WHATSAPP",
+          clientRequestId: input.clientRequestId?.trim() || null,
           itemsJson: JSON.stringify(recalculated.items),
           subtotal: recalculated.subtotal,
           deliveryFee: quote.deliveryFee,
@@ -1138,7 +1146,9 @@ export async function confirmAndCreateOrder(
             create: {
               toStatus: "RECIBIDO",
               comment:
-                "Pedido registrado por el Asistente IA de WhatsApp tras confirmación explícita del cliente",
+                context.source === "APP"
+                  ? "Pedido registrado desde la aplicación TropiGO tras confirmación del cliente"
+                  : "Pedido registrado por el Asistente IA de WhatsApp tras confirmación explícita del cliente",
             },
           },
         },
@@ -1181,11 +1191,17 @@ export async function confirmAndCreateOrder(
 
       await tx.activityLog.create({
         data: {
-          action: "ORDER_CREATED_WHATSAPP",
+          action:
+            context.source === "APP" ? "ORDER_CREATED_APP" : "ORDER_CREATED_WHATSAPP",
           entityName: "Order",
           entityId: order.id,
           provider: "tropigo_ai",
-          channel: context.source === "CRM" ? "system" : "whatsapp",
+          channel:
+            context.source === "CRM"
+              ? "system"
+              : context.source === "APP"
+              ? "app"
+              : "whatsapp",
           status: "success",
           detailsJson: JSON.stringify({
             orderNumber: order.orderNumber,
@@ -1468,6 +1484,28 @@ export async function transitionOrderStatus(input: {
     return order;
   }
 
+  // Reglas de origen: el comercio solo cancela antes del recojo y el rider no
+  // puede saltarse la aceptación y la llegada al local.
+  if (
+    isMerchantOwner &&
+    input.nextStatus === "CANCELADO" &&
+    !["RECIBIDO", "EN_PREPARACION"].includes(order.status)
+  ) {
+    throw new OrderAccessError(
+      "El comercio solo puede cancelar el pedido antes de que el repartidor lo recoja."
+    );
+  }
+
+  if (
+    isAssignedRider &&
+    input.nextStatus === "EN_CAMINO" &&
+    (!order.riderAcceptedAt || !order.riderArrivedAt)
+  ) {
+    throw new OrderTransitionError(
+      "Primero acepta la carrera y marca que llegaste al local para recoger el pedido."
+    );
+  }
+
   // ASIGNADO solo se establece mediante assignRiderToOrder, que valida
   // disponibilidad del repartidor y evita pedidos asignados sin conductor.
   if (input.nextStatus === "ASIGNADO") {
@@ -1506,8 +1544,10 @@ export async function transitionOrderStatus(input: {
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const orderUpdated = await tx.order.update({
-      where: { id: order.id },
+    // CAS: solo avanza si el pedido sigue en el estado que leímos. Dos taps
+    // simultáneos (o dos paneles) no pueden duplicar historia ni sellos.
+    const claimed = await tx.order.updateMany({
+      where: { id: order.id, status: order.status },
       data: {
         status: input.nextStatus,
         ...(input.nextStatus === "CANCELADO"
@@ -1520,6 +1560,16 @@ export async function transitionOrderStatus(input: {
             }
           : {}),
       },
+    });
+
+    if (claimed.count !== 1) {
+      throw new OrderTransitionError(
+        "El pedido cambió de estado mientras lo actualizabas. Recarga y vuelve a intentar."
+      );
+    }
+
+    const orderUpdated = await tx.order.findUniqueOrThrow({
+      where: { id: order.id },
     });
 
     await tx.orderStatusHistory.create({
@@ -1697,17 +1747,48 @@ export async function assignRiderToOrder(input: {
     order.status === "ASIGNADO" && order.assignedRiderId === rider.id;
 
   const updated = await prisma.$transaction(async (tx) => {
-    const updated = await tx.order.update({
-      where: { id: order.id },
+    // CAS del pedido: evita que dos operadores asignen dos riders al mismo
+    // pedido o que se asigne un pedido que ya cambió de estado.
+    const claimedOrder = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        status: { in: ["LISTO_RECOJO", "ASIGNADO"] },
+        OR: [{ assignedRiderId: null }, { assignedRiderId: rider.id }],
+      },
       data: {
         assignedRiderId: rider.id,
         status: "ASIGNADO",
       },
     });
 
-    await tx.rider.update({
-      where: { id: rider.id },
-      data: { isAvailable: false },
+    if (claimedOrder.count !== 1) {
+      throw new OrderTransitionError(
+        "El pedido ya fue tomado por otro repartidor o cambió de estado. Recarga la lista."
+      );
+    }
+
+    // CAS del rider: solo si sigue libre. Si ya estaba asignado a este mismo
+    // pedido, no se vuelve a tocar su disponibilidad.
+    if (!wasAlreadyAssigned) {
+      const claimedRider = await tx.rider.updateMany({
+        where: {
+          id: rider.id,
+          isAvailable: true,
+          isActive: true,
+          status: "ACTIVO",
+        },
+        data: { isAvailable: false },
+      });
+
+      if (claimedRider.count !== 1) {
+        throw new OrderTransitionError(
+          "El repartidor acaba de tomar otra carrera. Elige otro repartidor."
+        );
+      }
+    }
+
+    const orderUpdated = await tx.order.findUniqueOrThrow({
+      where: { id: order.id },
     });
 
     if (order.status !== "ASIGNADO" || order.assignedRiderId !== rider.id) {
@@ -1739,7 +1820,7 @@ export async function assignRiderToOrder(input: {
       },
     });
 
-    return updated;
+    return orderUpdated;
   }, { timeout: 20000, maxWait: 10000 });
 
   if (!wasAlreadyAssigned) {

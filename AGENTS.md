@@ -71,11 +71,24 @@ fidelidad con QR personal.
   si tiene carreras `ASIGNADO` o `EN_CAMINO`.
 - Paneles de acceso rápido por token, sin correo ni contraseña:
   - `/repartidor/acceso/[token]`: carreras del rider con botones de 1 toque
-    (aceptar, estoy en el local, recogí el pedido, entregado) y GPS en vivo.
+    (aceptar, estoy en el local, recogí el pedido, entregado), GPS en vivo y
+    mapa inline con ruta local→cliente. Se refresca cada 10 s y vibra al recibir
+    una carrera nueva.
   - `/comercio/acceso/[token]`: pedidos del comercio con botones para aceptar
-    (en cocina), marcar listo para recojo o cancelar.
+    (en cocina), marcar listo para recojo o cancelar. Se refresca cada 8 s y
+    suena/avisa cuando entra un pedido nuevo.
   - Los enlaces se envían por WhatsApp al aprobar al rider y al asignarle una
     carrera; el comercio recibe su enlace con cada pedido nuevo.
+  - APIs de refresco: `/api/comercio/acceso/[token]/orders` y
+    `/api/repartidor/acceso/[token]/orders` (solo lectura, autenticadas por el
+    token del enlace).
+- **Pedidos desde la app (APK/PWA)**: `POST /api/app/orders` crea el pedido
+  directo en la base reutilizando `createOrderQuote` +
+  `confirmAndCreateOrder` con `source: "APP"`. El precio siempre se recalcula
+  en el servidor y `Order.clientRequestId` es único: si la red falla y la app
+  reintenta, devuelve el mismo pedido (idempotente). Solo si el servidor falla
+  o el carrito mezcla comercios, `/pedir` cae al respaldo por WhatsApp. La
+  migración es `prisma/migrations/20261207120000_app_order_channel/`.
 - El pedido confirmado avisa por WhatsApp al comercio; al asignar repartidor se
   avisa al rider y al cliente. El cliente sigue el pedido en `/seguimiento/[id]`.
 - Los productos del **Mercado TropiGO** (`slug: mercado-tropigo`) son abarrotes,
