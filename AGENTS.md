@@ -100,6 +100,19 @@ fidelidad con QR personal.
   tanto “[DEMO] Mandados Express TropiGO” como “Mandados Express TropiGO”
   apuntan al mismo comercio. Un comercio sin productos disponibles no puede
   cotizar: se responde con un mensaje claro que sugiere Mercado TropiGO.
+- En la app (APK), **Mis pedidos** consulta el estado real cada 12 s desde
+  `/api/public/tracking/[id]`: muestra línea de avance (Recibido → Cocina →
+  Listo → Asignado → En camino → Entregado), nombre del repartidor, placa y ETA.
+  Cada pedido guarda `orderId` en `localStorage` (`tropigo.orders`).
+- `/trabajadores` es el portal de acceso para trabajadores dentro de la misma
+  app: el repartidor se registra en `/registro/repartidor` y luego entra con el
+  enlace/código que recibe por WhatsApp; el comercio entra con su enlace de
+  acceso. Desde ahí se abren los paneles `/repartidor/acceso/[token]` y
+  `/comercio/acceso/[token]` para aceptar, preparar, recoger y entregar pedidos.
+  La entrada está en **Perfil → Soy repartidor o comercio**.
+- Hoy existe **una sola APK** (cliente, `bo.tropigo.app`, WebView a `/pedir`).
+  Los trabajadores usan la misma app con sus enlaces por token; una APK separada
+  para trabajadores aún no está creada.
 - “Insumos”, “abarrotes”, “limpieza”, “frescos” o “compra de mercado” se
   interpretan como Mercado TropiGO: `consultar_catalogo` traduce la intención,
   prioriza Mercado y el prompt operativo prohíbe cotizar en comercios vacíos.

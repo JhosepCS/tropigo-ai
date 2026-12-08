@@ -140,9 +140,18 @@ interface SavedOrder {
   direct?: boolean;
   trackingUrl?: string;
   orderNumber?: string;
+  /** ID interno del pedido para consultar el estado en vivo. */
+  orderId?: string;
+}
+
+interface TrackingStep {
+  status: string;
+  comment: string | null;
+  at: string;
 }
 
 interface TrackingResult {
+  id?: string;
   type: string;
   code: string;
   status: string;
@@ -152,6 +161,41 @@ interface TrackingResult {
     plateNumber: string;
     vehicleType: string;
   } | null;
+  etaMinutes?: number | null;
+  updatedAt?: string;
+  steps?: TrackingStep[];
+}
+
+const ORDER_FLOW: Array<{ key: string; label: string; short: string }> = [
+  { key: "RECIBIDO", label: "Recibido", short: "Recibido" },
+  { key: "EN_PREPARACION", label: "En preparación", short: "Cocina" },
+  { key: "LISTO_RECOJO", label: "Listo para recojo", short: "Listo" },
+  { key: "ASIGNADO", label: "Repartidor asignado", short: "Asignado" },
+  { key: "EN_CAMINO", label: "En camino", short: "En camino" },
+  { key: "ENTREGADO", label: "Entregado", short: "Entregado" },
+];
+
+function extractOrderId(trackingUrl?: string): string | null {
+  if (!trackingUrl) return null;
+  const match = trackingUrl.match(/\/seguimiento\/([^/?#]+)/i);
+  return match?.[1] ?? null;
+}
+
+function orderStatusLabel(status: string): string {
+  return (
+    ORDER_FLOW.find((step) => step.key === status)?.label ??
+    (status === "CANCELADO"
+      ? "Cancelado"
+      : status === "ENVIADO"
+      ? "Enviado por WhatsApp"
+      : status === "FINALIZADO"
+      ? "Finalizado"
+      : status)
+  );
+}
+
+function orderFlowIndex(status: string): number {
+  return ORDER_FLOW.findIndex((step) => step.key === status);
 }
 
 const CUSTOMER_STORAGE_KEY = "tropigo.customer";
@@ -441,6 +485,10 @@ export function PedirClient({
   const [savedOrders, setSavedOrders] = useState<SavedOrder[]>([]);
   const [lastSentOrder, setLastSentOrder] = useState<SavedOrder | null>(null);
   const [isOrderSentOpen, setIsOrderSentOpen] = useState(false);
+  // Estado en vivo de los pedidos directos (APK), refrescado desde el servidor.
+  const [liveTracking, setLiveTracking] = useState<Record<string, TrackingResult>>({});
+  const [ordersSyncing, setOrdersSyncing] = useState(false);
+  const [ordersLastSync, setOrdersLastSync] = useState<Date | null>(null);
 
   // Perfil editable
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -636,6 +684,84 @@ export function PedirClient({
       // Sin persistencia: no es crítico.
     }
   };
+
+  // Pedidos directos que se pueden refrescar desde el servidor (tienen ID).
+  const liveOrderIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const order of savedOrders) {
+      if (!order.direct) continue;
+      if (order.status === "ENTREGADO" || order.status === "CANCELADO") continue;
+      const id = order.orderId || extractOrderId(order.trackingUrl);
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    return ids;
+  }, [savedOrders]);
+  const liveOrderIdsKey = liveOrderIds.join("|");
+
+  const refreshOrdersStatus = async (quiet = false) => {
+    const ids = liveOrderIdsKey ? liveOrderIdsKey.split("|") : [];
+    if (ids.length === 0) return;
+    if (!quiet) setOrdersSyncing(true);
+    try {
+      const results = await Promise.all(
+        ids.slice(0, 10).map(async (id) => {
+          try {
+            const res = await fetch(`/api/public/tracking/${id}`, {
+              cache: "no-store",
+            });
+            if (!res.ok) return null;
+            return (await res.json()) as TrackingResult;
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      const next: Record<string, TrackingResult> = {};
+      for (const result of results) {
+        if (result?.id) next[result.id] = result;
+      }
+      if (Object.keys(next).length === 0) return;
+
+      setLiveTracking((prev) => ({ ...prev, ...next }));
+      setOrdersLastSync(new Date());
+
+      // Reflejar el estado en el historial local (por si no hay red luego).
+      setSavedOrders((prev) => {
+        let dirty = false;
+        const updated = prev.map((order) => {
+          const id = order.orderId || extractOrderId(order.trackingUrl);
+          const live = id ? next[id] : undefined;
+          if (!live) return order;
+          const status = live.status as SavedOrder["status"];
+          if (order.status === status && order.orderId === id) return order;
+          dirty = true;
+          return { ...order, status, orderId: order.orderId || id || undefined };
+        });
+        if (dirty) persistOrders(updated);
+        return dirty ? updated : prev;
+      });
+    } finally {
+      if (!quiet) setOrdersSyncing(false);
+    }
+  };
+
+  // Refresco automático mientras el cliente mira "Mis pedidos".
+  useEffect(() => {
+    if (activeTab !== "pedidos" || !liveOrderIdsKey) return;
+    let cancelled = false;
+    const load = async () => {
+      if (cancelled) return;
+      await refreshOrdersStatus(true);
+    };
+    void load();
+    const interval = window.setInterval(load, 12_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, liveOrderIdsKey]);
 
   // 14 Categorías estilo PedidosYa con imágenes/ilustraciones reales (sin emojis)
   const quickCategories: Array<{
@@ -1031,6 +1157,7 @@ export function PedirClient({
         const savedOrder: SavedOrder = {
           code: apiOrder.orderNumber,
           orderNumber: apiOrder.orderNumber,
+          orderId: apiOrder.id,
           createdAt: apiOrder.createdAt || new Date().toISOString(),
           items: orderItems,
           subtotal: apiOrder.subtotal,
@@ -3531,6 +3658,37 @@ export function PedirClient({
               </button>
             </div>
 
+            {liveOrderIds.length > 0 && (
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#DCEFE3] bg-[#F0FBF4] px-4 py-2.5">
+                <div className="flex min-w-0 items-center gap-2 text-[11px] font-bold text-[#004D2E]">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      ordersSyncing ? "animate-pulse bg-[#C84B09]" : "bg-[#004D2E]"
+                    }`}
+                  />
+                  <span className="truncate">
+                    {ordersSyncing
+                      ? "Actualizando estado..."
+                      : ordersLastSync
+                      ? `Estado en vivo · ${ordersLastSync.toLocaleTimeString("es-BO", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}`
+                      : "Estado en vivo de tus pedidos"}
+                  </span>
+                </div>
+                <button
+                  onClick={() => void refreshOrdersStatus()}
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-black text-[#004D2E] shadow-sm"
+                >
+                  <RotateCcw
+                    className={`h-3 w-3 ${ordersSyncing ? "animate-spin" : ""}`}
+                  />
+                  Actualizar
+                </button>
+              </div>
+            )}
+
             {/* Seguimiento rápido */}
             <button
               onClick={() => goTab("rastreo")}
@@ -3608,7 +3766,13 @@ export function PedirClient({
                   );
                 }
 
-                return visibleOrders.map((order) => (
+                return visibleOrders.map((order) => {
+                  const live =
+                    liveTracking[
+                      order.orderId || extractOrderId(order.trackingUrl) || ""
+                    ];
+                  const effectiveStatus = live?.status || order.status;
+                  return (
                   <div
                     key={order.code}
                     className="bg-white rounded-3xl border border-slate-100 p-4 sm:p-5 shadow-sm space-y-3"
@@ -3617,25 +3781,11 @@ export function PedirClient({
                       <div className="min-w-0">
                         <span
                           className={`text-[11px] font-bold ${
-                            order.status === "CANCELADO" ? "text-rose-600" : "text-[#004D2E]"
+                            effectiveStatus === "CANCELADO" ? "text-rose-600" : "text-[#004D2E]"
                           }`}
                         >
-                          {order.status === "CANCELADO"
-                            ? "Cancelado"
-                            : order.direct
-                            ? order.status === "RECIBIDO"
-                              ? "Recibido · en cocina"
-                              : order.status === "EN_PREPARACION"
-                              ? "En preparación"
-                              : order.status === "LISTO_RECOJO"
-                              ? "Listo para recojo"
-                              : order.status === "ASIGNADO"
-                              ? "Repartidor asignado"
-                              : order.status === "EN_CAMINO"
-                              ? "En camino"
-                              : order.status === "ENTREGADO"
-                              ? "Entregado"
-                              : "Registrado en la app"
+                          {order.direct
+                            ? orderStatusLabel(effectiveStatus)
                             : "Enviado por WhatsApp"}{" "}
                           • {formatOrderDate(order.createdAt)}
                         </span>
@@ -3650,6 +3800,68 @@ export function PedirClient({
                         {formatBs(order.total)}
                       </span>
                     </div>
+
+                    {order.direct && (
+                      <div className="rounded-2xl border border-[#EDE3D5] bg-[#FBF8F3] px-3 py-2.5 space-y-2">
+                        {effectiveStatus === "CANCELADO" ? (
+                          <p className="text-[11px] font-bold text-rose-600">
+                            Pedido cancelado. Escríbenos por WhatsApp si necesitas ayuda.
+                          </p>
+                        ) : (
+                          <>
+                            <div className="flex items-start justify-between gap-1">
+                              {ORDER_FLOW.map((step, index) => {
+                                const current = orderFlowIndex(effectiveStatus);
+                                const done = current >= 0 && index <= current;
+                                return (
+                                  <div
+                                    key={step.key}
+                                    className="flex flex-1 flex-col items-center gap-1"
+                                  >
+                                    <span
+                                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-black ${
+                                        done
+                                          ? "bg-[#004D2E] text-white"
+                                          : "border border-[#D8C9DC] bg-white text-[#B3A2B0]"
+                                      }`}
+                                    >
+                                      {done ? "✓" : index + 1}
+                                    </span>
+                                    <span
+                                      className={`text-center text-[8px] font-bold leading-tight ${
+                                        done ? "text-[#004D2E]" : "text-[#A08F9C]"
+                                      }`}
+                                    >
+                                      {step.short}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="flex items-center justify-between gap-2 text-[10px] text-[#786673]">
+                              <span className="truncate">
+                                {live?.rider?.name
+                                  ? `🛵 ${live.rider.name}${
+                                      live.rider.plateNumber
+                                        ? ` · ${live.rider.plateNumber}`
+                                        : ""
+                                    }`
+                                  : effectiveStatus === "ENTREGADO"
+                                  ? "Pedido entregado"
+                                  : "En preparación / buscando repartidor"}
+                              </span>
+                              {typeof live?.etaMinutes === "number" &&
+                                live.etaMinutes >= 0 &&
+                                effectiveStatus !== "ENTREGADO" && (
+                                  <span className="shrink-0 font-black text-[#C84B09]">
+                                    ~{live.etaMinutes} min
+                                  </span>
+                                )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
 
                     {/* Fila de miniaturas de los productos enviados */}
                     <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none">
@@ -3710,18 +3922,19 @@ export function PedirClient({
                         ) : (
                           <MessageCircle className="w-3.5 h-3.5" />
                         )}
-                        <span>Seguimiento</span>
+                        <span>{order.direct ? "Ver mapa y estado" : "Seguimiento"}</span>
                       </a>
                     </div>
                   </div>
-                ));
+                  );
+                });
               })()}
             </div>
 
             {savedOrders.length > 0 && (
               <p className="text-[10px] text-slate-400 text-center">
-                Este historial se guarda solo en este dispositivo. El estado final lo confirma
-                TropiBot por WhatsApp.
+                El estado se actualiza solo cada 12 segundos. También puedes abrir el mapa
+                en vivo desde cada pedido.
               </p>
             )}
           </div>
@@ -3886,6 +4099,26 @@ export function PedirClient({
                 </div>
                 <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
               </button>
+
+              <Link
+                href="/trabajadores"
+                className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#FFFDF9]"
+              >
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF3E8] text-[#C84B09]">
+                    <Store className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h4 className="text-xs font-black text-[#1E1620] sm:text-sm">
+                      Soy repartidor o comercio
+                    </h4>
+                    <p className="text-[11px] text-[#786673]">
+                      Registrarme o entrar a mi panel para tomar pedidos
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
+              </Link>
 
               <button
                 onClick={() => {
