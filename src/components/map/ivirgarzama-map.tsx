@@ -312,6 +312,22 @@ export function IvirgarzamaInteractiveMap({
       riderLayerRef.current = riderLayer;
       setMapReady(true);
 
+      // Durante zoom/arrastre el mapa mueve los marcadores por su cuenta: se
+      // desactiva la transición de la moto para que no quede "flotando".
+      const snapRider = () => {
+        riderMarkerRef.current
+          ?.getElement?.()
+          ?.classList.add("tropigo-rider-marker--snap");
+      };
+      const releaseRider = () => {
+        const el = riderMarkerRef.current?.getElement?.();
+        if (!el) return;
+        void el.offsetWidth;
+        el.classList.remove("tropigo-rider-marker--snap");
+      };
+      map.on("zoomstart movestart", snapRider);
+      map.on("zoomend moveend", releaseRider);
+
       setTimeout(() => map.invalidateSize(), 150);
       if (typeof ResizeObserver !== "undefined" && containerRef.current) {
         resizeObserver = new ResizeObserver(() => {
@@ -574,6 +590,7 @@ export function IvirgarzamaInteractiveMap({
               zIndexOffset: 700,
             }).addTo(riderLayer || layer);
             r.bindTooltip("🛵 Repartidor en camino", { direction: "top" });
+            r.getElement?.()?.classList.add("tropigo-rider-marker--snap");
             riderMarkerRef.current = r;
             riderIconHeadingRef.current = heading;
           } else {

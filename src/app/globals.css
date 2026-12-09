@@ -186,6 +186,11 @@ body {
   will-change: transform;
 }
 
+/* Desactiva la interpolación mientras el mapa se mueve o hace zoom. */
+.tropigo-rider-marker--snap {
+  transition: none !important;
+}
+
 .tropigo-rider-badge {
   position: relative;
   z-index: 2;
