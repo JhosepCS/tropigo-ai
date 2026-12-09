@@ -132,6 +132,16 @@ fidelidad con QR personal.
 - Hoy existe **una sola APK** (cliente, `bo.tropigo.app`, WebView a `/pedir`).
   Los trabajadores usan la misma app con sus enlaces por token; una APK separada
   para trabajadores aún no está creada.
+- **GPS en segundo plano de la APK** (`android/app/src/main/java/bo/tropigo/app/`):
+  `RiderLocationService` es un servicio en primer plano (tipo `location`) que
+  sigue enviando la ubicación a `/api/repartidor/acceso/[token]/location` con la
+  pantalla apagada. La web lo activa por el puente `window.TropiGOLocation`
+  (`start(token)` / `stop()` / `isRunning()`), definido en
+  `TropiGOLocationBridge` y registrado en `MainActivity`. En el navegador se
+  mantiene el `navigator.geolocation` de siempre. La notificación del servicio
+  tiene un botón **Detener**. Requiere `FOREGROUND_SERVICE_LOCATION` y
+  `POST_NOTIFICATIONS`; el APK actual es `versionCode 2` (`1.1`) y se sirve en
+  `/tropigo.apk`.
 - “Insumos”, “abarrotes”, “limpieza”, “frescos” o “compra de mercado” se
   interpretan como Mercado TropiGO: `consultar_catalogo` traduce la intención,
   prioriza Mercado y el prompt operativo prohíbe cotizar en comercios vacíos.

@@ -21,6 +21,25 @@ import {
   IvirgarzamaInteractiveMap,
 } from "@/components/map/ivirgarzama-map";
 
+/**
+ * Puente nativo de la APK: mantiene el GPS activo con la pantalla apagada.
+ * En el navegador no existe y se usa navigator.geolocation (solo en primer plano).
+ */
+type NativeLocationBridge = {
+  isRunning?: () => boolean;
+  start?: (token: string) => boolean;
+  stop?: () => void;
+  lastLocation?: () => string;
+  version?: () => string;
+};
+
+function getNativeLocationBridge(): NativeLocationBridge | null {
+  if (typeof window === "undefined") return null;
+  const bridge = (window as unknown as { TropiGOLocation?: NativeLocationBridge })
+    .TropiGOLocation;
+  return bridge && typeof bridge.start === "function" ? bridge : null;
+}
+
 type AccessOrder = {
   id: string;
   orderNumber: string;
@@ -82,6 +101,7 @@ export function RiderAccessClient({
   const [gpsEnabled, setGpsEnabled] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<"idle" | "sharing" | "error">("idle");
   const [gpsNote, setGpsNote] = useState<string | null>(null);
+  const [nativeGps, setNativeGps] = useState(false);
   const [riderCoord, setRiderCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [openMapId, setOpenMapId] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -143,15 +163,85 @@ export function RiderAccessClient({
     return () => window.clearTimeout(timer);
   }, [flash]);
 
+  // Al abrir el panel en la APK: si el servicio ya está compartiendo (p.ej.
+  // tras bloquear el celular o recargar la página), se refleja en la interfaz.
   useEffect(() => {
+    const bridge = getNativeLocationBridge();
+    setNativeGps(Boolean(bridge));
+    if (bridge?.isRunning && bridge.isRunning()) {
+      setGpsEnabled(true);
+      setGpsStatus("sharing");
+      setGpsNote("GPS en segundo plano activo. Puedes bloquear el celular.");
+      try {
+        const raw = bridge.lastLocation ? bridge.lastLocation() : "";
+        if (raw) {
+          const [lat, lng] = raw.split(",").map((value) => Number(value));
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            setRiderCoord({ lat, lng });
+          }
+        }
+      } catch {
+        /* sin coordenada todavía */
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const bridge = getNativeLocationBridge();
+
     if (!gpsEnabled) {
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
+      if (bridge?.stop) bridge.stop();
       setGpsStatus("idle");
       return;
     }
+
+    // APK: servicio nativo en primer plano (sigue con la pantalla apagada).
+    if (bridge?.start) {
+      setGpsStatus("sharing");
+      setGpsNote("Compartiendo en segundo plano. Puedes bloquear el celular.");
+      bridge.start(token);
+
+      // Refrescar el punto del repartidor en el mapa con la última coordenada
+      // que reportó el servicio nativo (la web no tiene acceso al GPS).
+      const readNative = () => {
+        try {
+          const raw = bridge.lastLocation ? bridge.lastLocation() : "";
+          if (!raw) return;
+          const [lat, lng] = raw.split(",").map((value) => Number(value));
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            setRiderCoord({ lat, lng });
+          }
+        } catch {
+          /* el puente aún no responde */
+        }
+      };
+      readNative();
+      const coordTimer = window.setInterval(readNative, 8000);
+
+      let attempts = 0;
+      const timer = window.setInterval(() => {
+        attempts += 1;
+        if (bridge.isRunning && bridge.isRunning()) {
+          window.clearInterval(timer);
+          setGpsStatus("sharing");
+          setGpsNote("Compartiendo tu ubicación en segundo plano.");
+        } else if (attempts >= 10) {
+          window.clearInterval(timer);
+          setGpsStatus("error");
+          setGpsNote("Acepta el permiso de ubicación del celular para compartir.");
+        }
+      }, 1500);
+
+      return () => {
+        window.clearInterval(timer);
+        window.clearInterval(coordTimer);
+      };
+    }
+
     if (!("geolocation" in navigator)) {
       setGpsStatus("error");
       setGpsNote("Este celular no tiene GPS disponible.");
@@ -302,11 +392,20 @@ export function RiderAccessClient({
           }`}
         >
           <Navigation className="h-4 w-4" />
-          {gpsEnabled ? "Detener ubicación en vivo" : "Compartir mi ubicación en vivo"}
+          {gpsEnabled
+            ? "Detener ubicación en vivo"
+            : nativeGps
+            ? "Compartir ubicación (segundo plano)"
+            : "Compartir mi ubicación en vivo"}
         </button>
         {gpsNote && (
           <p className={`mt-2 text-[11px] ${gpsStatus === "error" ? "text-red-200" : "text-[#F2E6F3]"}`}>
             {gpsNote}
+          </p>
+        )}
+        {!nativeGps && (
+          <p className="mt-1 text-[10px] text-[#DEC4E0]">
+            Descarga la APK de TropiGO para seguir compartiendo con la pantalla apagada.
           </p>
         )}
       </section>
