@@ -4,18 +4,71 @@ import { getWorkerBaseUrl } from "./worker-url";
 
 export class WhatsAppAdapterFactory {
   /**
-   * Obtiene el proveedor oficial de WhatsApp.
-   * Prioridad 1: Meta Cloud API oficial.
-   * Prioridad 2: Worker activo de WhatsApp (Baileys / Celular vinculado).
-   * Prioridad 3: Fallback descriptivo con advertencia clara.
+   * Obtiene el proveedor de WhatsApp activo.
+   * Prioridad 1: Meta Cloud API oficial SOLO si está verificada como CONNECTED.
+   * Prioridad 2: Worker Baileys (QR / celular vinculado) vía WORKER_URL.
+   * Si Meta falla en un envío puntual, se reintenta por el worker.
    */
   static async getAdapter(): Promise<IWhatsAppProvider> {
+    const workerProvider = this.buildWorkerProvider();
     const metaAdapter = await getActiveMetaAdapter();
 
-    if (metaAdapter) {
-      return metaAdapter;
+    if (!metaAdapter) {
+      return workerProvider;
     }
 
+    const withFallback = async <T>(
+      run: () => Promise<T>,
+      retry: () => Promise<T>
+    ): Promise<T> => {
+      try {
+        return await run();
+      } catch (error: any) {
+        console.warn(
+          "[WhatsAppAdapterFactory] Meta Cloud API falló, reintentando por el worker Baileys:",
+          error?.message || error
+        );
+        return retry();
+      }
+    };
+
+    return {
+      sendMessage: (to, text) =>
+        withFallback(
+          () => metaAdapter.sendMessage(to, text),
+          () => workerProvider.sendMessage(to, text)
+        ),
+      sendInteractiveButtons: (to, text, buttons) =>
+        withFallback(
+          () => metaAdapter.sendInteractiveButtons(to, text, buttons),
+          () => workerProvider.sendInteractiveButtons(to, text, buttons)
+        ),
+      sendInteractiveList: (to, header, body, sections) =>
+        withFallback(
+          () => metaAdapter.sendInteractiveList(to, header, body, sections),
+          () => workerProvider.sendInteractiveList(to, header, body, sections)
+        ),
+      sendLocationRequest: (to, text) =>
+        withFallback(
+          () => metaAdapter.sendLocationRequest(to, text),
+          () => workerProvider.sendLocationRequest(to, text)
+        ),
+      markAsRead: (messageId) => metaAdapter.markAsRead(messageId),
+      sendPresenceTyping: (to) => metaAdapter.sendPresenceTyping(to),
+      sendImage: (to, imageUrl, caption) =>
+        withFallback(
+          () => metaAdapter.sendImage(to, imageUrl, caption),
+          () => workerProvider.sendImage(to, imageUrl, caption)
+        ),
+      sendLocation: (to, location) =>
+        withFallback(
+          () => metaAdapter.sendLocation(to, location),
+          () => workerProvider.sendLocation(to, location)
+        ),
+    };
+  }
+
+  private static buildWorkerProvider(): IWhatsAppProvider {
     const workerBase = getWorkerBaseUrl();
     const workerUrl = `${workerBase}/send-message`;
 
@@ -53,7 +106,7 @@ export class WhatsAppAdapterFactory {
       );
     };
 
-    const provider: IWhatsAppProvider = {
+    return {
       async sendMessage(to: string, text: string): Promise<string> {
         return sendViaWorker(to, text);
       },
@@ -97,7 +150,5 @@ export class WhatsAppAdapterFactory {
         return sendViaWorker(to, text);
       },
     };
-
-    return provider;
   }
 }

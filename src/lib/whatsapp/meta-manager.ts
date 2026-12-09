@@ -544,6 +544,11 @@ export async function handleEmbeddedSignupExchange(input: {
  */
 export async function getActiveMetaAdapter(): Promise<MetaCloudApiAdapter | null> {
   const conf = await getMetaWhatsAppConfig();
+  // Solo se usa Meta si su conexión fue verificada contra Graph API. Un token
+  // guardado pero inválido no debe bloquear el worker Baileys que sí funciona.
+  if (conf.status !== "CONNECTED") {
+    return null;
+  }
   if (!conf.metaPhoneNumberId || !conf.metaSystemToken) {
     return null;
   }
