@@ -50,6 +50,15 @@ export async function POST(
       );
     }
 
+    // Generar el enlace de cocina equivale a aprobar al comercio: a partir de
+    // aquí puede recibir y gestionar pedidos.
+    await prisma.merchant
+      .update({
+        where: { id },
+        data: { verificationStatus: "VERIFICADO", verifiedAt: new Date() },
+      })
+      .catch(() => {});
+
     return NextResponse.json({
       success: true,
       accessUrl: merchantAccessUrl(token),

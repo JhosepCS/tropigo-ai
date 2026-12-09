@@ -110,6 +110,25 @@ fidelidad con QR personal.
   acceso. Desde ahí se abren los paneles `/repartidor/acceso/[token]` y
   `/comercio/acceso/[token]` para aceptar, preparar, recoger y entregar pedidos.
   La entrada está en **Perfil → Soy repartidor o comercio**.
+- **Verificación de cuentas por WhatsApp** (cliente, comercio y repartidor): se
+  envía un código de 6 dígitos que vence en 10 minutos (máximo 5 intentos,
+  reenvío cada 45 s) y se guarda solo el hash en `PhoneVerification`
+  (`src/lib/accounts/verification.ts`). APIs públicas
+  `/api/public/account/verify/start|confirm` y `/api/public/account/profile`;
+  APIs por token `/api/comercio/acceso/[token]/profile` y
+  `/api/repartidor/acceso/[token]/profile`. La tarjeta de verificación es el
+  componente `src/components/accounts/phone-verification.tsx`. Reglas:
+  - Cambiar el WhatsApp de una cuenta reinicia su verificación.
+  - Un comercio queda `PENDIENTE` al registrarse; verificar su WhatsApp lo pasa
+    a `EN_REVISION` y generar su enlace de cocina lo marca `VERIFICADO`.
+  - Un repartidor responde a `PENDIENTE_APROBACION` / `ACTIVO` (aprobación del
+    CRM) y por separado `phoneVerifiedAt` (WhatsApp verificado).
+  - Los datos de cliente (nombre, dirección, referencia) se comparten entre la
+    app y la IA vía `/api/public/account/profile`.
+- **Registro público de comercios** en `/registro/comercio`
+  (`POST /api/public/registro/comercio`): guarda el comercio en `PENDIENTE` sin
+  `accessToken`; queda oculto hasta que TropiGO lo apruebe. Enlace desde
+  `/trabajadores` y desde el perfil de `/pedir`.
 - Hoy existe **una sola APK** (cliente, `bo.tropigo.app`, WebView a `/pedir`).
   Los trabajadores usan la misma app con sus enlaces por token; una APK separada
   para trabajadores aún no está creada.

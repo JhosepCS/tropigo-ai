@@ -180,6 +180,10 @@ body {
 .tropigo-rider-marker {
   background: transparent;
   border: 0;
+  /* La posición del marcador se interpola entre lecturas GPS (10 s), así la
+     moto avanza de forma continua en lugar de saltar. */
+  transition: transform 9s linear;
+  will-change: transform;
 }
 
 .tropigo-rider-badge {
@@ -243,5 +247,8 @@ body {
   .tropigo-rider-badge,
   .tropigo-rider-pulse {
     animation: none;
+  }
+  .tropigo-rider-marker {
+    transition: none;
   }
 }

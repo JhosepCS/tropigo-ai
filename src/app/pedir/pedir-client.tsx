@@ -65,6 +65,7 @@ import {
   type MapCoord,
   type MapZonePoint,
 } from "@/components/map/ivirgarzama-map";
+import { PhoneVerification } from "@/components/accounts/phone-verification";
 
 interface Product {
   id: string;
@@ -494,6 +495,7 @@ export function PedirClient({
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileDraftName, setProfileDraftName] = useState("");
   const [profileDraftPhone, setProfileDraftPhone] = useState("");
+  const [phoneVerified, setPhoneVerified] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Modal de Detalle de Producto estilo PedidosYa
@@ -605,6 +607,30 @@ export function PedirClient({
   const [isTrackingLoading, setIsTrackingLoading] = useState(false);
   const [trackingError, setTrackingError] = useState<string | null>(null);
 
+  // Perfil real del cliente: nombre, dirección y estado de verificación.
+  const loadAccountProfile = async (rawPhone: string) => {
+    const digits = String(rawPhone || "").replace(/\D/g, "");
+    const national = digits.startsWith("591") ? digits.slice(3) : digits;
+    if (!/^\d{7,8}$/.test(national)) return;
+
+    try {
+      const res = await fetch(
+        `/api/public/account/profile?phone=${encodeURIComponent(rawPhone)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      const profile = data?.customer;
+      if (!profile) return;
+      setPhoneVerified(Boolean(profile.verified));
+      if (profile.name) setCustomerName((current) => current || profile.name);
+      if (profile.address) setDeliveryAddress((current) => current || profile.address);
+      if (profile.reference) setReferencePoint((current) => current || profile.reference);
+    } catch {
+      // Sin conexión: se conserva lo guardado en el dispositivo.
+    }
+  };
+
   // Hidratar datos guardados en el navegador (nombre, teléfono, dirección e historial)
   useEffect(() => {
     try {
@@ -627,6 +653,7 @@ export function PedirClient({
         if (saved.phone) {
           setCustomerPhone(saved.phone);
           setRidePassengerPhone((current) => current || saved.phone!);
+          void loadAccountProfile(saved.phone);
         }
         if (saved.email) setCustomerEmail(saved.email);
         if (saved.authProvider) setAuthProvider(saved.authProvider);
@@ -1352,6 +1379,9 @@ export function PedirClient({
     e.preventDefault();
     const name = profileDraftName.trim();
     const phone = profileDraftPhone.trim();
+    const phoneChanged =
+      phone.replace(/\D/g, "") !== customerPhone.replace(/\D/g, "");
+    if (phoneChanged) setPhoneVerified(false);
     setCustomerName(name);
     setCustomerPhone(phone);
     setRidePassengerName((current) => current || name);
@@ -1362,6 +1392,29 @@ export function PedirClient({
       address: deliveryAddress.trim(),
       reference: referencePoint.trim(),
     });
+
+    // Guarda el perfil también en el servidor para que la IA y la app
+    // compartan los mismos datos.
+    void fetch("/api/public/account/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        phone,
+        name,
+        address: deliveryAddress.trim(),
+        reference: referencePoint.trim(),
+        ...(deliveryCoord
+          ? { latitude: deliveryCoord.lat, longitude: deliveryCoord.lng }
+          : {}),
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (data?.customer?.verified) setPhoneVerified(true);
+      })
+      .catch(() => {});
+
     setIsProfileModalOpen(false);
   };
 
@@ -3974,7 +4027,15 @@ export function PedirClient({
                     {customerPhone.trim() || "Agrega tu número de WhatsApp"}
                   </p>
                   <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#F5C22B] px-2.5 py-0.5 text-[10px] font-black text-[#1E1620]">
-                    <Sparkles className="h-3 w-3" /> Cliente TropiGO
+                    {phoneVerified ? (
+                      <>
+                        <ShieldCheck className="h-3 w-3" /> WhatsApp verificado
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3 w-3" /> Cliente TropiGO
+                      </>
+                    )}
                   </span>
                 </div>
                 <button
@@ -4004,6 +4065,38 @@ export function PedirClient({
                   <p className="text-[9px] font-semibold uppercase tracking-wider text-white/60">Ruletas</p>
                 </div>
               </div>
+            </div>
+
+            {/* Verificación de la cuenta */}
+            <div className="rounded-3xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-[#C84B09]">
+                    Seguridad
+                  </p>
+                  <h3 className="text-sm font-black text-[#1E1620]">Verificación de cuenta</h3>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-black ${
+                    phoneVerified
+                      ? "bg-[#F0FBF4] text-[#004D2E]"
+                      : "bg-[#FFF8E1] text-[#9A5B00]"
+                  }`}
+                >
+                  {phoneVerified ? "Verificado" : "Pendiente"}
+                </span>
+              </div>
+              <PhoneVerification
+                phone={customerPhone}
+                purpose="CUSTOMER"
+                verified={phoneVerified}
+                onVerified={() => setPhoneVerified(true)}
+              />
+              <p className="mt-2 text-[10px] leading-snug text-[#A08F9C]">
+                Al verificar tu WhatsApp, tus pedidos, el seguimiento y la tarjeta de
+                fidelidad quedan asociados a tu número. Si cambias de número, vuelve a
+                verificarlo.
+              </p>
             </div>
 
             {/* Accesos rápidos de servicios */}

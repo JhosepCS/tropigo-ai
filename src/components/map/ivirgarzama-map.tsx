@@ -163,6 +163,10 @@ export function IvirgarzamaInteractiveMap({
   const mapRef = useRef<any>(null);
   const tileLayerRef = useRef<any>(null);
   const markersLayerRef = useRef<any>(null);
+  const riderLayerRef = useRef<any>(null);
+  const riderMarkerRef = useRef<any>(null);
+  const riderIconHeadingRef = useRef<number | null>(null);
+  const lastFitKeyRef = useRef<string>("");
   const poiLayerRef = useRef<any>(null);
   const riderLastPointRef = useRef<{ lat: number; lng: number } | null>(null);
   const riderHeadingRef = useRef<number | null>(null);
@@ -299,11 +303,13 @@ export function IvirgarzamaInteractiveMap({
 
       const poiLayer = L.layerGroup().addTo(map);
       const markersLayer = L.layerGroup().addTo(map);
+      const riderLayer = L.layerGroup().addTo(map);
 
       mapRef.current = map;
       tileLayerRef.current = tileLayer;
       poiLayerRef.current = poiLayer;
       markersLayerRef.current = markersLayer;
+      riderLayerRef.current = riderLayer;
       setMapReady(true);
 
       setTimeout(() => map.invalidateSize(), 150);
@@ -324,6 +330,10 @@ export function IvirgarzamaInteractiveMap({
         tileLayerRef.current = null;
         poiLayerRef.current = null;
         markersLayerRef.current = null;
+        riderLayerRef.current = null;
+        riderMarkerRef.current = null;
+        riderIconHeadingRef.current = null;
+        lastFitKeyRef.current = "";
       }
     };
   }, []);
@@ -546,28 +556,64 @@ export function IvirgarzamaInteractiveMap({
 
         if (riderLocation) {
           const previous = riderLastPointRef.current;
+          let heading = riderHeadingRef.current;
           if (previous && haversineKm(previous, riderLocation) > 0.004) {
-            riderHeadingRef.current = bearingDegrees(previous, riderLocation);
+            heading = bearingDegrees(previous, riderLocation);
+            riderHeadingRef.current = heading;
           }
           riderLastPointRef.current = {
             lat: riderLocation.lat,
             lng: riderLocation.lng,
           };
 
-          const r = L.marker([riderLocation.lat, riderLocation.lng], {
-            icon: makeRiderIcon(riderHeadingRef.current),
-            interactive: true,
-            zIndexOffset: 700,
-          }).addTo(layer);
-          r.bindTooltip("🛵 Repartidor en camino", { direction: "top" });
-          bounds.push([riderLocation.lat, riderLocation.lng]);
+          const riderLayer = riderLayerRef.current;
+          if (!riderMarkerRef.current) {
+            const r = L.marker([riderLocation.lat, riderLocation.lng], {
+              icon: makeRiderIcon(heading),
+              interactive: true,
+              zIndexOffset: 700,
+            }).addTo(riderLayer || layer);
+            r.bindTooltip("🛵 Repartidor en camino", { direction: "top" });
+            riderMarkerRef.current = r;
+            riderIconHeadingRef.current = heading;
+          } else {
+            // Mantiene el mismo marcador para que la moto se deslice entre
+            // lecturas GPS en lugar de saltar de golpe (ver CSS).
+            riderMarkerRef.current.setLatLng([riderLocation.lat, riderLocation.lng]);
+            if (
+              heading != null &&
+              (riderIconHeadingRef.current == null ||
+                Math.abs(heading - riderIconHeadingRef.current) > 6)
+            ) {
+              riderMarkerRef.current.setIcon(makeRiderIcon(heading));
+              riderIconHeadingRef.current = heading;
+            }
+          }
+
+          // Solo encuadra el mapa con el repartidor si no hay ruta que mostrar.
+          if (!origin && !destination) {
+            bounds.push([riderLocation.lat, riderLocation.lng]);
+          }
+        } else {
+          riderMarkerRef.current = null;
+          riderLastPointRef.current = null;
+          riderIconHeadingRef.current = null;
+          riderLayerRef.current?.clearLayers();
         }
       }
 
-      if (bounds.length >= 2) {
-        mapRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 17 });
-      } else if (bounds.length === 1) {
-        mapRef.current.setView(bounds[0], Math.max(16, mapRef.current.getZoom()));
+      // Encuadra solo cuando cambia el origen/destino, nunca en cada GPS:
+      // así el cliente no ve el mapa brincar mientras la moto avanza.
+      const fitKey = `${mode}|${origin?.lat ?? ""},${origin?.lng ?? ""}|${
+        destination?.lat ?? ""
+      },${destination?.lng ?? ""}|${selectedPoint?.lat ?? ""},${selectedPoint?.lng ?? ""}`;
+      if (fitKey !== lastFitKeyRef.current) {
+        lastFitKeyRef.current = fitKey;
+        if (bounds.length >= 2) {
+          mapRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 17 });
+        } else if (bounds.length === 1) {
+          mapRef.current.setView(bounds[0], Math.max(16, mapRef.current.getZoom()));
+        }
       }
     });
 

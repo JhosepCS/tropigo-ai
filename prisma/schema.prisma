@@ -129,6 +129,8 @@ model Customer {
   userId                 String?  @unique
   user                   User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   phone                  String   @unique // E.164: +591XXXXXXXX
+  // Fecha en que el cliente confirmó su WhatsApp con un código de 6 dígitos.
+  phoneVerifiedAt        DateTime?
   whatsappLid            String?
   name                   String?
   defaultAddress         String?
@@ -221,6 +223,13 @@ model Merchant {
   nit                String?
   description        String?
   phone              String?
+  // Datos del responsable del comercio para la verificación.
+  ownerName          String?
+  ownerCi            String?
+  // PENDIENTE, EN_REVISION, VERIFICADO, RECHAZADO.
+  verificationStatus String              @default("PENDIENTE")
+  phoneVerifiedAt    DateTime?
+  verifiedAt         DateTime?
   // Token de acceso rápido para que el comercio abra su panel de cocina
   // desde un enlace de WhatsApp, sin correo ni contraseña.
   accessToken        String?             @unique
@@ -573,6 +582,10 @@ model Rider {
   isAvailable      Boolean   @default(true)
   // Estado del registro: ACTIVO, PENDIENTE_APROBACION, RECHAZADO, SUSPENDIDO.
   status           String    @default("ACTIVO")
+  // Verificación de identidad y contacto del repartidor.
+  phoneVerifiedAt  DateTime?
+  ciNumber         String?
+  licenseNumber    String?
   // Enlace de acceso rápido (sin contraseña) enviado por WhatsApp.
   accessToken      String?   @unique
   registeredViaWeb Boolean   @default(false)
@@ -701,6 +714,25 @@ model Message {
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
+}
+
+// =================================================================
+// 7.1 VERIFICACIÓN DE TELÉFONO POR WHATSAPP
+// Código de 6 dígitos con vencimiento corto para confirmar que el
+// número pertenece a la persona que crea la cuenta (cliente, comercio
+// o repartidor). Se guarda solo el hash del código.
+// =================================================================
+model PhoneVerification {
+  id         String    @id @default(cuid())
+  phone      String // E.164 normalizado
+  purpose    String    @default("CUSTOMER") // CUSTOMER, MERCHANT, RIDER
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, purpose, createdAt])
 }
 
 // =================================================================

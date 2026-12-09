@@ -360,6 +360,21 @@ export function ComerciosClient({
                     {m.description || "Sin descripción proporcionada"}
                   </p>
 
+                  <span
+                    className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      m.verificationStatus === "VERIFICADO"
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    {m.verificationStatus === "VERIFICADO"
+                      ? "Comercio verificado"
+                      : m.verificationStatus === "RECHAZADO"
+                      ? "Rechazado"
+                      : "Verificación pendiente"}
+                  </span>
+
                   <div className="space-y-1.5 text-[11px] border-t border-[#E6D9C8] dark:border-slate-800 pt-2">
                     <p className="flex items-center gap-1.5 truncate">
                       <MapPin className="w-3.5 h-3.5 text-[#786673] shrink-0" />

@@ -23,6 +23,36 @@ import {
 
 const FINAL_STATUSES = new Set(["ENTREGADO", "FINALIZADO", "CANCELADO"]);
 
+const WAITING_TIPS = [
+  "Tu pedido se prepara con cuidado en el local. 🌴",
+  "La moto avanza en el mapa cada vez que el repartidor comparte su GPS. 🛵",
+  "Puedes compartir este seguimiento con quien te espera. 📲",
+  "Mientras esperas, revisa tus sellos de fidelidad en Premios. 🎁",
+  "Si necesitas ayuda, escríbenos por WhatsApp desde esta pantalla. 💬",
+];
+
+function statusProgress(status: string): number {
+  switch (status) {
+    case "RECIBIDO":
+    case "PENDIENTE":
+      return 12;
+    case "EN_PREPARACION":
+      return 28;
+    case "LISTO_RECOJO":
+      return 45;
+    case "ASIGNADO":
+      return 60;
+    case "EN_CAMINO":
+    case "EN_CURSO":
+      return 78;
+    case "ENTREGADO":
+    case "FINALIZADO":
+      return 100;
+    default:
+      return 8;
+  }
+}
+
 function formatDateTime(value: string | null): string {
   if (!value) return "sin datos";
   try {
@@ -52,6 +82,15 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
   const [data, setData] = useState<TrackingData>(initialData);
   const [refreshing, setRefreshing] = useState(false);
   const [lastFetch, setLastFetch] = useState<Date>(new Date());
+  const [tipIndex, setTipIndex] = useState(0);
+
+  useEffect(() => {
+    if (FINAL_STATUSES.has(data.status)) return;
+    const interval = window.setInterval(() => {
+      setTipIndex((current) => (current + 1) % WAITING_TIPS.length);
+    }, 7000);
+    return () => window.clearInterval(interval);
+  }, [data.status]);
 
   useEffect(() => {
     if (FINAL_STATUSES.has(data.status)) return;
@@ -157,6 +196,38 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
             >
               {data.statusLabel}
             </span>
+          </div>
+
+          <div className="border-b border-[#E6D9C8] bg-[#FFF8E1] px-4 py-3">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-black text-[#1E1620]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C84B09] opacity-70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#C84B09]" />
+                </span>
+                {FINAL_STATUSES.has(data.status)
+                  ? data.statusLabel
+                  : data.status === "EN_CAMINO" || data.status === "EN_CURSO"
+                  ? "Tu repartidor va en camino"
+                  : "Tu pedido está en preparación"}
+              </span>
+              {data.etaMinutes != null && data.etaMinutes >= 0 && !FINAL_STATUSES.has(data.status) && (
+                <span className="shrink-0 rounded-full bg-[#C84B09] px-2.5 py-0.5 text-[10px] text-white">
+                  ~{data.etaMinutes} min
+                </span>
+              )}
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#F1E2B8]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#F5C22B] to-[#C84B09] transition-all duration-1000"
+                style={{ width: `${statusProgress(data.status)}%` }}
+              />
+            </div>
+            {!FINAL_STATUSES.has(data.status) && (
+              <p className="mt-1.5 text-[10px] font-semibold text-[#8A6A1F]">
+                {WAITING_TIPS[tipIndex]}
+              </p>
+            )}
           </div>
 
           <div className="p-3">

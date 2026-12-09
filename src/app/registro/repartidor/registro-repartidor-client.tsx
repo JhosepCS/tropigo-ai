@@ -42,6 +42,8 @@ export function RegistroRepartidorClient({
     plateNumber: "",
     vehicleModel: "",
     vehicleColor: "",
+    ciNumber: "",
+    licenseNumber: "",
   });
   const [showQr, setShowQr] = useState(false);
   const [qr, setQr] = useState({
@@ -237,6 +239,31 @@ export function RegistroRepartidorClient({
             value={form.plateNumber}
             onChange={(e) => setField("plateNumber", e.target.value.toUpperCase())}
             placeholder="Ej: 1234-ABC"
+            className="mt-1 w-full rounded-xl border border-[#E0CBE2] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#573B59] focus:ring-2 focus:ring-[#DEC4E0]/40"
+          />
+        </label>
+
+        <label className="block">
+          <span className="text-[11px] font-black uppercase tracking-wide text-[#52434E]">
+            Cédula de identidad
+          </span>
+          <input
+            value={form.ciNumber}
+            onChange={(e) => setField("ciNumber", e.target.value)}
+            placeholder="Ej: 1234567"
+            inputMode="numeric"
+            className="mt-1 w-full rounded-xl border border-[#E0CBE2] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#573B59] focus:ring-2 focus:ring-[#DEC4E0]/40"
+          />
+        </label>
+
+        <label className="block">
+          <span className="text-[11px] font-black uppercase tracking-wide text-[#52434E]">
+            Licencia de conducir
+          </span>
+          <input
+            value={form.licenseNumber}
+            onChange={(e) => setField("licenseNumber", e.target.value.toUpperCase())}
+            placeholder="Opcional"
             className="mt-1 w-full rounded-xl border border-[#E0CBE2] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#573B59] focus:ring-2 focus:ring-[#DEC4E0]/40"
           />
         </label>

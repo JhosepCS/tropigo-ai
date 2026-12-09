@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Bike, KeyRound, Store } from "lucide-react";
+import { AlertCircle, ArrowRight, Bike, KeyRound, MessageCircle, Store } from "lucide-react";
 
 function extractToken(value: string): string {
   const raw = value.trim();
@@ -149,19 +149,27 @@ export function WorkerAccessClient() {
         </div>
 
         <ul className="space-y-1.5 text-[11px] text-[#52434E]">
-          <li>1. El equipo TropiGO carga tu catálogo, precios y horarios.</li>
-          <li>2. Te enviamos tu enlace de acceso por WhatsApp.</li>
-          <li>3. Abres el panel y tomas los pedidos con un toque.</li>
+          <li>1. Registra tu comercio con tus datos y WhatsApp.</li>
+          <li>2. TropiGO verifica y carga tu catálogo, precios y horarios.</li>
+          <li>3. Recibes tu enlace de acceso por WhatsApp y tomas pedidos.</li>
         </ul>
+
+        <a
+          href="/registro/comercio"
+          className="flex items-center justify-center gap-2 rounded-xl bg-[#C84B09] px-4 py-3 text-xs font-black text-white transition-colors hover:bg-[#A83D05]"
+        >
+          Registrar mi comercio
+          <ArrowRight className="h-4 w-4" />
+        </a>
 
         <a
           href="https://wa.me/59157770679?text=Hola%20TropiGO%2C%20quiero%20activar%20el%20panel%20de%20mi%20comercio"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl bg-[#C84B09] px-4 py-3 text-xs font-black text-white transition-colors hover:bg-[#A83D05]"
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#E6D9C8] px-4 py-2.5 text-[11px] font-bold text-[#52434E]"
         >
-          Solicitar activación por WhatsApp
-          <ArrowRight className="h-4 w-4" />
+          <MessageCircle className="h-3.5 w-3.5" />
+          Hablar con TropiGO
         </a>
 
         <div className="border-t border-[#EDE3D5] pt-3">

@@ -13,6 +13,7 @@ import {
   Store,
   XCircle,
 } from "lucide-react";
+import { MerchantProfileCard } from "@/components/accounts/merchant-profile-card";
 
 function playKitchenAlert(count: number) {
   try {
@@ -259,6 +260,15 @@ export function MerchantAccessClient({
           </div>
         </div>
       </section>
+
+      <MerchantProfileCard
+        token={token}
+        initial={{
+          name: merchant.name,
+          phone: merchant.phone,
+          address: merchant.address,
+        }}
+      />
 
       {flash && (
         <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">

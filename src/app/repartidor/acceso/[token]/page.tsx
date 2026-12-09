@@ -155,6 +155,8 @@ export default async function RiderAccessPage({
         rider={{
           id: rider.id,
           name: rider.name,
+          phone: rider.phone,
+          status: rider.status,
           vehicleType: rider.vehicleType,
           plateNumber: rider.plateNumber,
           cityName: rider.city?.name || "Ivirgarzama",

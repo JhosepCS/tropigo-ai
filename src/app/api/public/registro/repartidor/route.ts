@@ -91,6 +91,8 @@ export async function POST(req: NextRequest) {
       String(body?.plateNumber || "").trim().slice(0, 20) || "SIN PLACA";
     const vehicleModel = String(body?.vehicleModel || "").trim().slice(0, 60) || null;
     const vehicleColor = String(body?.vehicleColor || "").trim().slice(0, 40) || null;
+    const ciNumber = String(body?.ciNumber || "").trim().slice(0, 20) || null;
+    const licenseNumber = String(body?.licenseNumber || "").trim().slice(0, 30) || null;
 
     let paymentQrJson: string | null = null;
     const rawQr = body?.paymentQr;
@@ -138,6 +140,8 @@ export async function POST(req: NextRequest) {
         plateNumber,
         vehicleModel,
         vehicleColor,
+        ciNumber,
+        licenseNumber,
         paymentQrJson,
         status: "PENDIENTE_APROBACION",
         isActive: false,

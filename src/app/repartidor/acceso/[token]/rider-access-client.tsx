@@ -15,6 +15,7 @@ import {
   Store,
   Wallet,
 } from "lucide-react";
+import { RiderProfileCard } from "@/components/accounts/rider-profile-card";
 import {
   IVIRGARZAMA_CENTER,
   IvirgarzamaInteractiveMap,
@@ -64,6 +65,8 @@ export function RiderAccessClient({
   rider: {
     id: string;
     name: string;
+    phone: string;
+    status?: string;
     vehicleType: string;
     plateNumber: string;
     cityName: string;
@@ -307,6 +310,17 @@ export function RiderAccessClient({
           </p>
         )}
       </section>
+
+      <RiderProfileCard
+        token={token}
+        initial={{
+          name: rider.name,
+          phone: rider.phone,
+          status: rider.status,
+          vehicleType: rider.vehicleType,
+          plateNumber: rider.plateNumber,
+        }}
+      />
 
       {flash && (
         <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
