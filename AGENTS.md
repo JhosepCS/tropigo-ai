@@ -142,6 +142,14 @@ fidelidad con QR personal.
   tiene un botón **Detener**. Requiere `FOREGROUND_SERVICE_LOCATION` y
   `POST_NOTIFICATIONS`; el APK actual es `versionCode 2` (`1.1`) y se sirve en
   `/tropigo.apk`.
+- **Compilar y publicar la APK**: `powershell -ExecutionPolicy Bypass -File
+  scripts/build-apk.ps1`. El script sincroniza, compila `assembleDebug`, re-alinea
+  con `zipalign` y firma con el keystore de debug antes de dejar el archivo en
+  `public/tropigo.apk`. Es necesario porque AGP 8.13 inserta relleno de 64 KB por
+  entrada (el APK pasa de ~4 MB a ~18 MB si se publica el `app-debug.apk` tal
+  cual). `capacitor.config.ts` usa `webDir: "android-shell"` para no empaquetar
+  las imágenes y el propio APK dentro de la app; la app siempre carga
+  `server.url` (producción).
 - “Insumos”, “abarrotes”, “limpieza”, “frescos” o “compra de mercado” se
   interpretan como Mercado TropiGO: `consultar_catalogo` traduce la intención,
   prioriza Mercado y el prompt operativo prohíbe cotizar en comercios vacíos.
