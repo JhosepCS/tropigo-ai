@@ -38,6 +38,7 @@ try {
 
   & "$($buildTools.FullName)\zipalign.exe" -f -p 4 $apk $aligned
   & "$($buildTools.FullName)\apksigner.bat" sign `
+    --v4-signing-enabled false `
     --ks $keystore --ks-pass pass:android --ks-key-alias androiddebugkey `
     --key-pass pass:android --out $final $aligned
 
