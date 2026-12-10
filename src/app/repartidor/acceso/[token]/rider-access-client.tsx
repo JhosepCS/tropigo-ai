@@ -105,6 +105,7 @@ export function RiderAccessClient({
   const [riderCoord, setRiderCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [openMapId, setOpenMapId] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
+  const nativeStartedRef = useRef(false);
   const knownOrdersRef = useRef<Set<string>>(
     new Set(initialOrders.map((order) => order.id))
   );
@@ -194,13 +195,15 @@ export function RiderAccessClient({
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
-      if (bridge?.stop) bridge.stop();
+      if (bridge?.stop && nativeStartedRef.current) bridge.stop();
+      nativeStartedRef.current = false;
       setGpsStatus("idle");
       return;
     }
 
     // APK: servicio nativo en primer plano (sigue con la pantalla apagada).
     if (bridge?.start) {
+      nativeStartedRef.current = true;
       setGpsStatus("sharing");
       setGpsNote("Compartiendo en segundo plano. Puedes bloquear el celular.");
       bridge.start(token);
@@ -220,12 +223,28 @@ export function RiderAccessClient({
         }
       };
       readNative();
-      const coordTimer = window.setInterval(readNative, 8000);
+      let confirmed = false;
+      const coordTimer = window.setInterval(() => {
+        if (
+          confirmed &&
+          bridge.isRunning &&
+          !bridge.isRunning()
+        ) {
+          setGpsEnabled(false);
+          setGpsStatus("idle");
+          setGpsNote(
+            "El servicio de ubicación se detuvo. Actívalo de nuevo si sigues en turno."
+          );
+          return;
+        }
+        readNative();
+      }, 8000);
 
       let attempts = 0;
       const timer = window.setInterval(() => {
         attempts += 1;
         if (bridge.isRunning && bridge.isRunning()) {
+          confirmed = true;
           window.clearInterval(timer);
           setGpsStatus("sharing");
           setGpsNote("Compartiendo tu ubicación en segundo plano.");
