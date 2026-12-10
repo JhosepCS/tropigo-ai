@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "bo.tropigo.app",
+      "sha256_cert_fingerprints": [
+        "4C:F7:C9:B4:6F:59:D3:F3:32:16:5D:8C:9B:77:60:B2:6E:88:6B:B4:D6:17:3A:D2:2F:05:7A:3B:7F:71:3D:E3"
+      ]
+    }
+  }
+]

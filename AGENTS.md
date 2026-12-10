@@ -140,8 +140,15 @@ fidelidad con QR personal.
   `TropiGOLocationBridge` y registrado en `MainActivity`. En el navegador se
   mantiene el `navigator.geolocation` de siempre. La notificación del servicio
   tiene un botón **Detener**. Requiere `FOREGROUND_SERVICE_LOCATION` y
-  `POST_NOTIFICATIONS`; el APK actual es `versionCode 2` (`1.1`) y se sirve en
+  `POST_NOTIFICATIONS`; el APK actual es `versionCode 3` (`1.2`) y se sirve en
   `/tropigo.apk`.
+- **Enlaces que abren la APK**: App Links verificados para
+  `/repartidor/acceso`, `/comercio/acceso`, `/trabajadores` y `/seguimiento`
+  (`public/.well-known/assetlinks.json` con la huella SHA-256 del keystore de
+  debug). `MainActivity` carga el enlace recibido en la misma WebView, así el
+  GPS de fondo se activa al tocar el enlace de WhatsApp sin pasar por el
+  navegador. Si algún día se firma con otro keystore, hay que actualizar esa
+  huella.
 - **Compilar y publicar la APK**: `powershell -ExecutionPolicy Bypass -File
   scripts/build-apk.ps1`. El script sincroniza, compila `assembleDebug`, re-alinea
   con `zipalign` y firma con el keystore de debug antes de dejar el archivo en

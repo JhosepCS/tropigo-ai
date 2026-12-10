@@ -56,7 +56,7 @@ public class TropiGOLocationBridge {
 
   @JavascriptInterface
   public String version() {
-    return "1.1";
+    return "1.2";
   }
 
   private boolean hasLocationPermission() {

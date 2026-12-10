@@ -1,7 +1,9 @@
 package bo.tropigo.app;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -28,6 +30,31 @@ public class MainActivity extends BridgeActivity {
     if (webView != null) {
       webView.addJavascriptInterface(new TropiGOLocationBridge(this), "TropiGOLocation");
     }
+
+    openDeepLink(getIntent());
+  }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    openDeepLink(intent);
+  }
+
+  /**
+   * Abre en la misma WebView los enlaces de TropiGO (paneles de trabajadores y
+   * seguimiento) cuando el usuario toca el enlace de WhatsApp y tiene la APK.
+   */
+  private void openDeepLink(Intent intent) {
+    if (intent == null || intent.getData() == null) return;
+    Uri data = intent.getData();
+    if (!"https".equals(data.getScheme()) || !"tropigo-ai.vercel.app".equals(data.getHost())) {
+      return;
+    }
+    WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+    if (webView == null) return;
+    final String url = data.toString();
+    webView.post(() -> webView.loadUrl(url));
   }
 
   /** Pide ubicación (y notificaciones en Android 13+) y arranca el GPS al aceptar. */
