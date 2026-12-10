@@ -385,6 +385,11 @@ Git. Las variables principales:
 - `WORKER_URL` (URL pública del worker Baileys; en local se usa
   `http://127.0.0.1:3001`).
 - `WORKER_SECRET` (opcional; header `x-worker-secret` entre CRM y worker).
+  Debe ser **el mismo valor en Render y Vercel**; en Render, con
+  `NODE_ENV=production`, si falta el secreto el worker rechaza todo envío con
+  `401 {"success":false,"error":"No autorizado."}` aunque el bot esté conectado.
+  Si `/api/public/account/verify/start` responde `sent:false`, revisar esto
+  primero.
 - `AI_AUTO_RESUME_SECONDS` (17 por defecto).
 - `WHATSAPP_BATCH_DELAY_MS` (2500 por defecto).
 - `META_PHONE_NUMBER_ID`, `META_WABA_ID`, `META_SYSTEM_TOKEN`,
