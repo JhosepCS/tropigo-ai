@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertRiderTripAccess, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
 import { awardLoyaltyOnRideCompletionById, restoreRidePrizeOnCancellation } from "@/lib/loyalty/service";
+import { notifyCustomerRideStatus } from "@/lib/whatsapp/notifications";
+
+const RIDE_STATUSES = [
+  "CONDUCTOR_ASIGNADO",
+  "EN_CURSO",
+  "FINALIZADO",
+  "CANCELADO",
+];
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,6 +18,10 @@ export async function POST(req: NextRequest) {
 
     if (!rideId || !status) {
       return NextResponse.json({ error: "Faltan parámetros requeridos" }, { status: 400 });
+    }
+
+    if (!RIDE_STATUSES.includes(status)) {
+      return NextResponse.json({ error: "Estado no válido." }, { status: 400 });
     }
 
     // Validación estricta en servidor: solo el mototaxista asignado o administradores/operadores pueden actualizar la carrera
@@ -41,6 +53,25 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if (status === "FINALIZADO" || status === "CANCELADO") {
+      if (ride.assignedRiderId) {
+        await prisma.rider.update({
+          where: { id: ride.assignedRiderId },
+          data: {
+            isAvailable: true,
+            ...(status === "FINALIZADO"
+              ? {
+                  earnedBalance: {
+                    increment:
+                      Number(ride.fareAmount) + Number(ride.discountAmount || 0),
+                  },
+                }
+              : {}),
+          },
+        });
+      }
+    }
+
     if (status === "CANCELADO") {
       try {
         await restoreRidePrizeOnCancellation(ride.id);
@@ -50,6 +81,13 @@ export async function POST(req: NextRequest) {
           loyaltyError
         );
       }
+    }
+
+    if (status === "CONDUCTOR_ASIGNADO" || status === "EN_CURSO" || status === "FINALIZADO" || status === "CANCELADO") {
+      notifyCustomerRideStatus(
+        ride.id,
+        status as "CONDUCTOR_ASIGNADO" | "EN_CURSO" | "FINALIZADO" | "CANCELADO"
+      ).catch(() => {});
     }
 
     return NextResponse.json({ success: true, ride });

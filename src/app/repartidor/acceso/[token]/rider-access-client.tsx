@@ -14,12 +14,14 @@ import {
   Phone,
   Store,
   Wallet,
+  X,
 } from "lucide-react";
 import { RiderProfileCard } from "@/components/accounts/rider-profile-card";
 import {
   IVIRGARZAMA_CENTER,
   IvirgarzamaInteractiveMap,
 } from "@/components/map/ivirgarzama-map";
+import type { AccessRide } from "@/lib/rides/access";
 
 /**
  * Puente nativo de la APK: mantiene el GPS activo con la pantalla apagada.
@@ -72,6 +74,15 @@ type CompletedOrder = {
   deliveredAt: string;
 };
 
+type CompletedRide = {
+  id: string;
+  tripNumber: string;
+  fareAmount: number;
+  originAddress: string;
+  destinationAddress: string;
+  finishedAt: string;
+};
+
 const money = (value: number) => `${Number(value || 0).toFixed(2)} Bs.`;
 
 export function RiderAccessClient({
@@ -79,6 +90,8 @@ export function RiderAccessClient({
   rider,
   initialOrders,
   completedToday,
+  initialRides,
+  completedRidesToday,
 }: {
   token: string;
   rider: {
@@ -92,9 +105,14 @@ export function RiderAccessClient({
   };
   initialOrders: AccessOrder[];
   completedToday: CompletedOrder[];
+  initialRides: AccessRide[];
+  completedRidesToday: CompletedRide[];
 }) {
   const [orders, setOrders] = useState<AccessOrder[]>(initialOrders);
+  const [rides, setRides] = useState<AccessRide[]>(initialRides);
   const [completed, setCompleted] = useState<CompletedOrder[]>(completedToday);
+  const [completedRides, setCompletedRides] =
+    useState<CompletedRide[]>(completedRidesToday);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -109,13 +127,23 @@ export function RiderAccessClient({
   const knownOrdersRef = useRef<Set<string>>(
     new Set(initialOrders.map((order) => order.id))
   );
+  const knownRidesRef = useRef<Set<string>>(
+    new Set(initialRides.map((ride) => ride.id))
+  );
+  const dismissedRideIdsRef = useRef<Set<string>>(new Set());
 
-  // Sincronizar carreras nuevas asignadas por la central.
+  // Sincronizar servicios nuevos asignados por la central.
   useEffect(() => {
     setOrders(initialOrders);
     setCompleted(completedToday);
     initialOrders.forEach((order) => knownOrdersRef.current.add(order.id));
   }, [initialOrders, completedToday]);
+
+  useEffect(() => {
+    setRides(initialRides);
+    setCompletedRides(completedRidesToday);
+    initialRides.forEach((ride) => knownRidesRef.current.add(ride.id));
+  }, [initialRides, completedRidesToday]);
 
   // Bandeja en vivo: cada 10 s aparecen las carreras nuevas sin recargar.
   useEffect(() => {
@@ -128,22 +156,46 @@ export function RiderAccessClient({
         });
         if (!res.ok) return;
         const data = await res.json().catch(() => null);
-        if (cancelled || !Array.isArray(data?.orders)) return;
+        if (cancelled) return;
 
-        const incoming = (data.orders as AccessOrder[]).filter(
+        const nextOrders = Array.isArray(data?.orders)
+          ? (data.orders as AccessOrder[])
+          : [];
+        const nextRides = Array.isArray(data?.rides)
+          ? (data.rides as AccessRide[]).filter(
+              (ride) => !dismissedRideIdsRef.current.has(ride.id)
+            )
+          : [];
+
+        const incomingOrders = nextOrders.filter(
           (order) => !knownOrdersRef.current.has(order.id)
         );
-        incoming.forEach((order) => knownOrdersRef.current.add(order.id));
-        setOrders(data.orders);
-        if (incoming.length > 0) {
+        const incomingRides = nextRides.filter(
+          (ride) => !knownRidesRef.current.has(ride.id)
+        );
+        incomingOrders.forEach((order) => knownOrdersRef.current.add(order.id));
+        incomingRides.forEach((ride) => knownRidesRef.current.add(ride.id));
+
+        setOrders(nextOrders);
+        setRides(nextRides);
+
+        if (incomingOrders.length > 0 || incomingRides.length > 0) {
           if (typeof navigator !== "undefined" && navigator.vibrate) {
             navigator.vibrate([200, 90, 200]);
           }
-          setFlash(
-            incoming.length === 1
-              ? `🛵 Nueva carrera ${incoming[0].orderNumber}. Toca "Aceptar carrera" para tomarla.`
-              : `🛵 ${incoming.length} carreras nuevas asignadas.`
-          );
+          if (incomingOrders.length > 0) {
+            setFlash(
+              incomingOrders.length === 1
+                ? `🛵 Nuevo pedido ${incomingOrders[0].orderNumber}. Toca "Aceptar pedido" para tomarlo.`
+                : `🛵 ${incomingOrders.length} pedidos nuevos asignados.`
+            );
+          } else {
+            setFlash(
+              incomingRides.length === 1
+                ? `🛺 Nueva carrera ${incomingRides[0].tripNumber} de ${incomingRides[0].passengerName}.`
+                : `🛺 ${incomingRides.length} carreras nuevas disponibles.`
+            );
+          }
         }
       } catch {
         // Sin conexión: el próximo ciclo reintenta solo.
@@ -363,9 +415,14 @@ export function RiderAccessClient({
               : order
           )
         );
-        if (action === "accept") setFlash("Carrera aceptada. Ya aparece en tu panel.");
+        if (action === "accept") setFlash("Pedido aceptado. Ya aparece en tu panel.");
         if (action === "arrived") setFlash("Marcaste que llegaste al local.");
         if (action === "pickup") setFlash("Pedido recogido. El cliente ya ve que vas en camino.");
+      }
+      if (action === "accept") {
+        // Al tomar el servicio, el GPS se enciende para que el cliente vea el
+        // vehículo en el mapa sin pasos extra.
+        setGpsEnabled(true);
       }
     } catch {
       setError("Error de conexión. Revisa tu internet e intenta otra vez.");
@@ -374,7 +431,100 @@ export function RiderAccessClient({
     }
   };
 
-  const earnings = completed.reduce((sum, order) => sum + Number(order.deliveryFee || 0), 0);
+  const runRideAction = async (
+    rideId: string,
+    action: "accept" | "start" | "finish"
+  ) => {
+    const busyKey = `ride:${rideId}:${action}`;
+    setBusy(busyKey);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/repartidor/acceso/${token}/ride-action`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rideId, action }),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error || "No se pudo actualizar la carrera.");
+        return;
+      }
+
+      if (action === "accept") {
+        setRides((prev) =>
+          prev.map((ride) =>
+            ride.id === rideId
+              ? {
+                  ...ride,
+                  status: "CONDUCTOR_ASIGNADO",
+                  assignedRiderId: rider.id,
+                }
+              : ride
+          )
+        );
+        setFlash("Carrera tomada. El pasajero ya ve tu vehículo en el mapa.");
+        setGpsEnabled(true);
+      } else if (action === "start") {
+        setRides((prev) =>
+          prev.map((ride) =>
+            ride.id === rideId ? { ...ride, status: "EN_CURSO" } : ride
+          )
+        );
+        setFlash("Viaje iniciado. Lleva al pasajero a su destino.");
+        setGpsEnabled(true);
+      } else {
+        const finished = rides.find((ride) => ride.id === rideId);
+        setRides((prev) => prev.filter((ride) => ride.id !== rideId));
+        if (finished) {
+          setCompletedRides((prev) => [
+            {
+              id: finished.id,
+              tripNumber: finished.tripNumber,
+              fareAmount: finished.fareAmount,
+              originAddress: finished.originAddress,
+              destinationAddress: finished.destinationAddress,
+              finishedAt: new Date().toISOString(),
+            },
+            ...prev,
+          ]);
+        }
+        setFlash(
+          `Carrera ${finished?.tripNumber || ""} finalizada. ¡Buen trabajo!`
+        );
+      }
+    } catch {
+      setError("Error de conexión. Revisa tu internet e intenta otra vez.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const rejectRide = (rideId: string) => {
+    dismissedRideIdsRef.current.add(rideId);
+    knownRidesRef.current.add(rideId);
+    setRides((prev) => prev.filter((ride) => ride.id !== rideId));
+    setFlash("Oferta descartada. Puedes seguir con otro servicio.");
+  };
+
+  const orderEarnings = completed.reduce(
+    (sum, order) => sum + Number(order.deliveryFee || 0),
+    0
+  );
+  const rideEarnings = completedRides.reduce(
+    (sum, ride) => sum + Number(ride.fareAmount || 0),
+    0
+  );
+  const earnings = orderEarnings + rideEarnings;
+  const completedCount = completed.length + completedRides.length;
+  // Las ofertas libres solo se muestran cuando el trabajador está en línea.
+  // Los servicios ya asignados siguen visibles aunque apague el GPS.
+  const visibleRides = rides.filter(
+    (ride) => ride.assignedRiderId === rider.id || gpsEnabled
+  );
+  const hiddenOffers = rides.length - visibleRides.length;
 
   return (
     <div className="space-y-4">
@@ -397,25 +547,41 @@ export function RiderAccessClient({
           <div className="rounded-2xl bg-white/10 px-3 py-2 text-right">
             <p className="text-[10px] uppercase tracking-wide text-[#DEC4E0]">Hoy</p>
             <p className="text-lg font-black">{money(earnings)}</p>
-            <p className="text-[10px] text-[#F2E6F3]">{completed.length} entregas</p>
+            <p className="text-[10px] text-[#F2E6F3]">{completedCount} servicios</p>
           </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-white/10 px-3 py-2">
+          <span className="flex items-center gap-2 text-xs font-bold">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                gpsEnabled ? "animate-pulse bg-emerald-400" : "bg-white/40"
+              }`}
+            />
+            {gpsEnabled ? "En línea" : "Fuera de línea"}
+          </span>
+          <span className="text-right text-[10px] leading-tight text-[#DEC4E0]">
+            {gpsEnabled
+              ? "Tu vehículo se ve en el mapa del cliente"
+              : "Entra en línea para recibir servicios"}
+          </span>
         </div>
 
         <button
           type="button"
           onClick={() => setGpsEnabled((prev) => !prev)}
-          className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+          className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black transition ${
             gpsEnabled
-              ? "bg-red-500/20 text-red-100 ring-1 ring-red-300/40"
-              : "bg-white/10 text-white hover:bg-white/15"
+              ? "bg-emerald-500/20 text-emerald-50 ring-1 ring-emerald-300/50"
+              : "bg-[#F5C22B] text-[#402B42] hover:bg-[#FFD34F]"
           }`}
         >
           <Navigation className="h-4 w-4" />
           {gpsEnabled
-            ? "Detener ubicación en vivo"
+            ? "En línea · toca para salir"
             : nativeGps
-            ? "Compartir ubicación (segundo plano)"
-            : "Compartir mi ubicación en vivo"}
+            ? "Entrar en línea (GPS en segundo plano)"
+            : "Entrar en línea y compartir GPS"}
         </button>
         {gpsNote && (
           <p className={`mt-2 text-[11px] ${gpsStatus === "error" ? "text-red-200" : "text-[#F2E6F3]"}`}>
@@ -455,22 +621,32 @@ export function RiderAccessClient({
 
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-black uppercase tracking-wider text-[#52434E]">
-          Mis carreras activas ({orders.length})
+          Mis servicios activos ({orders.length + visibleRides.length})
         </h2>
         <span className="text-[10px] font-bold text-[#573B59]">En vivo · cada 10 s</span>
       </div>
 
-      {orders.length === 0 ? (
+      {hiddenOffers > 0 && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[#F5C22B] bg-[#FFF8DF] px-3 py-2.5 text-[11px] font-semibold text-[#7A5B00]">
+          <Navigation className="mt-0.5 h-4 w-4 shrink-0" />
+          Hay {hiddenOffers} carrera{hiddenOffers === 1 ? "" : "s"} esperando.
+          Entra en línea para verla{hiddenOffers === 1 ? "" : "s"} y tomarla
+          {hiddenOffers === 1 ? "" : "s"}.
+        </div>
+      )}
+
+      {orders.length === 0 && visibleRides.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[#E0CBE2] bg-white p-8 text-center">
           <Bike className="mx-auto h-8 w-8 text-[#DEC4E0]" />
-          <p className="mt-2 text-sm font-black text-[#402B42]">Sin carreras por ahora</p>
+          <p className="mt-2 text-sm font-black text-[#402B42]">Sin servicios por ahora</p>
           <p className="mt-1 text-xs text-[#52434E]">
-            Cuando un restaurante tenga un pedido listo, te llega el aviso a tu
-            WhatsApp y aparece aquí.
+            Cuando la central asigne un pedido o un pasajero pida una carrera,
+            aparecerá aquí al instante.
           </p>
         </div>
       ) : (
-        orders.map((order) => {
+        <>
+          {orders.map((order) => {
           const accepted = Boolean(order.riderAcceptedAt);
           const arrived = Boolean(order.riderArrivedAt);
           const enCamino = order.status === "EN_CAMINO";
@@ -488,7 +664,7 @@ export function RiderAccessClient({
               <div className="flex items-center justify-between gap-2 border-b border-[#E6D9C8] bg-[#FBF7F1] px-4 py-3">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wide text-[#573B59]">
-                    Carrera
+                    Pedido
                   </p>
                   <p className="text-sm font-black text-[#402B42]">{order.orderNumber}</p>
                 </div>
@@ -676,11 +852,12 @@ export function RiderAccessClient({
                           : null
                       }
                       riderLocation={riderCoord}
+                      riderVehicleType={rider.vehicleType}
                     />
                     {!riderCoord && (
                       <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-800">
-                        Activa “Compartir mi ubicación en vivo” arriba para que el
-                        cliente vea tu recorrido.
+                        Entra en línea arriba para que el cliente vea tu vehículo
+                        en el mapa.
                       </p>
                     )}
                     {order.customerLatitude == null && (
@@ -709,7 +886,7 @@ export function RiderAccessClient({
                     ) : (
                       <CheckCircle2 className="h-4 w-4" />
                     )}
-                    Aceptar carrera
+                    Aceptar pedido
                   </button>
                 )}
 
@@ -763,13 +940,239 @@ export function RiderAccessClient({
               </div>
             </article>
           );
-        })
+        })}
+
+        {visibleRides.length > 0 && (
+          <div className="flex items-center justify-between pt-2">
+            <h3 className="text-xs font-black uppercase tracking-wider text-[#52434E]">
+              Carreras de pasajero ({visibleRides.length})
+            </h3>
+            <span className="rounded-full bg-[#F5C22B] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#402B42]">
+              Ofertas en vivo
+            </span>
+          </div>
+        )}
+
+        {visibleRides.map((ride) => {
+          const isOffer = ride.status === "SOLICITADO";
+          const onTrip = ride.status === "EN_CURSO";
+          const rideBusy = (action: string) =>
+            busy === `ride:${ride.id}:${action}`;
+          const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+            `${ride.originAddress}, ${rider.cityName}, Bolivia`
+          )}&destination=${encodeURIComponent(
+            `${ride.destinationAddress}, ${rider.cityName}, Bolivia`
+          )}`;
+
+          return (
+            <article
+              key={ride.id}
+              className="overflow-hidden rounded-3xl border border-[#E0CBE2] bg-white shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-[#E6D9C8] bg-[#FBF7F1] px-4 py-3">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-wide text-[#573B59]">
+                    Carrera de pasajero
+                  </p>
+                  <p className="text-sm font-black text-[#402B42]">
+                    {ride.tripNumber}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${
+                    isOffer
+                      ? "bg-[#F5C22B] text-[#402B42]"
+                      : onTrip
+                      ? "bg-blue-100 text-blue-800"
+                      : "bg-emerald-100 text-emerald-800"
+                  }`}
+                >
+                  {isOffer ? "Oferta" : onTrip ? "En viaje" : "Asignada"}
+                </span>
+              </div>
+
+              <div className="space-y-3 px-4 py-4 text-xs">
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E6D9C8] bg-[#FBF7F1] p-3">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase text-[#52434E]">
+                      Pasajero
+                    </p>
+                    <p className="mt-0.5 truncate text-sm font-black text-[#1E1620]">
+                      {ride.passengerName}
+                    </p>
+                    <p className="text-[10px] font-semibold text-[#573B59]">
+                      {ride.vehicleType === "TORITO_TRIMOVIL" ||
+                      String(ride.vehicleType).toUpperCase().includes("TORITO")
+                        ? "Torito / Trimóvil"
+                        : "Moto"}
+                    </p>
+                  </div>
+                  {ride.passengerPhone && (
+                    <a
+                      href={`tel:${ride.passengerPhone}`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-bold text-[#402B42]"
+                    >
+                      <Phone className="h-3 w-3" />
+                      Llamar
+                    </a>
+                  )}
+                </div>
+
+                <div className="space-y-2 rounded-2xl border border-[#E0CBE2] p-3">
+                  <div className="flex items-start gap-2">
+                    <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#004D2E]" />
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-black uppercase tracking-wide text-[#786673]">
+                        Recoger en
+                      </p>
+                      <p className="text-[11px] font-bold text-[#1E1620]">
+                        {ride.originAddress}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="ml-1 h-3 border-l-2 border-dashed border-[#E0CBE2]" />
+                  <div className="flex items-start gap-2">
+                    <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#C84B09]" />
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-black uppercase tracking-wide text-[#786673]">
+                        Llevar a
+                      </p>
+                      <p className="text-[11px] font-bold text-[#1E1620]">
+                        {ride.destinationAddress}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {ride.passengerNotes && (
+                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-800">
+                    Nota: {ride.passengerNotes}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between rounded-2xl bg-[#402B42] px-3 py-2.5 text-white">
+                  <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wide text-[#DEC4E0]">
+                    <Wallet className="h-3.5 w-3.5" />
+                    {ride.paymentStatus === "PAGADO_VERIFICADO"
+                      ? "Pago verificado"
+                      : "Cobrar al pasajero"}
+                  </span>
+                  <span className="text-sm font-black">
+                    {ride.paymentStatus === "PAGADO_VERIFICADO"
+                      ? "Pagado"
+                      : money(ride.fareAmount)}
+                  </span>
+                </div>
+
+                <IvirgarzamaInteractiveMap
+                  mode="tracking"
+                  heightClass="h-56"
+                  origin={
+                    ride.originLat != null && ride.originLng != null
+                      ? {
+                          lat: ride.originLat,
+                          lng: ride.originLng,
+                          label: ride.originAddress,
+                        }
+                      : {
+                          ...IVIRGARZAMA_CENTER,
+                          label: ride.originAddress,
+                        }
+                  }
+                  destination={
+                    ride.destLat != null && ride.destLng != null
+                      ? {
+                          lat: ride.destLat,
+                          lng: ride.destLng,
+                          label: ride.destinationAddress,
+                        }
+                      : null
+                  }
+                  riderLocation={riderCoord}
+                  riderVehicleType={rider.vehicleType}
+                />
+
+                {!riderCoord && (
+                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-800">
+                    Entra en línea arriba para que el pasajero vea tu vehículo
+                    en el mapa.
+                  </p>
+                )}
+
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#004D2E] px-3 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#0A5A37]"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  Abrir ruta en Google Maps
+                </a>
+
+                {isOffer ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => rejectRide(ride.id)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E0CBE2] bg-white px-3 py-3.5 text-xs font-black text-[#52434E] transition hover:bg-[#FBF7F1]"
+                    >
+                      <X className="h-4 w-4" />
+                      No, gracias
+                    </button>
+                    <button
+                      type="button"
+                      disabled={rideBusy("accept")}
+                      onClick={() => runRideAction(ride.id, "accept")}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F5C22B] px-3 py-3.5 text-xs font-black text-[#402B42] transition hover:bg-[#FFD34F] disabled:opacity-60"
+                    >
+                      {rideBusy("accept") ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
+                      Tomar carrera
+                    </button>
+                  </div>
+                ) : onTrip ? (
+                  <button
+                    type="button"
+                    disabled={rideBusy("finish")}
+                    onClick={() => runRideAction(ride.id, "finish")}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-sm font-black text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {rideBusy("finish") ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    Finalizar viaje
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={rideBusy("start")}
+                    onClick={() => runRideAction(ride.id, "start")}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-black text-white transition hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    {rideBusy("start") ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Bike className="h-4 w-4" />
+                    )}
+                    Recogí al pasajero · Iniciar viaje
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+        </>
       )}
 
       {completed.length > 0 && (
         <section className="pt-2">
           <h2 className="mb-2 text-xs font-black uppercase tracking-wider text-[#52434E]">
-            Entregadas hoy
+            Entregas de hoy
           </h2>
           <div className="space-y-2">
             {completed.map((order) => (
@@ -782,6 +1185,32 @@ export function RiderAccessClient({
                   <p className="text-[10px] text-[#52434E]">{order.deliveryAddressText}</p>
                 </div>
                 <span className="font-black text-emerald-700">+{money(order.deliveryFee)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {completedRides.length > 0 && (
+        <section className="pt-2">
+          <h2 className="mb-2 text-xs font-black uppercase tracking-wider text-[#52434E]">
+            Carreras de hoy
+          </h2>
+          <div className="space-y-2">
+            {completedRides.map((ride) => (
+              <div
+                key={ride.id}
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="font-black text-[#402B42]">{ride.tripNumber}</p>
+                  <p className="truncate text-[10px] text-[#52434E]">
+                    {ride.originAddress} → {ride.destinationAddress}
+                  </p>
+                </div>
+                <span className="shrink-0 font-black text-emerald-700">
+                  +{money(ride.fareAmount)}
+                </span>
               </div>
             ))}
           </div>

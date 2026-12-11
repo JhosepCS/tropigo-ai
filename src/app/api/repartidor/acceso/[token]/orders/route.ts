@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { accessRideSelect, serializeAccessRide } from "@/lib/rides/access";
+import { rideMatchesRiderVehicle } from "@/lib/rides/vehicle";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/repartidor/acceso/[token]/orders
  *
- * Carreras activas del repartidor. El panel las consulta cada pocos segundos
- * para recibir asignaciones nuevas sin recargar la página.
+ * Servicios activos del trabajador: pedidos de delivery asignados y carreras
+ * de mototaxi (las suyas y las ofertas libres que su vehículo puede tomar).
+ * El panel consulta cada pocos segundos para recibir avisos sin recargar.
  */
 export async function GET(
   _req: NextRequest,
@@ -17,7 +20,7 @@ export async function GET(
 
   const rider = await prisma.rider.findUnique({
     where: { accessToken: token },
-    select: { id: true, isActive: true, status: true },
+    select: { id: true, isActive: true, status: true, vehicleType: true, isAvailable: true },
   });
 
   if (!rider || !rider.isActive || rider.status !== "ACTIVO") {
@@ -27,26 +30,53 @@ export async function GET(
     );
   }
 
-  const orders = await prisma.order.findMany({
-    where: {
-      assignedRiderId: rider.id,
-      status: { in: ["ASIGNADO", "EN_CAMINO"] },
-    },
-    include: {
-      customer: { select: { name: true, phone: true } },
-      merchant: {
-        select: {
-          name: true,
-          address: true,
-          phone: true,
-          latitude: true,
-          longitude: true,
-        },
+  const [orders, myRides, offerRides] = await Promise.all([
+    prisma.order.findMany({
+      where: {
+        assignedRiderId: rider.id,
+        status: { in: ["ASIGNADO", "EN_CAMINO"] },
       },
-      items: true,
-    },
-    orderBy: { createdAt: "asc" },
-  });
+      include: {
+        customer: { select: { name: true, phone: true } },
+        merchant: {
+          select: {
+            name: true,
+            address: true,
+            phone: true,
+            latitude: true,
+            longitude: true,
+          },
+        },
+        items: true,
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    // Las carreras ya asignadas nunca se pierden, aunque haya muchas ofertas.
+    prisma.rideTrip.findMany({
+      where: {
+        assignedRiderId: rider.id,
+        status: { in: ["CONDUCTOR_ASIGNADO", "EN_CURSO"] },
+      },
+      select: accessRideSelect,
+      orderBy: { createdAt: "asc" },
+    }),
+    // Ofertas libres: solo si el conductor está libre y su vehículo coincide.
+    rider.isAvailable
+      ? prisma.rideTrip.findMany({
+          where: { status: "SOLICITADO", assignedRiderId: null },
+          select: accessRideSelect,
+          orderBy: { createdAt: "asc" },
+          take: 20,
+        })
+      : [],
+  ]);
+
+  const rides = [...myRides, ...offerRides].filter(
+    (ride) =>
+      ride.assignedRiderId === rider.id ||
+      (rider.isAvailable &&
+        rideMatchesRiderVehicle(rider.vehicleType, ride.vehicleType))
+  );
 
   return NextResponse.json(
     {
@@ -76,6 +106,7 @@ export async function GET(
           quantity: item.quantity,
         })),
       })),
+      rides: rides.map(serializeAccessRide),
     },
     { headers: { "Cache-Control": "no-store" } }
   );

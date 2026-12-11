@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import { riderVehicleKind, type RiderVehicleKind } from "@/lib/rides/vehicle";
 
 export const IVIRGARZAMA_CENTER = {
   lat: -17.035028123456595,
@@ -143,6 +144,8 @@ interface IvirgarzamaInteractiveMapProps {
   origin?: MapCoord | null;
   destination?: MapCoord | null;
   riderLocation?: MapCoord | null;
+  /** MOTO, TORITO_TRIMOVIL o BICICLETA: dibuja el vehículo correcto. */
+  riderVehicleType?: string | null;
   onSelectOrigin?: (point: MapCoord) => void;
   onSelectDestination?: (point: MapCoord) => void;
 }
@@ -156,6 +159,7 @@ export function IvirgarzamaInteractiveMap({
   origin,
   destination,
   riderLocation,
+  riderVehicleType,
   onSelectOrigin,
   onSelectDestination,
 }: IvirgarzamaInteractiveMapProps) {
@@ -166,6 +170,7 @@ export function IvirgarzamaInteractiveMap({
   const riderLayerRef = useRef<any>(null);
   const riderMarkerRef = useRef<any>(null);
   const riderIconHeadingRef = useRef<number | null>(null);
+  const riderVehicleKindRef = useRef<RiderVehicleKind | null>(null);
   const lastFitKeyRef = useRef<string>("");
   const poiLayerRef = useRef<any>(null);
   const riderLastPointRef = useRef<{ lat: number; lng: number } | null>(null);
@@ -349,6 +354,7 @@ export function IvirgarzamaInteractiveMap({
         riderLayerRef.current = null;
         riderMarkerRef.current = null;
         riderIconHeadingRef.current = null;
+        riderVehicleKindRef.current = null;
         lastFitKeyRef.current = "";
       }
     };
@@ -457,7 +463,8 @@ export function IvirgarzamaInteractiveMap({
           iconAnchor: [17, 17],
         });
 
-      // Muñequito de repartidor en moto visto desde arriba (rota según el rumbo).
+      // Vehículo visto desde arriba. La moto, el torito y la bicicleta tienen
+      // siluetas distintas para que el cliente reconozca lo que va a llegar.
       const RIDER_MOTO_SVG = `
         <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 48 48" fill="none">
           <rect x="21.5" y="2.5" width="5" height="12" rx="2.5" fill="#1F1720"/>
@@ -472,7 +479,43 @@ export function IvirgarzamaInteractiveMap({
           <rect x="19" y="35.2" width="10" height="2.2" rx="1.1" fill="#402B42"/>
         </svg>`;
 
-      const makeRiderIcon = (heading: number | null) =>
+      const RIDER_TORITO_SVG = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 48 48" fill="none">
+          <rect x="21" y="3" width="6" height="8" rx="2.5" fill="#1F1720"/>
+          <rect x="13" y="10" width="22" height="19" rx="6" fill="#F5C22B" stroke="#402B42" stroke-width="2"/>
+          <rect x="17" y="14" width="14" height="10" rx="3" fill="#FFFFFF" opacity="0.9"/>
+          <rect x="22" y="18.5" width="4" height="5" rx="1.5" fill="#C84B09"/>
+          <rect x="21" y="29" width="6" height="10" rx="3" fill="#1F1720"/>
+          <rect x="8" y="30" width="5" height="9" rx="2.5" fill="#1F1720"/>
+          <rect x="35" y="30" width="5" height="9" rx="2.5" fill="#1F1720"/>
+          <rect x="17" y="34" width="14" height="9" rx="3" fill="#C84B09" stroke="#402B42" stroke-width="1.4"/>
+          <rect x="20" y="37" width="8" height="2" rx="1" fill="#F5C22B"/>
+        </svg>`;
+
+      const RIDER_BICI_SVG = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="35" r="7" stroke="#1F1720" stroke-width="2.6"/>
+          <circle cx="24" cy="11" r="7" stroke="#1F1720" stroke-width="2.6"/>
+          <path d="M24 18v10M24 28l-7 7M24 28l7 7" stroke="#C84B09" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="5.4" fill="#F5C22B" stroke="#402B42" stroke-width="1.6"/>
+          <circle cx="24" cy="24" r="2" fill="#402B42"/>
+        </svg>`;
+
+      const RIDER_VEHICLE_SVG: Record<RiderVehicleKind, string> = {
+        MOTO: RIDER_MOTO_SVG,
+        TORITO: RIDER_TORITO_SVG,
+        BICICLETA: RIDER_BICI_SVG,
+      };
+
+      const riderKind = riderVehicleKind(riderVehicleType);
+      const riderLabel =
+        riderKind === "TORITO"
+          ? "🛺 Torito de TropiGO"
+          : riderKind === "BICICLETA"
+          ? "🚲 Bicicleta de TropiGO"
+          : "🛵 Moto de TropiGO";
+
+      const makeRiderIcon = (heading: number | null, kind: RiderVehicleKind) =>
         L.divIcon({
           className: "tropigo-rider-marker",
           html:
@@ -480,7 +523,7 @@ export function IvirgarzamaInteractiveMap({
             `<span class="tropigo-rider-badge">` +
             `<span class="tropigo-rider-rotor"${
               heading == null ? "" : ` style="transform:rotate(${Math.round(heading)}deg)"`
-            }>${RIDER_MOTO_SVG}</span>` +
+            }>${RIDER_VEHICLE_SVG[kind]}</span>` +
             `</span>`,
           iconSize: [50, 50],
           iconAnchor: [25, 25],
@@ -585,24 +628,30 @@ export function IvirgarzamaInteractiveMap({
           const riderLayer = riderLayerRef.current;
           if (!riderMarkerRef.current) {
             const r = L.marker([riderLocation.lat, riderLocation.lng], {
-              icon: makeRiderIcon(heading),
+              icon: makeRiderIcon(heading, riderKind),
               interactive: true,
               zIndexOffset: 700,
             }).addTo(riderLayer || layer);
-            r.bindTooltip("🛵 Repartidor en camino", { direction: "top" });
+            r.bindTooltip(riderLabel, { direction: "top" });
             r.getElement?.()?.classList.add("tropigo-rider-marker--snap");
             riderMarkerRef.current = r;
             riderIconHeadingRef.current = heading;
+            riderVehicleKindRef.current = riderKind;
           } else {
-            // Mantiene el mismo marcador para que la moto se deslice entre
+            // Mantiene el mismo marcador para que el vehículo se deslice entre
             // lecturas GPS en lugar de saltar de golpe (ver CSS).
             riderMarkerRef.current.setLatLng([riderLocation.lat, riderLocation.lng]);
-            if (
+            if (riderVehicleKindRef.current !== riderKind) {
+              riderMarkerRef.current.setIcon(makeRiderIcon(heading, riderKind));
+              riderMarkerRef.current.setTooltipContent?.(riderLabel);
+              riderVehicleKindRef.current = riderKind;
+              riderIconHeadingRef.current = heading;
+            } else if (
               heading != null &&
               (riderIconHeadingRef.current == null ||
                 Math.abs(heading - riderIconHeadingRef.current) > 6)
             ) {
-              riderMarkerRef.current.setIcon(makeRiderIcon(heading));
+              riderMarkerRef.current.setIcon(makeRiderIcon(heading, riderKind));
               riderIconHeadingRef.current = heading;
             }
           }
@@ -615,6 +664,7 @@ export function IvirgarzamaInteractiveMap({
           riderMarkerRef.current = null;
           riderLastPointRef.current = null;
           riderIconHeadingRef.current = null;
+          riderVehicleKindRef.current = null;
           riderLayerRef.current?.clearLayers();
         }
       }
@@ -637,7 +687,7 @@ export function IvirgarzamaInteractiveMap({
     return () => {
       cancelled = true;
     };
-  }, [mapReady, mode, selectedPoint, origin, destination, riderLocation, routePolyline, zones]);
+  }, [mapReady, mode, selectedPoint, origin, destination, riderLocation, riderVehicleType, routePolyline, zones]);
 
   const handleUseGps = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {

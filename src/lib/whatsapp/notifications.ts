@@ -305,6 +305,82 @@ export async function notifyRiderApproved(riderId: string): Promise<void> {
 }
 
 /**
+ * Avisa al pasajero cuando un conductor toma su carrera. Incluye nombre,
+ * vehículo, placa y el enlace de seguimiento en vivo.
+ */
+export async function notifyCustomerRideStatus(
+  rideId: string,
+  status: "CONDUCTOR_ASIGNADO" | "EN_CURSO" | "FINALIZADO" | "CANCELADO"
+): Promise<void> {
+  try {
+    const ride = await prisma.rideTrip.findUnique({
+      where: { id: rideId },
+      include: { customer: true, assignedRider: true },
+    });
+    if (!ride) return;
+
+    const recipient = toE164(ride.customer?.phone);
+    if (!recipient) return;
+
+    const adapter = await WhatsAppAdapterFactory.getAdapter().catch(() => null);
+    if (!adapter) return;
+
+    const appUrl = getAppUrl();
+    const trackingUrl = `${appUrl}/seguimiento/${ride.id}`;
+    const riderName = cleanRiderName(ride.assignedRider?.name);
+    const plate = ride.assignedRider?.plateNumber
+      ? ` · ${ride.assignedRider.plateNumber}`
+      : "";
+    const vehicle = String(ride.assignedRider?.vehicleType || ride.vehicleType || "")
+      .toUpperCase()
+      .includes("TORITO")
+      ? "Torito / Trimóvil"
+      : "Moto";
+
+    let message = "";
+    if (status === "CONDUCTOR_ASIGNADO") {
+      message =
+        `🛵 *TropiGO:* ¡Tu carrera *${ride.tripNumber}* ya tiene conductor!\n\n` +
+        `👤 *Conductor:* ${riderName}\n` +
+        `🏍️ *Vehículo:* ${vehicle}${plate}\n` +
+        `📍 *Recojo:* ${ride.originAddress}\n` +
+        `🏁 *Destino:* ${ride.destinationAddress}\n` +
+        `💵 *Tarifa:* ${money(ride.fareAmount)}\n\n` +
+        `👉 *Mira el vehículo en el mapa:* ${trackingUrl}`;
+    } else if (status === "EN_CURSO") {
+      message =
+        `🚀 *TropiGO:* Tu carrera *${ride.tripNumber}* ya comenzó.\n\n` +
+        `👤 *Conductor:* ${riderName}\n` +
+        `🏁 *Vas hacia:* ${ride.destinationAddress}\n\n` +
+        `👉 *Sigue el recorrido:* ${trackingUrl}`;
+    } else if (status === "FINALIZADO") {
+      message =
+        `🎉 *TropiGO:* Llegaste a tu destino en la carrera *${ride.tripNumber}*.\n\n` +
+        `Gracias por viajar con TropiGO. Esta carrera suma un sello en tu tarjeta de fidelidad. 🛵💨`;
+    } else {
+      message =
+        `⚠️ *TropiGO:* La carrera *${ride.tripNumber}* fue cancelada.\n\n` +
+        `Puedes pedir otra cuando quieras desde la app.`;
+    }
+
+    await adapter.sendMessage(recipient, message);
+
+    await logNotification({
+      action: `WHATSAPP_CUSTOMER_RIDE_${status}`,
+      riderId: ride.assignedRiderId || undefined,
+      status: "success",
+      recipient,
+      details: { rideId: ride.id, tripNumber: ride.tripNumber },
+    });
+  } catch (error: any) {
+    console.warn(
+      `[notifyCustomerRideStatus] No se pudo avisar del viaje ${rideId}:`,
+      error?.message || error
+    );
+  }
+}
+
+/**
  * Envía una notificación por WhatsApp al cliente cuando cambia el estado de su pedido.
  * Esta función es completamente segura (fire-and-forget):
  * - No bloquea la respuesta al cliente ni al CRM.

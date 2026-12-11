@@ -99,6 +99,29 @@ const STATUS_LABEL: Record<string, string> = {
   EN_CAMINO: "En camino al cliente",
 };
 
+// La cocina atiende primero lo nuevo y luego lo que ya está al fuego.
+const STATUS_ORDER: Record<string, number> = {
+  RECIBIDO: 0,
+  EN_PREPARACION: 1,
+  LISTO_RECOJO: 2,
+  ASIGNADO: 3,
+  EN_CAMINO: 4,
+};
+
+function waitingLabel(createdAt: string, now: number | null): string {
+  if (!now) return "";
+  const minutes = Math.max(
+    0,
+    Math.floor((now - new Date(createdAt).getTime()) / 60_000)
+  );
+  if (minutes < 1) return "recién";
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `hace ${hours} h ${minutes % 60} min`;
+  const days = Math.floor(hours / 24);
+  return `hace ${days} d`;
+}
+
 export function MerchantAccessClient({
   token,
   merchant,
@@ -119,6 +142,8 @@ export function MerchantAccessClient({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  // La hora se calcula solo en el navegador para no romper la hidratación.
+  const [now, setNow] = useState<number | null>(null);
   const knownNewRef = useRef<Set<string>>(
     new Set(initialOrders.filter((order) => order.status === "RECIBIDO").map((order) => order.id))
   );
@@ -169,6 +194,12 @@ export function MerchantAccessClient({
       window.clearInterval(timer);
     };
   }, [token]);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!flash) return;
@@ -222,6 +253,12 @@ export function MerchantAccessClient({
     ["LISTO_RECOJO", "ASIGNADO", "EN_CAMINO"].includes(order.status)
   );
   const salesToday = orders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
+  const sortedOrders = [...orders].sort((a, b) => {
+    const byStatus =
+      (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
+    if (byStatus !== 0) return byStatus;
+    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+  });
 
   return (
     <div className="space-y-4">
@@ -294,26 +331,48 @@ export function MerchantAccessClient({
         </div>
       )}
 
-      {orders.map((order) => {
+      {sortedOrders.map((order) => {
         const isNew = order.status === "RECIBIDO";
         const isCooking = order.status === "EN_PREPARACION";
         const busyKey = (action: string) => busy === `${order.id}:${action}`;
         const time = new Date(order.createdAt).toLocaleTimeString("es-BO", {
           hour: "2-digit",
           minute: "2-digit",
+          timeZone: "America/La_Paz",
         });
+        const waiting = waitingLabel(order.createdAt, now);
+        const minutesWaiting =
+          now === null
+            ? 0
+            : Math.floor((now - new Date(order.createdAt).getTime()) / 60_000);
+        const late = (isNew || isCooking) && minutesWaiting >= 15;
 
         return (
           <article
             key={order.id}
             className={`overflow-hidden rounded-3xl border bg-white shadow-sm ${
-              isNew ? "border-[#573B59] ring-2 ring-[#DEC4E0]/40" : "border-[#E0CBE2]"
+              late
+                ? "border-red-300 ring-2 ring-red-200/60"
+                : isNew
+                ? "border-[#573B59] ring-2 ring-[#DEC4E0]/40"
+                : "border-[#E0CBE2]"
             }`}
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#E6D9C8] bg-[#FBF7F1] px-4 py-3">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wide text-[#573B59]">
+                <p className="flex flex-wrap items-center gap-1.5 text-[10px] font-black uppercase tracking-wide text-[#573B59]">
                   Pedido · {time}
+                  {waiting && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[9px] normal-case tracking-normal ${
+                        late
+                          ? "bg-red-100 text-red-700"
+                          : "bg-white text-[#573B59]"
+                      }`}
+                    >
+                      {waiting}
+                    </span>
+                  )}
                 </p>
                 <p className="text-sm font-black text-[#402B42]">{order.orderNumber}</p>
               </div>

@@ -59,6 +59,7 @@ function formatDateTime(value: string | null): string {
     return new Date(value).toLocaleString("es-BO", {
       dateStyle: "short",
       timeStyle: "short",
+      timeZone: "America/La_Paz",
     });
   } catch {
     return value;
@@ -81,8 +82,14 @@ function statusTone(status: string): string {
 export function TrackingClient({ initialData }: { initialData: TrackingData }) {
   const [data, setData] = useState<TrackingData>(initialData);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastFetch, setLastFetch] = useState<Date>(new Date());
+  // Empieza vacío para que el HTML del servidor y la hidratación coincidan;
+  // la hora real se muestra recién cuando el navegador ya está montado.
+  const [lastFetch, setLastFetch] = useState<Date | null>(null);
   const [tipIndex, setTipIndex] = useState(0);
+
+  useEffect(() => {
+    setLastFetch(new Date());
+  }, []);
 
   useEffect(() => {
     if (FINAL_STATUSES.has(data.status)) return;
@@ -134,12 +141,16 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
     }
   };
 
+  const [shareUrl, setShareUrl] = useState("");
+
+  useEffect(() => {
+    setShareUrl(window.location.href);
+  }, []);
+
   const shareText = useMemo(
     () =>
-      `Sigue mi ${data.type === "MOTOTAXI" ? "carrera" : "pedido"} ${data.code} en TropiGO: ${
-        typeof window !== "undefined" ? window.location.href : ""
-      }`,
-    [data.code, data.type]
+      `Sigue mi ${data.type === "MOTOTAXI" ? "carrera" : "pedido"} ${data.code} en TropiGO: ${shareUrl}`,
+    [data.code, data.type, shareUrl]
   );
 
   const whatsappShare = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
@@ -265,6 +276,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                     }
                   : null
               }
+              riderVehicleType={data.rider?.vehicleType ?? null}
             />
           </div>
 
@@ -380,8 +392,11 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
         </section>
 
         <p className="pb-6 text-center text-[10px] text-[#786673]">
-          Última actualización: {lastFetch.toLocaleTimeString("es-BO")} · TropiGO
-          Ivirgarzama, Trópico de Cochabamba
+          {lastFetch
+            ? `Última actualización: ${lastFetch.toLocaleTimeString(
+                "es-BO"
+              )} · TropiGO Ivirgarzama, Trópico de Cochabamba`
+            : "TropiGO Ivirgarzama, Trópico de Cochabamba"}
         </p>
       </div>
     </div>

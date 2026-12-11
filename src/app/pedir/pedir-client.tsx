@@ -212,6 +212,7 @@ function formatOrderDate(value: string): string {
     return new Date(value).toLocaleString("es-BO", {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone: "America/La_Paz",
     });
   } catch {
     return value;

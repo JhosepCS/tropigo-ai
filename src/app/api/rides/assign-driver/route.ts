@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requirePermission, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { notifyCustomerRideStatus } from "@/lib/whatsapp/notifications";
 
 export async function POST(req: NextRequest) {
   try {
+    await requirePermission("rides:dispatch");
     const { tripId, riderId } = await req.json();
 
     if (!tripId || !riderId) {
@@ -64,8 +67,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    notifyCustomerRideStatus(trip.id, "CONDUCTOR_ASIGNADO").catch(() => {});
+
     return NextResponse.json({ success: true, trip, rider: riderUpdated });
   } catch (error: any) {
+    if (error instanceof UnauthorizedError) {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
+    if (error instanceof ForbiddenError) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
     console.error("Error al asignar conductor:", error);
     return NextResponse.json(
       { error: "Error al asignar conductor" },

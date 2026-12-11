@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { RiderAccessClient } from "./rider-access-client";
+import { accessRideSelect, serializeAccessRide } from "@/lib/rides/access";
+import { rideMatchesRiderVehicle } from "@/lib/rides/vehicle";
 import { AlertTriangle, Clock3, MessageCircle, Power, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -109,44 +111,90 @@ export default async function RiderAccessPage({
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
-  const [activeOrders, completedToday] = await Promise.all([
-    prisma.order.findMany({
-      where: {
-        assignedRiderId: rider.id,
-        status: { in: ["ASIGNADO", "EN_CAMINO"] },
-      },
-      include: {
-        customer: { select: { name: true, phone: true } },
-        merchant: {
-          select: {
-            name: true,
-            address: true,
-            phone: true,
-            latitude: true,
-            longitude: true,
-          },
+  const [
+    activeOrders,
+    completedToday,
+    assignedRides,
+    offerRides,
+    completedRidesToday,
+  ] = await Promise.all([
+      prisma.order.findMany({
+        where: {
+          assignedRiderId: rider.id,
+          status: { in: ["ASIGNADO", "EN_CAMINO"] },
         },
-        items: true,
-      },
-      orderBy: { createdAt: "asc" },
-    }),
-    prisma.order.findMany({
-      where: {
-        assignedRiderId: rider.id,
-        status: "ENTREGADO",
-        updatedAt: { gte: startOfDay },
-      },
-      select: {
-        id: true,
-        orderNumber: true,
-        deliveryFee: true,
-        deliveryAddressText: true,
-        updatedAt: true,
-      },
-      orderBy: { updatedAt: "desc" },
-      take: 20,
-    }),
-  ]);
+        include: {
+          customer: { select: { name: true, phone: true } },
+          merchant: {
+            select: {
+              name: true,
+              address: true,
+              phone: true,
+              latitude: true,
+              longitude: true,
+            },
+          },
+          items: true,
+        },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.order.findMany({
+        where: {
+          assignedRiderId: rider.id,
+          status: "ENTREGADO",
+          updatedAt: { gte: startOfDay },
+        },
+        select: {
+          id: true,
+          orderNumber: true,
+          deliveryFee: true,
+          deliveryAddressText: true,
+          updatedAt: true,
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 20,
+      }),
+      prisma.rideTrip.findMany({
+        where: {
+          assignedRiderId: rider.id,
+          status: { in: ["CONDUCTOR_ASIGNADO", "EN_CURSO"] },
+        },
+        select: accessRideSelect,
+        orderBy: { createdAt: "asc" },
+      }),
+      rider.isAvailable
+        ? prisma.rideTrip.findMany({
+            where: { status: "SOLICITADO", assignedRiderId: null },
+            select: accessRideSelect,
+            orderBy: { createdAt: "asc" },
+            take: 20,
+          })
+        : [],
+      prisma.rideTrip.findMany({
+        where: {
+          assignedRiderId: rider.id,
+          status: "FINALIZADO",
+          updatedAt: { gte: startOfDay },
+        },
+        select: {
+          id: true,
+          tripNumber: true,
+          fareAmount: true,
+          originAddress: true,
+          destinationAddress: true,
+          updatedAt: true,
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 20,
+      }),
+    ]);
+
+  const activeRides = [
+    ...assignedRides,
+    ...offerRides.filter((ride) =>
+      rideMatchesRiderVehicle(rider.vehicleType, ride.vehicleType)
+    ),
+  ];
 
   return (
     <AccessShell title="Mi panel de repartidor">
@@ -193,6 +241,15 @@ export default async function RiderAccessPage({
           deliveryFee: order.deliveryFee,
           deliveryAddressText: order.deliveryAddressText,
           deliveredAt: order.updatedAt.toISOString(),
+        }))}
+        initialRides={activeRides.map(serializeAccessRide)}
+        completedRidesToday={completedRidesToday.map((ride) => ({
+          id: ride.id,
+          tripNumber: ride.tripNumber,
+          fareAmount: ride.fareAmount,
+          originAddress: ride.originAddress,
+          destinationAddress: ride.destinationAddress,
+          finishedAt: ride.updatedAt.toISOString(),
         }))}
       />
     </AccessShell>

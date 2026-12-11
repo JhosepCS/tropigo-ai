@@ -70,13 +70,17 @@ fidelidad con QR personal.
   carreras nuevas y su enlace muestra “cuenta en pausa”. No se permite apagarlo
   si tiene carreras `ASIGNADO` o `EN_CAMINO`.
 - Paneles de acceso rápido por token, sin correo ni contraseña:
-  - `/repartidor/acceso/[token]`: carreras del rider con botones de 1 toque
-    (aceptar, estoy en el local, recogí el pedido, entregado), GPS en vivo y
-    mapa inline con ruta local→cliente. Se refresca cada 10 s y vibra al recibir
-    una carrera nueva.
-  - `/comercio/acceso/[token]`: pedidos del comercio con botones para aceptar
-    (en cocina), marcar listo para recojo o cancelar. Se refresca cada 8 s y
-    suena/avisa cuando entra un pedido nuevo.
+  - `/repartidor/acceso/[token]`: pedidos de delivery y carreras de pasajero con
+    botones de 1 toque (aceptar, estoy en el local, recogí el pedido, entregado;
+    tomar carrera, iniciar y finalizar viaje), GPS en vivo y mapa inline con el
+    vehículo correcto (moto, torito o bicicleta). Se refresca cada 10 s y vibra
+    al recibir un servicio nuevo. Las ofertas `SOLICITADO` solo se muestran si
+    el rider está libre y su vehículo coincide; la primera aceptación gana con
+    un CAS en la base (`/api/repartidor/acceso/[token]/ride-action`).
+  - `/comercio/acceso/[token]`: pedidos del comercio ordenados por urgencia
+    (nuevos → en cocina → en reparto), con tiempo de espera, botones para
+    aceptar, marcar listo o cancelar. Se refresca cada 8 s y suena/avisa cuando
+    entra un pedido nuevo.
   - Los enlaces se envían por WhatsApp al aprobar al rider y al asignarle una
     carrera; el comercio recibe su enlace con cada pedido nuevo.
   - APIs de refresco: `/api/comercio/acceso/[token]/orders` y
@@ -90,7 +94,9 @@ fidelidad con QR personal.
   o el carrito mezcla comercios, `/pedir` cae al respaldo por WhatsApp. La
   migración es `prisma/migrations/20261207120000_app_order_channel/`.
 - El pedido confirmado avisa por WhatsApp al comercio; al asignar repartidor se
-  avisa al rider y al cliente. El cliente sigue el pedido en `/seguimiento/[id]`.
+  avisa al rider y al cliente. En las carreras de pasajero se avisa al cliente
+  cuando el conductor acepta, inicia y finaliza (`notifyCustomerRideStatus`).
+  El cliente sigue el pedido o la carrera en `/seguimiento/[id]`.
 - En el mapa de seguimiento y en el panel del rider, el repartidor se muestra
   como un **muñequito en moto visto desde arriba** (SVG propio) dentro de un
   círculo amarillo con pulso animado; la moto rota según el rumbo entre dos
@@ -273,13 +279,16 @@ src/lib/geo/maps-distance.ts                    Distancia real por carretera (Go
 src/lib/geo/reverse-geocode.ts                  Dirección aproximada (Nominatim)
 src/lib/calendar/google-calendar.ts             Agendamiento automático en Google Calendar
 src/lib/tracking/service.ts                     Datos de seguimiento y mapa
+src/lib/rides/access.ts                         Datos compartidos de carreras para el panel
+src/lib/rides/vehicle.ts                        Normaliza moto/torito/bicicleta y ofertas
 src/lib/whatsapp/notifications.ts               Notificaciones automáticas por WhatsApp al cliente
 src/lib/access/tokens.ts                        Tokens de acceso rápido para riders y comercios
 src/app/registro/repartidor/                    Registro público de repartidores
 src/app/repartidor/acceso/[token]/              Panel del rider por enlace de WhatsApp
 src/app/comercio/acceso/[token]/                Panel de cocina por enlace de WhatsApp
 src/app/api/public/registro/repartidor/         API del registro público
-src/app/api/repartidor/acceso/[token]/action/   Acciones de 1 toque del rider
+src/app/api/repartidor/acceso/[token]/action/   Acciones de 1 toque del pedido
+src/app/api/repartidor/acceso/[token]/ride-action/ Acciones de la carrera (aceptar/iniciar/finalizar)
 src/app/api/comercio/acceso/[token]/action/     Acciones de 1 toque del comercio
 src/lib/app-url.ts                              URL pública para enlaces
 src/lib/ai/config-manager.ts                    System prompt

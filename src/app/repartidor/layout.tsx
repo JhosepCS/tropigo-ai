@@ -27,6 +27,12 @@ export default async function RepartidorLayout({
 }) {
   const session = await getSession();
 
+  // Los enlaces públicos por token (WhatsApp/APK) se abren sin sesión y ya
+  // tienen su propio encabezado. No deben quedar dentro del panel del rider.
+  if (!session?.userId) {
+    return <>{children}</>;
+  }
+
   // Buscar el perfil de repartidor/mototaxista vinculado al usuario autenticado
   let rider = null;
   if (session?.userId) {

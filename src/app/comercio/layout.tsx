@@ -15,6 +15,11 @@ export default async function ComercioLayout({
 }) {
   const session = await getSession();
 
+  // El enlace de cocina por token se abre sin sesión y tiene su propio marco.
+  if (!session?.userId) {
+    return <>{children}</>;
+  }
+
   let merchant = null;
   if (session?.role === "MERCHANT_OWNER") {
     merchant = await prisma.merchant.findFirst({
