@@ -590,14 +590,20 @@ export function IvirgarzamaInteractiveMap({
           bounds.push([destination.lat, destination.lng]);
         }
 
-        if (origin && destination) {
-          const pathCoords: [number, number][] =
-            routePolyline && routePolyline.length >= 2
-              ? routePolyline
-              : [
-                  [origin.lat, origin.lng],
-                  [destination.lat, destination.lng],
-                ];
+        // Ruta principal. En seguimiento, si el pedido no guardó el origen del
+        // comercio, se traza desde el vehículo hasta el destino para que el
+        // cliente siempre vea el recorrido de la moto en el mismo mapa.
+        const pathStart = origin ?? riderLocation;
+        if (pathStart && destination) {
+          const useOsrmRoute = Boolean(
+            origin && routePolyline && routePolyline.length >= 2
+          );
+          const pathCoords: [number, number][] = useOsrmRoute
+            ? routePolyline!
+            : [
+                [pathStart.lat, pathStart.lng],
+                [destination.lat, destination.lng],
+              ];
 
           // Borde blanco + trazo naranja TropiGO estilo Uber/Yango
           L.polyline(pathCoords, {
@@ -608,7 +614,7 @@ export function IvirgarzamaInteractiveMap({
           L.polyline(pathCoords, {
             color: "#C84B09",
             weight: 4,
-            dashArray: routePolyline ? undefined : "8, 8",
+            dashArray: useOsrmRoute ? undefined : "8, 8",
             opacity: 0.95,
           }).addTo(layer);
         }
@@ -656,10 +662,10 @@ export function IvirgarzamaInteractiveMap({
             }
           }
 
-          // Solo encuadra el mapa con el repartidor si no hay ruta que mostrar.
-          if (!origin && !destination) {
-            bounds.push([riderLocation.lat, riderLocation.lng]);
-          }
+          // El vehículo siempre entra en el encuadre junto al origen/destino.
+          // El fitKey solo cambia cuando el vehículo aparece o desaparece, así
+          // que el mapa no se recentra en cada lectura GPS.
+          bounds.push([riderLocation.lat, riderLocation.lng]);
         } else {
           riderMarkerRef.current = null;
           riderLastPointRef.current = null;
@@ -673,7 +679,9 @@ export function IvirgarzamaInteractiveMap({
       // así el cliente no ve el mapa brincar mientras la moto avanza.
       const fitKey = `${mode}|${origin?.lat ?? ""},${origin?.lng ?? ""}|${
         destination?.lat ?? ""
-      },${destination?.lng ?? ""}|${selectedPoint?.lat ?? ""},${selectedPoint?.lng ?? ""}`;
+      },${destination?.lng ?? ""}|${selectedPoint?.lat ?? ""},${selectedPoint?.lng ?? ""}|${
+        riderLocation ? "rider" : "no-rider"
+      }`;
       if (fitKey !== lastFitKeyRef.current) {
         lastFitKeyRef.current = fitKey;
         if (bounds.length >= 2) {

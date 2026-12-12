@@ -16,10 +16,7 @@ import {
   Store,
 } from "lucide-react";
 import type { TrackingData } from "@/lib/tracking/service";
-import {
-  IvirgarzamaInteractiveMap,
-  IVIRGARZAMA_CENTER,
-} from "@/components/map/ivirgarzama-map";
+import { IvirgarzamaInteractiveMap } from "@/components/map/ivirgarzama-map";
 
 const FINAL_STATUSES = new Set(["ENTREGADO", "FINALIZADO", "CANCELADO"]);
 
@@ -252,11 +249,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                       lng: data.originLng,
                       label: data.originAddress || "Punto de salida",
                     }
-                  : {
-                      lat: IVIRGARZAMA_CENTER.lat,
-                      lng: IVIRGARZAMA_CENTER.lng,
-                      label: data.originAddress || "Ivirgarzama Centro",
-                    }
+                  : null
               }
               destination={
                 data.destinationLat != null && data.destinationLng != null
@@ -278,6 +271,15 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
               }
               riderVehicleType={data.rider?.vehicleType ?? null}
             />
+            {data.rider &&
+              (data.rider.latitude == null || data.rider.longitude == null) &&
+              !FINAL_STATUSES.has(data.status) && (
+                <p className="mt-2 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold leading-snug text-amber-800">
+                  <Bike className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  Ya hay un repartidor asignado. La moto aparecerá en el mapa en
+                  cuanto active su GPS en el panel de repartidor.
+                </p>
+              )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
@@ -323,7 +325,11 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                   </a>
                 )}
                 <p className="text-[10px] text-[#786673]">
-                  Última ubicación: {formatDateTime(data.rider.locationUpdatedAt)}
+                  {data.rider.latitude != null && data.rider.longitude != null
+                    ? `Última ubicación: ${formatDateTime(
+                        data.rider.locationUpdatedAt
+                      )}`
+                    : "GPS pendiente: el repartidor aún no comparte su ubicación."}
                 </p>
               </div>
             ) : (

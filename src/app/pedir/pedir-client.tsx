@@ -157,10 +157,20 @@ interface TrackingResult {
   code: string;
   status: string;
   statusLabel: string;
+  destinationAddress?: string;
+  destinationLat?: number | null;
+  destinationLng?: number | null;
+  originAddress?: string | null;
+  originLat?: number | null;
+  originLng?: number | null;
+  distanceKm?: number | null;
   rider: {
     name: string;
     plateNumber: string;
     vehicleType: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    locationUpdatedAt?: string | null;
   } | null;
   etaMinutes?: number | null;
   updatedAt?: string;
@@ -175,6 +185,8 @@ const ORDER_FLOW: Array<{ key: string; label: string; short: string }> = [
   { key: "EN_CAMINO", label: "En camino", short: "En camino" },
   { key: "ENTREGADO", label: "Entregado", short: "Entregado" },
 ];
+
+const FINAL_TRACKING_STATUSES = new Set(["ENTREGADO", "FINALIZADO", "CANCELADO"]);
 
 function extractOrderId(trackingUrl?: string): string | null {
   if (!trackingUrl) return null;
@@ -780,6 +792,32 @@ export function PedirClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, liveOrderIdsKey]);
 
+  // Mantiene la moto y el ETA del rastreo por código actualizados cada 10 s.
+  useEffect(() => {
+    if (!trackingResult?.id) return;
+    if (FINAL_TRACKING_STATUSES.has(trackingResult.status)) return;
+
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/public/tracking/${trackingResult.id}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const next = (await res.json()) as TrackingResult;
+        if (!cancelled) setTrackingResult(next);
+      } catch {
+        // Se reintenta en el siguiente ciclo.
+      }
+    };
+
+    const interval = window.setInterval(load, 10_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [trackingResult?.id, trackingResult?.status]);
+
   // 14 Categorías estilo PedidosYa con imágenes/ilustraciones reales (sin emojis)
   const quickCategories: Array<{
     label: string;
@@ -1346,12 +1384,49 @@ export function PedirClient({
       const res = await fetch(
         `/api/public/tracking?code=${encodeURIComponent(cleanCode)}`
       );
-      if (res.ok) {
-        const data = (await res.json()) as TrackingResult;
-        setTrackingResult(data);
-      } else {
+      if (!res.ok) {
         setTrackingError("No encontramos ningún pedido o carrera con ese código.");
+        return;
       }
+
+      const data = (await res.json()) as TrackingResult;
+
+      // Si el pedido se hizo desde esta app, ya guardamos su ID privado.
+      // Con el ID se puede mostrar la ruta completa y la moto en vivo sin
+      // exponer datos sensibles en la búsqueda pública por código.
+      let saved = savedOrders.find(
+        (order) => order.code.toUpperCase() === cleanCode
+      );
+      if (!saved) {
+        // Al abrir /pedir?codigo=... la hidratación del historial puede ir un
+        // instante atrás; se consulta también el almacenamiento del equipo.
+        try {
+          const stored = JSON.parse(
+            window.localStorage.getItem(ORDERS_STORAGE_KEY) || "[]"
+          ) as SavedOrder[];
+          saved = stored.find(
+            (order) => order.code.toUpperCase() === cleanCode
+          );
+        } catch {
+          // Sin historial local: se usa el estado público.
+        }
+      }
+      const privateId = saved?.orderId || extractOrderId(saved?.trackingUrl);
+      if (privateId) {
+        try {
+          const liveRes = await fetch(`/api/public/tracking/${privateId}`, {
+            cache: "no-store",
+          });
+          if (liveRes.ok) {
+            setTrackingResult((await liveRes.json()) as TrackingResult);
+            return;
+          }
+        } catch {
+          // Se queda con el estado público si falla la consulta privada.
+        }
+      }
+
+      setTrackingResult(data);
     } catch {
       setTrackingError("Error al consultar el rastreo. Revisa tu conexión.");
     } finally {
@@ -3214,17 +3289,56 @@ export function PedirClient({
                     <IvirgarzamaInteractiveMap
                       mode="tracking"
                       heightClass="h-44 sm:h-52"
-                      origin={{
-                        lat: IVIRGARZAMA_CENTER.lat,
-                        lng: IVIRGARZAMA_CENTER.lng,
-                        label: "Punto de salida / Comercio",
-                      }}
-                      destination={deliveryCoord || {
-                        lat: IVIRGARZAMA_CENTER.lat - 0.004,
-                        lng: IVIRGARZAMA_CENTER.lng - 0.002,
-                        label: deliveryAddress || "Destino del cliente",
-                      }}
+                      origin={
+                        trackingResult.originLat != null &&
+                        trackingResult.originLng != null
+                          ? {
+                              lat: trackingResult.originLat,
+                              lng: trackingResult.originLng,
+                              label:
+                                trackingResult.originAddress ||
+                                "Punto de salida / Comercio",
+                            }
+                          : null
+                      }
+                      destination={
+                        trackingResult.destinationLat != null &&
+                        trackingResult.destinationLng != null
+                          ? {
+                              lat: trackingResult.destinationLat,
+                              lng: trackingResult.destinationLng,
+                              label:
+                                trackingResult.destinationAddress ||
+                                deliveryAddress ||
+                                "Destino de tu pedido",
+                            }
+                          : deliveryCoord ||
+                            {
+                              lat: IVIRGARZAMA_CENTER.lat - 0.004,
+                              lng: IVIRGARZAMA_CENTER.lng - 0.002,
+                              label: deliveryAddress || "Destino del cliente",
+                            }
+                      }
+                      riderLocation={
+                        trackingResult.rider?.latitude != null &&
+                        trackingResult.rider?.longitude != null
+                          ? {
+                              lat: trackingResult.rider.latitude,
+                              lng: trackingResult.rider.longitude,
+                              label: `${trackingResult.rider.name} · ${trackingResult.rider.vehicleType}`,
+                            }
+                          : null
+                      }
+                      riderVehicleType={trackingResult.rider?.vehicleType ?? null}
                     />
+                    {trackingResult.rider &&
+                      (trackingResult.rider.latitude == null ||
+                        trackingResult.rider.longitude == null) && (
+                        <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-800">
+                          La moto de {trackingResult.rider.name} aparecerá en el
+                          mapa cuando active su GPS en el panel de repartidor.
+                        </p>
+                      )}
                     {trackingResult.rider ? (
                       <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-200">
                         <div>
@@ -3842,6 +3956,65 @@ export function PedirClient({
                         {formatBs(order.total)}
                       </span>
                     </div>
+
+                    {order.direct &&
+                      live &&
+                      !FINAL_TRACKING_STATUSES.has(effectiveStatus) && (
+                        <div className="overflow-hidden rounded-2xl border border-[#EDE3D5] bg-[#FBF8F3]">
+                          <IvirgarzamaInteractiveMap
+                            mode="tracking"
+                            heightClass="h-40 sm:h-48"
+                            origin={
+                              live.originLat != null && live.originLng != null
+                                ? {
+                                    lat: live.originLat,
+                                    lng: live.originLng,
+                                    label: live.originAddress || "Comercio",
+                                  }
+                                : null
+                            }
+                            destination={
+                              live.destinationLat != null &&
+                              live.destinationLng != null
+                                ? {
+                                    lat: live.destinationLat,
+                                    lng: live.destinationLng,
+                                    label:
+                                      live.destinationAddress ||
+                                      deliveryAddress ||
+                                      "Tu entrega",
+                                  }
+                                : null
+                            }
+                            riderLocation={
+                              live.rider?.latitude != null &&
+                              live.rider?.longitude != null
+                                ? {
+                                    lat: live.rider.latitude,
+                                    lng: live.rider.longitude,
+                                    label: `${live.rider.name} · ${live.rider.vehicleType}`,
+                                  }
+                                : null
+                            }
+                            riderVehicleType={live.rider?.vehicleType ?? null}
+                          />
+                          <div className="flex items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold text-[#786673]">
+                            <span>
+                              {live.rider?.latitude != null
+                                ? "Moto en vivo · se mueve cada 12 s"
+                                : live.rider
+                                ? "Moto asignada · GPS pendiente"
+                                : "Preparando tu pedido"}
+                            </span>
+                            {typeof live.etaMinutes === "number" &&
+                              live.etaMinutes >= 0 && (
+                                <span className="shrink-0 font-black text-[#C84B09]">
+                                  ~{live.etaMinutes} min
+                                </span>
+                              )}
+                          </div>
+                        </div>
+                      )}
 
                     {order.direct && (
                       <div className="rounded-2xl border border-[#EDE3D5] bg-[#FBF8F3] px-3 py-2.5 space-y-2">

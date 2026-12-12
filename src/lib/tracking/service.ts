@@ -119,6 +119,14 @@ export async function getTrackingData(id: string): Promise<TrackingData | null> 
       paymentMethod: true,
       paymentStatus: true,
       updatedAt: true,
+      merchant: {
+        select: {
+          name: true,
+          address: true,
+          latitude: true,
+          longitude: true,
+        },
+      },
       assignedRider: {
         select: {
           name: true,
@@ -169,9 +177,15 @@ export async function getTrackingData(id: string): Promise<TrackingData | null> 
       destinationAddress: order.deliveryAddressText,
       destinationLat: destLat,
       destinationLng: destLng,
-      originAddress: null,
-      originLat: null,
-      originLng: null,
+      originAddress: order.merchant?.name ?? order.merchant?.address ?? null,
+      originLat:
+        order.merchant?.latitude != null && order.merchant?.longitude != null
+          ? order.merchant.latitude
+          : null,
+      originLng:
+        order.merchant?.latitude != null && order.merchant?.longitude != null
+          ? order.merchant.longitude
+          : null,
       rider: order.assignedRider
         ? {
             name: order.assignedRider.name,

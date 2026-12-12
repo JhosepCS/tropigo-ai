@@ -2708,7 +2708,9 @@ function startHealthServer() {
   const server = http.createServer((req, res) => {
     // Endpoint para enviar mensajes WhatsApp desde la web/CRM vía Baileys
     if (req.method === "POST" && (req.url === "/send-message" || req.url === "/api/send")) {
-      const workerSecret = process.env.WORKER_SECRET;
+      // Render puede guardar un salto de línea o espacio al final cuando se
+      // pega la variable; se ignora para que Vercel y el worker coincidan.
+      const workerSecret = process.env.WORKER_SECRET?.trim();
       // En produccion el secreto es obligatorio: evita que cualquiera con la
       // URL publica del worker pueda enviar WhatsApps desde el numero del negocio.
       const secretRequired = Boolean(workerSecret) || process.env.NODE_ENV === "production";
@@ -2771,7 +2773,7 @@ function startHealthServer() {
     if (req.url === "/qr" || req.url === "/qr/" || req.url?.startsWith("/qr?")) {
       // El QR permite vincular un WhatsApp a este worker. No debe quedar
       // público: en producción exige el mismo secreto que /send-message.
-      const workerSecret = process.env.WORKER_SECRET;
+      const workerSecret = process.env.WORKER_SECRET?.trim();
       if (workerSecret || process.env.NODE_ENV === "production") {
         let provided: string | null = null;
         try {
