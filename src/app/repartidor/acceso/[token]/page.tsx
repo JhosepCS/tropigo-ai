@@ -9,12 +9,40 @@ import { AlertTriangle, Clock3, MessageCircle, Power, ShieldCheck } from "lucide
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Mi panel de repartidor · TropiGO",
-  description: "Tus carreras asignadas, botones de avance y mapa de entrega.",
+  title: "TropiGO Driver · Mi panel",
+  description: "Radar de carreras, servicios en curso, ganancias y perfil.",
 };
 
 function supportUrl() {
   return "https://wa.me/59157770679";
+}
+
+/**
+ * Bolivia no cambia de horario: UTC-4 todo el año. Estos límites se calculan
+ * con ese desplazamiento para que "hoy" y "esta semana" coincidan con la hora
+ * que ve el repartidor, aunque el servidor esté en UTC.
+ */
+const BOLIVIA_OFFSET_MS = 4 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+function startOfBoliviaDay(date = new Date()): Date {
+  const shifted = new Date(date.getTime() - BOLIVIA_OFFSET_MS);
+  shifted.setUTCHours(0, 0, 0, 0);
+  return new Date(shifted.getTime() + BOLIVIA_OFFSET_MS);
+}
+
+function startOfBoliviaWeek(date = new Date()): Date {
+  const dayStart = startOfBoliviaDay(date);
+  const shifted = new Date(dayStart.getTime() - BOLIVIA_OFFSET_MS);
+  const daysSinceMonday = (shifted.getUTCDay() + 6) % 7;
+  return new Date(dayStart.getTime() - daysSinceMonday * DAY_MS);
+}
+
+function boliviaDayKey(date: Date): string {
+  return new Date(date.getTime() - BOLIVIA_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10);
 }
 
 export default async function RiderAccessPage({
@@ -108,15 +136,15 @@ export default async function RiderAccessPage({
     );
   }
 
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDay = startOfBoliviaDay();
+  const weekStart = startOfBoliviaWeek();
 
   const [
     activeOrders,
-    completedToday,
+    completedOrdersWeek,
     assignedRides,
     offerRides,
-    completedRidesToday,
+    completedRidesWeek,
   ] = await Promise.all([
       prisma.order.findMany({
         where: {
@@ -138,11 +166,13 @@ export default async function RiderAccessPage({
         },
         orderBy: { createdAt: "asc" },
       }),
+      // Todo lo entregado en la semana: sirve para "hoy" y para el resumen
+      // semanal del panel, sin consultar la base dos veces.
       prisma.order.findMany({
         where: {
           assignedRiderId: rider.id,
           status: "ENTREGADO",
-          updatedAt: { gte: startOfDay },
+          updatedAt: { gte: weekStart },
         },
         select: {
           id: true,
@@ -152,7 +182,7 @@ export default async function RiderAccessPage({
           updatedAt: true,
         },
         orderBy: { updatedAt: "desc" },
-        take: 20,
+        take: 200,
       }),
       prisma.rideTrip.findMany({
         where: {
@@ -174,7 +204,7 @@ export default async function RiderAccessPage({
         where: {
           assignedRiderId: rider.id,
           status: "FINALIZADO",
-          updatedAt: { gte: startOfDay },
+          updatedAt: { gte: weekStart },
         },
         select: {
           id: true,
@@ -185,9 +215,44 @@ export default async function RiderAccessPage({
           updatedAt: true,
         },
         orderBy: { updatedAt: "desc" },
-        take: 20,
+        take: 200,
       }),
     ]);
+
+  const completedToday = completedOrdersWeek.filter(
+    (order) => order.updatedAt >= startOfDay
+  );
+  const completedRidesToday = completedRidesWeek.filter(
+    (ride) => ride.updatedAt >= startOfDay
+  );
+
+  const weekDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart.getTime() + index * DAY_MS);
+    return {
+      key: boliviaDayKey(date),
+      label: WEEK_LABELS[index],
+      amount: 0,
+      count: 0,
+    };
+  });
+
+  for (const order of completedOrdersWeek) {
+    const day = weekDays.find(
+      (item) => item.key === boliviaDayKey(order.updatedAt)
+    );
+    if (!day) continue;
+    day.amount += Number(order.deliveryFee || 0);
+    day.count += 1;
+  }
+
+  for (const ride of completedRidesWeek) {
+    const day = weekDays.find(
+      (item) => item.key === boliviaDayKey(ride.updatedAt)
+    );
+    if (!day) continue;
+    day.amount += Number(ride.fareAmount || 0);
+    day.count += 1;
+  }
 
   const activeRides = [
     ...assignedRides,
@@ -208,7 +273,13 @@ export default async function RiderAccessPage({
           vehicleType: rider.vehicleType,
           plateNumber: rider.plateNumber,
           cityName: rider.city?.name || "Ivirgarzama",
+          rating: rider.rating,
+          earnedBalance: rider.earnedBalance,
+          totalDeliveries: rider.totalDeliveries,
+          totalRides: rider.totalRides,
         }}
+        weekDays={weekDays}
+        todayKey={boliviaDayKey(new Date())}
         initialOrders={activeOrders.map((order) => ({
           id: order.id,
           orderNumber: order.orderNumber,

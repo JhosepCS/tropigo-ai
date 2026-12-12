@@ -77,6 +77,10 @@ fidelidad con QR personal.
     al recibir un servicio nuevo. Las ofertas `SOLICITADO` solo se muestran si
     el rider está libre y su vehículo coincide; la primera aceptación gana con
     un CAS en la base (`/api/repartidor/acceso/[token]/ride-action`).
+    La vista usa 4 pestañas tipo app de reparto (Carreras, En curso,
+    Ganancias y Perfil), con radar de ofertas, sonido de aviso activable,
+    pantalla encendida mientras está en línea, meta diaria y resumen semanal
+    calculado en hora de Bolivia.
   - `/comercio/acceso/[token]`: pedidos del comercio ordenados por urgencia
     (nuevos → en cocina → en reparto), con tiempo de espera, botones para
     aceptar, marcar listo o cancelar. Se refresca cada 8 s y suena/avisa cuando
