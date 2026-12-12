@@ -104,7 +104,12 @@ fidelidad con QR personal.
 - En el mapa de seguimiento y en el panel del rider, el repartidor se muestra
   como un **muñequito en moto visto desde arriba** (SVG propio) dentro de un
   círculo amarillo con pulso animado; la moto rota según el rumbo entre dos
-  lecturas GPS. Estilos en `src/app/globals.css` (`.tropigo-rider-*`).
+  lecturas GPS. Estilos en `src/app/globals.css` (`.tropigo-rider-*`). En el
+  seguimiento del pedido la moto siempre entra en el encuadre del mapa y, si el
+  comercio no tiene coordenadas, la ruta punteada se traza desde el vehículo
+  hasta el destino. “Mis pedidos” muestra ese mismo mapa en vivo en cada pedido
+  activo, y el rastreo por código usa el ID privado guardado en el historial
+  para mostrar la moto sin exponer datos en la búsqueda pública.
 - Los pedidos se resuelven por `comercioId` y `productoId` cuando están
   disponibles. `matchUnique` ignora el prefijo `[DEMO]` en ambos lados, así que
   tanto “[DEMO] Mandados Express TropiGO” como “Mandados Express TropiGO”
@@ -404,6 +409,8 @@ Git. Las variables principales:
   Debe ser **el mismo valor en Render y Vercel**; en Render, con
   `NODE_ENV=production`, si falta el secreto el worker rechaza todo envío con
   `401 {"success":false,"error":"No autorizado."}` aunque el bot esté conectado.
+  El worker ignora espacios o saltos de línea al final del valor para tolerar
+  los que Render agrega al pegar la variable.
   Si `/api/public/account/verify/start` responde `sent:false`, revisar esto
   primero.
 - `AI_AUTO_RESUME_SECONDS` (17 por defecto).
