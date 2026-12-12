@@ -467,14 +467,9 @@ export function PedirClient({
   // Formulario Checkout & Sesión de Usuario estilo PedidosYa
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [authProvider, setAuthProvider] = useState<"GOOGLE" | "FACEBOOK" | "PHONE" | "EMAIL" | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authMethodDraft, setAuthMethodDraft] = useState<"GOOGLE" | "FACEBOOK" | "PHONE" | "EMAIL">("PHONE");
-  const [authStep, setAuthStep] = useState<"MENU" | "FORM">("MENU");
   const [authDraftName, setAuthDraftName] = useState("");
   const [authDraftPhone, setAuthDraftPhone] = useState("");
-  const [authDraftEmail, setAuthDraftEmail] = useState("");
 
   const [hasConfirmedLocation, setHasConfirmedLocation] = useState(Boolean(initialAddress));
   const [locationPopoverDismissed, setLocationPopoverDismissed] = useState(false);
@@ -640,8 +635,6 @@ export function PedirClient({
         const saved = JSON.parse(rawCustomer) as {
           name?: string;
           phone?: string;
-          email?: string;
-          authProvider?: "GOOGLE" | "FACEBOOK" | "PHONE" | "EMAIL";
           address?: string;
           reference?: string;
           confirmedLocation?: boolean;
@@ -656,17 +649,13 @@ export function PedirClient({
           setRidePassengerPhone((current) => current || saved.phone!);
           void loadAccountProfile(saved.phone);
         }
-        if (saved.email) setCustomerEmail(saved.email);
-        if (saved.authProvider) setAuthProvider(saved.authProvider);
         if (saved.address) setDeliveryAddress(saved.address);
         if (saved.reference) setReferencePoint(saved.reference);
         if (saved.coord) setDeliveryCoord(saved.coord);
         if (saved.confirmedLocation) setHasConfirmedLocation(true);
-        if (!saved.authProvider && !saved.phone) {
-          setIsAuthModalOpen(true);
-        }
       } else {
-        setIsAuthModalOpen(true);
+        // Sin datos guardados: no se bloquea la app con un modal de registro.
+        // Los datos se piden solo al confirmar el primer pedido o al abrir Perfil.
       }
 
       const rawOrders = window.localStorage.getItem(ORDERS_STORAGE_KEY);
@@ -809,7 +798,6 @@ export function PedirClient({
     { label: "Helados", image: "/images/categories/helados.svg", query: "helado" },
     { label: "Pollos", image: "/images/categories/pollos.svg", query: "pollo" },
     { label: "Pizzas", image: "/images/categories/pizza.svg", query: "pizza" },
-    { label: "Licorería", image: "/images/categories/licoreria.svg", query: "licor" },
     { label: "Viajes", image: "/images/categories/viajes.jpg", tab: "viajes" },
     { label: "Envíos", image: "/images/categories/envios.svg", tab: "envios" },
     { label: "Grúa & Carga", image: "/images/categories/grua.svg", tab: "viajes" },
@@ -4216,7 +4204,8 @@ export function PedirClient({
 
               <button
                 onClick={() => {
-                  setAuthStep("MENU");
+                  setAuthDraftName(customerName);
+                  setAuthDraftPhone(customerPhone);
                   setIsAuthModalOpen(true);
                 }}
                 className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#FFFDF9]"
@@ -4227,10 +4216,10 @@ export function PedirClient({
                   </span>
                   <div>
                     <h4 className="text-xs font-black text-[#280119] sm:text-sm">
-                      {authProvider ? `Sesión con ${authProvider}` : "Iniciar sesión o cambiar cuenta"}
+                      Mis datos de contacto
                     </h4>
                     <p className="text-[11px] text-[#786673]">
-                      {customerEmail || customerPhone || "Google, Facebook, Celular o E-mail"}
+                      {customerPhone || "Nombre y WhatsApp para tus pedidos"}
                     </p>
                   </div>
                 </div>
@@ -4981,7 +4970,7 @@ export function PedirClient({
       )}
 
       {/* ============================================================== */}
-      {/* 10. MODAL DE ACCESO / BIENVENIDA ESTILO PEDIDOSYA */}
+      {/* 10. MODAL DE DATOS DEL CLIENTE (NOMBRE Y WHATSAPP) */}
       {/* ============================================================== */}
       {isAuthModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/65 p-0 backdrop-blur-xs sm:items-center sm:p-4">
@@ -5007,188 +4996,81 @@ export function PedirClient({
               </button>
             </div>
 
-            {authStep === "MENU" ? (
-              <div className="mt-2 space-y-2.5">
-                <h3 className="text-base font-black text-[#280119]">
-                  ¿Cómo quieres ingresar hoy?
-                </h3>
-                <p className="text-xs text-[#52434E]">
-                  Elige una opción para guardar tus direcciones, pedidos y sellos en la ruleta.
-                </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const finalName = authDraftName.trim() || "Cliente TropiGO";
+                const finalPhone = authDraftPhone.trim();
+                setCustomerName(finalName);
+                setRidePassengerName(finalName);
+                setCustomerPhone(finalPhone);
+                setRidePassengerPhone(finalPhone);
+                try {
+                  const prev = JSON.parse(
+                    window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
+                  );
+                  window.localStorage.setItem(
+                    CUSTOMER_STORAGE_KEY,
+                    JSON.stringify({
+                      ...prev,
+                      name: finalName,
+                      phone: finalPhone || prev.phone,
+                    })
+                  );
+                } catch {}
+                setIsAuthModalOpen(false);
+              }}
+              className="mt-2 space-y-3 text-xs"
+            >
+              <h3 className="text-base font-black text-[#280119]">
+                Tus datos para pedir
+              </h3>
+              <p className="text-[11px] leading-relaxed text-[#52434E]">
+                Te avisamos por WhatsApp cuando tu pedido esté en camino.
+              </p>
 
-                <div className="space-y-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMethodDraft("GOOGLE");
-                      setAuthDraftName(customerName);
-                      setAuthDraftEmail(customerEmail);
-                      setAuthDraftPhone(customerPhone);
-                      setAuthStep("FORM");
-                    }}
-                    className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#E6D9C8] bg-white py-3 text-xs font-black text-[#280119] shadow-xs hover:bg-slate-50"
-                  >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.47H12v4.67h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.59-5.15 3.59-8.82z"/>
-                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.11A12 12 0 0 0 12 24z"/>
-                      <path fill="#FBBC05" d="M5.27 14.28a7.21 7.21 0 0 1 0-4.56V6.61H1.27a12 12 0 0 0 0 10.78l4-3.11z"/>
-                      <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.11c.95-2.85 3.6-4.97 6.73-4.97z"/>
-                    </svg>
-                    Continuar con Google
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMethodDraft("FACEBOOK");
-                      setAuthDraftName(customerName);
-                      setAuthDraftEmail(customerEmail);
-                      setAuthDraftPhone(customerPhone);
-                      setAuthStep("FORM");
-                    }}
-                    className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#1877F2] py-3 text-xs font-black text-white shadow-xs hover:bg-[#166FE5]"
-                  >
-                    <span className="text-sm font-black">f</span>
-                    Continuar con Facebook
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMethodDraft("PHONE");
-                      setAuthDraftName(customerName);
-                      setAuthDraftPhone(customerPhone);
-                      setAuthStep("FORM");
-                    }}
-                    className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#54801A] py-3 text-xs font-black text-white shadow-xs hover:bg-[#466B15]"
-                  >
-                    <Phone className="h-4 w-4" />
-                    Ingresar con número de celular
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMethodDraft("EMAIL");
-                      setAuthDraftName(customerName);
-                      setAuthDraftEmail(customerEmail);
-                      setAuthDraftPhone(customerPhone);
-                      setAuthStep("FORM");
-                    }}
-                    className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#280119]/20 bg-white py-3 text-xs font-black text-[#280119] hover:bg-white/80"
-                  >
-                    <MessageCircle className="h-4 w-4 text-[#54801A]" />
-                    Ingresar con E-mail
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsAuthModalOpen(false)}
-                  className="mt-2 w-full py-2 text-center text-[11px] font-bold text-[#786673] hover:text-[#280119]"
-                >
-                  Seguir explorando
-                </button>
+              <div className="space-y-1">
+                <label className="font-bold text-[#280119]">Tu nombre</label>
+                <input
+                  type="text"
+                  required
+                  value={authDraftName}
+                  onChange={(e) => setAuthDraftName(e.target.value)}
+                  placeholder="Ej: Carlos Mendoza"
+                  className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-3 text-sm text-[#280119] outline-none focus:border-[#54801A]"
+                />
               </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const finalName = authDraftName.trim() || "Cliente TropiGO";
-                  const finalPhone = authDraftPhone.trim();
-                  const finalEmail = authDraftEmail.trim();
-                  setCustomerName(finalName);
-                  setRidePassengerName(finalName);
-                  if (finalPhone) {
-                    setCustomerPhone(finalPhone);
-                    setRidePassengerPhone(finalPhone);
-                  }
-                  if (finalEmail) setCustomerEmail(finalEmail);
-                  setAuthProvider(authMethodDraft);
-                  try {
-                    const prev = JSON.parse(window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}");
-                    window.localStorage.setItem(
-                      CUSTOMER_STORAGE_KEY,
-                      JSON.stringify({
-                        ...prev,
-                        name: finalName,
-                        phone: finalPhone || prev.phone,
-                        email: finalEmail || prev.email,
-                        authProvider: authMethodDraft,
-                      })
-                    );
-                  } catch {}
-                  setIsAuthModalOpen(false);
-                }}
-                className="mt-2 space-y-3 text-xs"
+
+              <div className="space-y-1">
+                <label className="font-bold text-[#280119]">
+                  Tu WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  value={authDraftPhone}
+                  onChange={(e) => setAuthDraftPhone(e.target.value)}
+                  placeholder="Ej: 71234567"
+                  className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-3 text-sm text-[#280119] outline-none focus:border-[#54801A]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#54801A] px-4 py-3 text-sm font-black text-white shadow-md hover:bg-[#466B15]"
               >
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAuthStep("MENU")}
-                    className="rounded-lg p-1 text-[#280119] hover:bg-white"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                  </button>
-                  <h3 className="text-sm font-black text-[#280119]">
-                    {authMethodDraft === "GOOGLE"
-                      ? "Ingresar con Google"
-                      : authMethodDraft === "FACEBOOK"
-                      ? "Ingresar con Facebook"
-                      : authMethodDraft === "EMAIL"
-                      ? "Ingresar con E-mail"
-                      : "Ingresar con tu celular"}
-                  </h3>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-bold text-[#280119]">Tu nombre</label>
-                  <input
-                    type="text"
-                    required
-                    value={authDraftName}
-                    onChange={(e) => setAuthDraftName(e.target.value)}
-                    placeholder="Ej: Carlos Mendoza"
-                    className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs text-[#280119] outline-none focus:border-[#54801A]"
-                  />
-                </div>
-
-                {(authMethodDraft === "GOOGLE" || authMethodDraft === "FACEBOOK" || authMethodDraft === "EMAIL") && (
-                  <div className="space-y-1">
-                    <label className="font-bold text-[#280119]">Correo electrónico</label>
-                    <input
-                      type="email"
-                      required
-                      value={authDraftEmail}
-                      onChange={(e) => setAuthDraftEmail(e.target.value)}
-                      placeholder="tu@correo.com"
-                      className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs text-[#280119] outline-none focus:border-[#54801A]"
-                    />
-                  </div>
-                )}
-
-                <div className="space-y-1">
-                  <label className="font-bold text-[#280119]">
-                    Número de celular / WhatsApp {authMethodDraft === "PHONE" ? "*" : "(para entregas)"}
-                  </label>
-                  <input
-                    type="tel"
-                    required={authMethodDraft === "PHONE"}
-                    value={authDraftPhone}
-                    onChange={(e) => setAuthDraftPhone(e.target.value)}
-                    placeholder="Ej: 71234567"
-                    className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs text-[#280119] outline-none focus:border-[#54801A]"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full rounded-2xl bg-[#54801A] py-3 text-xs font-black text-white shadow-md hover:bg-[#466B15]"
-                >
-                  Continuar a TropiGO
-                </button>
-              </form>
-            )}
+                <MessageCircle className="h-4 w-4" />
+                Guardar y continuar
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAuthModalOpen(false)}
+                className="w-full py-2 text-center text-[11px] font-bold text-[#786673] hover:text-[#280119]"
+              >
+                Ahora no
+              </button>
+            </form>
           </div>
         </div>
       )}
