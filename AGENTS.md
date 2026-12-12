@@ -171,6 +171,9 @@ fidelidad con QR personal.
   interpretan como Mercado TropiGO: `consultar_catalogo` traduce la intención,
   prioriza Mercado y el prompt operativo prohíbe cotizar en comercios vacíos.
   `/pedir` solo lista comercios abiertos con al menos un producto disponible.
+  La app no bloquea la primera visita con un login: pide nombre y WhatsApp solo
+  al confirmar el pedido o desde **Perfil → Mis datos de contacto**, y no
+  muestra categorías de licores.
 - Los productos del **Mercado TropiGO** (`slug: mercado-tropigo`) son abarrotes,
   lácteos, frescos, panadería, bebidas, snacks, limpieza, cuidado personal,
   bebés y mascotas, con marcas bolivianas e internacionales que se venden en
