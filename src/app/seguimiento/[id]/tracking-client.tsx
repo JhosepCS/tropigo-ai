@@ -28,6 +28,14 @@ const WAITING_TIPS = [
   "Si necesitas ayuda, escríbenos por WhatsApp desde esta pantalla. 💬",
 ];
 
+const RIDE_TIPS = [
+  "Estamos buscando al conductor más cercano. 🛵",
+  "El vehículo avanza en el mapa cada vez que comparte su GPS. 📍",
+  "Comparte este seguimiento con quien te espera en el destino. 📲",
+  "Al terminar la carrera sumas un sello de fidelidad. 🎁",
+  "Si necesitas ayuda, escríbenos por WhatsApp desde esta pantalla. 💬",
+];
+
 function statusProgress(status: string): number {
   switch (status) {
     case "RECIBIDO":
@@ -84,6 +92,9 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
   const [lastFetch, setLastFetch] = useState<Date | null>(null);
   const [tipIndex, setTipIndex] = useState(0);
 
+  const isRide = data.type === "MOTOTAXI";
+  const tips = useMemo(() => (isRide ? RIDE_TIPS : WAITING_TIPS), [isRide]);
+
   useEffect(() => {
     setLastFetch(new Date());
   }, []);
@@ -91,10 +102,10 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
   useEffect(() => {
     if (FINAL_STATUSES.has(data.status)) return;
     const interval = window.setInterval(() => {
-      setTipIndex((current) => (current + 1) % WAITING_TIPS.length);
+      setTipIndex((current) => (current + 1) % tips.length);
     }, 7000);
     return () => window.clearInterval(interval);
-  }, [data.status]);
+  }, [data.status, tips.length]);
 
   useEffect(() => {
     if (FINAL_STATUSES.has(data.status)) return;
@@ -167,7 +178,8 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
               Seguimiento en vivo
             </h1>
             <p className="text-xs text-[#786673]">
-              El mapa se actualiza cada 10 segundos mientras el repartidor comparte su GPS.
+              El mapa se actualiza cada 10 segundos mientras{" "}
+              {isRide ? "el conductor" : "el repartidor"} comparte su GPS.
             </p>
           </div>
           <button
@@ -215,7 +227,13 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                 </span>
                 {FINAL_STATUSES.has(data.status)
                   ? data.statusLabel
-                  : data.status === "EN_CAMINO" || data.status === "EN_CURSO"
+                  : isRide
+                  ? data.status === "EN_CURSO"
+                    ? "Viaje en curso · rumbo al destino"
+                    : data.status === "CONDUCTOR_ASIGNADO"
+                    ? "Tu conductor va en camino"
+                    : "Buscando un conductor cerca de ti"
+                  : data.status === "EN_CAMINO"
                   ? "Tu repartidor va en camino"
                   : "Tu pedido está en preparación"}
               </span>
@@ -233,7 +251,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
             </div>
             {!FINAL_STATUSES.has(data.status) && (
               <p className="mt-1.5 text-[10px] font-semibold text-[#8A6A1F]">
-                {WAITING_TIPS[tipIndex]}
+                {tips[tipIndex]}
               </p>
             )}
           </div>
@@ -276,8 +294,9 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
               !FINAL_STATUSES.has(data.status) && (
                 <p className="mt-2 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold leading-snug text-amber-800">
                   <Bike className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  Ya hay un repartidor asignado. La moto aparecerá en el mapa en
-                  cuanto active su GPS en el panel de repartidor.
+                  {isRide
+                    ? "Ya hay un conductor asignado. El vehículo aparecerá en el mapa en cuanto active su GPS en el panel de conductor."
+                    : "Ya hay un repartidor asignado. La moto aparecerá en el mapa en cuanto active su GPS en el panel de repartidor."}
                 </p>
               )}
           </div>

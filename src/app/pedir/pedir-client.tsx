@@ -3087,13 +3087,22 @@ export function PedirClient({
                   <div className="flex items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold text-[#52434E]">
                     <span>
                       {createdRideTracking?.rider
-                        ? createdRideTracking.rider.latitude != null
-                          ? `${createdRideTracking.rider.name} va en camino · ${createdRideTracking.rider.plateNumber}`
+                        ? FINAL_TRACKING_STATUSES.has(createdRideTracking.status)
+                          ? `${createdRideTracking.rider.name} · ${createdRideTracking.statusLabel}`
+                          : createdRideTracking.rider.latitude != null
+                          ? `${createdRideTracking.rider.name} ${
+                              createdRideTracking.status === "EN_CURSO"
+                                ? "en viaje al destino"
+                                : "va en camino"
+                            } · ${createdRideTracking.rider.plateNumber}`
                           : `${createdRideTracking.rider.name} asignado · GPS pendiente`
-                        : "Buscando un conductor cerca de ti"}
+                        : createdRideTracking
+                        ? "Buscando un conductor cerca de ti"
+                        : "Conectando con el mapa…"}
                     </span>
                     {typeof createdRideTracking?.etaMinutes === "number" &&
-                      createdRideTracking.etaMinutes >= 0 && (
+                      createdRideTracking.etaMinutes >= 0 &&
+                      !FINAL_TRACKING_STATUSES.has(createdRideTracking.status) && (
                         <span className="shrink-0 font-black text-[#C84B09]">
                           ~{createdRideTracking.etaMinutes} min
                         </span>

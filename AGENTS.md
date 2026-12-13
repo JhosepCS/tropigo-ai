@@ -100,7 +100,9 @@ fidelidad con QR personal.
 - El pedido confirmado avisa por WhatsApp al comercio; al asignar repartidor se
   avisa al rider y al cliente. En las carreras de pasajero se avisa al cliente
   cuando el conductor acepta, inicia y finaliza (`notifyCustomerRideStatus`).
-  El cliente sigue el pedido o la carrera en `/seguimiento/[id]`.
+  El cliente sigue el pedido o la carrera en `/seguimiento/[id]`. Esa pantalla
+  adapta los textos: “pedido/repartidor” para delivery y
+  “carrera/conductor/vehículo” para mototaxi, con consejos y estados propios.
 - En el mapa de seguimiento y en el panel del rider, el repartidor se muestra
   como un **muñequito en moto visto desde arriba** (SVG propio) dentro de un
   círculo amarillo con pulso animado; la moto rota según el rumbo entre dos
