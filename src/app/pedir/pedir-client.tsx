@@ -55,6 +55,7 @@ import {
   TrendingUp,
   BadgePercent,
   PartyPopper,
+  LogOut,
   Store as StoreIcon,
 } from "lucide-react";
 import {
@@ -66,6 +67,20 @@ import {
   type MapZonePoint,
 } from "@/components/map/ivirgarzama-map";
 import { PhoneVerification } from "@/components/accounts/phone-verification";
+import {
+  CustomerAuthGate,
+  type AuthChannelsInfo,
+  type AuthenticatedCustomerUser,
+} from "@/components/pedir/customer-auth-gate";
+import {
+  EmptyPanel,
+  MerchantRow,
+  ProductCard,
+  ProductRow,
+  QtyStepper,
+  SectionHeader,
+  ServiceTile,
+} from "@/components/pedir/ui";
 
 interface Product {
   id: string;
@@ -309,7 +324,7 @@ function TropiGOLogo({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`rounded-[22%] bg-[#54801A] flex items-center justify-center shadow-sm select-none shrink-0 overflow-hidden ${className}`}
+      className={`rounded-[22%] bg-[#004D2E] flex items-center justify-center shadow-sm select-none shrink-0 overflow-hidden ${className}`}
     >
       <img
         src="/images/tropigo-logo.png"
@@ -323,8 +338,8 @@ function TropiGOLogo({
 function TropiGOWordmark({ dark = false }: { dark?: boolean }) {
   return (
     <span className="font-display italic font-extrabold tracking-tight leading-none select-none">
-      <span className={dark ? "text-[#280119]" : "text-white"}>Tropi</span>
-      <span className={dark ? "text-[#54801A]" : "text-[#9BC53D]"}>GO</span>
+      <span className={dark ? "text-[#2A1B2C]" : "text-white"}>Tropi</span>
+      <span className={dark ? "text-[#004D2E]" : "text-[#F5C22B]"}>GO</span>
     </span>
   );
 }
@@ -476,12 +491,22 @@ export function PedirClient({
   const [ordersFilter, setOrdersFilter] = useState<"ENVIADOS" | "CANCELADOS">("ENVIADOS");
   const [selectedZoneId, setSelectedZoneId] = useState("");
 
-  // Formulario Checkout & Sesión de Usuario estilo PedidosYa
+  // Formulario Checkout & Sesión Verificada TropiGO
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authDraftName, setAuthDraftName] = useState("");
-  const [authDraftPhone, setAuthDraftPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [accountVerified, setAccountVerified] = useState(false);
+  const [verifiedChannel, setVerifiedChannel] = useState<string | null>(null);
+  const [showPreLoginScreen, setShowPreLoginScreen] = useState(true);
+  const [preLoginMode, setPreLoginMode] = useState<"LOGIN" | "REGISTER" | "VERIFY_ONLY">("LOGIN");
+  const [authChannels, setAuthChannels] = useState<AuthChannelsInfo>({
+    whatsappConnected: false,
+    emailEnabled: true,
+    googleEnabled: false,
+    facebookEnabled: false,
+  });
 
   const [hasConfirmedLocation, setHasConfirmedLocation] = useState(Boolean(initialAddress));
   const [locationPopoverDismissed, setLocationPopoverDismissed] = useState(false);
@@ -648,47 +673,195 @@ export function PedirClient({
     }
   };
 
-  // Hidratar datos guardados en el navegador (nombre, teléfono, dirección e historial)
-  useEffect(() => {
+  const applyAuthenticatedUser = (user: AuthenticatedCustomerUser) => {
+    setIsAuthenticated(true);
+    setAccountVerified(Boolean(user.verified));
+    setVerifiedChannel(user.verifiedChannel || null);
+    setPhoneVerified(Boolean(user.phoneVerified));
+
+    const resolvedName = user.name?.trim() || "";
+    const resolvedPhone = user.phone?.trim() || "";
+    const resolvedEmail = user.email?.trim() || "";
+
+    if (resolvedName) {
+      setCustomerName(resolvedName);
+      setRidePassengerName((current) => current || resolvedName);
+    }
+    if (resolvedPhone) {
+      setCustomerPhone(resolvedPhone);
+      setRidePassengerPhone((current) => current || resolvedPhone);
+    }
+    if (resolvedEmail) setCustomerEmail(resolvedEmail);
+
+    const savedAddress = user.customer?.defaultAddress?.trim();
+    const savedRef = user.customer?.referencePoint?.trim();
+    const savedLat = user.customer?.savedLatitude;
+    const savedLng = user.customer?.savedLongitude;
+
+    if (savedAddress) {
+      setDeliveryAddress((current) => current || savedAddress);
+      setHasConfirmedLocation(true);
+    }
+    if (savedRef) {
+      setReferencePoint((current) => current || savedRef);
+    }
+    if (typeof savedLat === "number" && typeof savedLng === "number") {
+      setDeliveryCoord((current) =>
+        current || { lat: savedLat, lng: savedLng, label: savedAddress || undefined }
+      );
+      setHasConfirmedLocation(true);
+    }
+
     try {
-      const rawCustomer = window.localStorage.getItem(CUSTOMER_STORAGE_KEY);
-      if (rawCustomer) {
-        const saved = JSON.parse(rawCustomer) as {
-          name?: string;
-          phone?: string;
-          address?: string;
-          reference?: string;
-          confirmedLocation?: boolean;
-          coord?: MapCoord;
-        };
-        if (saved.name) {
-          setCustomerName(saved.name);
-          setRidePassengerName((current) => current || saved.name!);
+      const prev = JSON.parse(window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}");
+      window.localStorage.setItem(
+        CUSTOMER_STORAGE_KEY,
+        JSON.stringify({
+          ...prev,
+          name: resolvedName || prev.name,
+          phone: resolvedPhone || prev.phone,
+          email: resolvedEmail || prev.email,
+          address: savedAddress || prev.address,
+          reference: savedRef || prev.reference,
+        })
+      );
+    } catch {}
+
+    setShowPreLoginScreen(false);
+  };
+
+  const handleCustomerLogout = async () => {
+    try {
+      await fetch("/api/public/customer-auth/logout", { method: "POST" });
+    } catch {}
+    setIsAuthenticated(false);
+    setAccountVerified(false);
+    setVerifiedChannel(null);
+    setPhoneVerified(false);
+    setPreLoginMode("LOGIN");
+    setShowPreLoginScreen(true);
+  };
+
+  // Hidratar sesión verificada del servidor + datos locales al abrir /pedir o la APK
+  useEffect(() => {
+    let cancelled = false;
+
+    const bootstrapSession = async () => {
+      try {
+        const rawCustomer = window.localStorage.getItem(CUSTOMER_STORAGE_KEY);
+        if (rawCustomer) {
+          const saved = JSON.parse(rawCustomer) as {
+            name?: string;
+            phone?: string;
+            email?: string;
+            address?: string;
+            reference?: string;
+            confirmedLocation?: boolean;
+            coord?: MapCoord;
+          };
+          if (saved.name) {
+            setCustomerName(saved.name);
+            setRidePassengerName((current) => current || saved.name!);
+          }
+          if (saved.phone) {
+            setCustomerPhone(saved.phone);
+            setRidePassengerPhone((current) => current || saved.phone!);
+          }
+          if (saved.email) setCustomerEmail(saved.email);
+          if (saved.address) setDeliveryAddress(saved.address);
+          if (saved.reference) setReferencePoint(saved.reference);
+          if (saved.coord) setDeliveryCoord(saved.coord);
+          if (saved.confirmedLocation) setHasConfirmedLocation(true);
         }
-        if (saved.phone) {
-          setCustomerPhone(saved.phone);
-          setRidePassengerPhone((current) => current || saved.phone!);
-          void loadAccountProfile(saved.phone);
+
+        const rawOrders = window.localStorage.getItem(ORDERS_STORAGE_KEY);
+        if (rawOrders) {
+          const parsed = JSON.parse(rawOrders);
+          if (Array.isArray(parsed)) {
+            setSavedOrders(parsed.slice(0, MAX_SAVED_ORDERS) as SavedOrder[]);
+          }
         }
-        if (saved.address) setDeliveryAddress(saved.address);
-        if (saved.reference) setReferencePoint(saved.reference);
-        if (saved.coord) setDeliveryCoord(saved.coord);
-        if (saved.confirmedLocation) setHasConfirmedLocation(true);
-      } else {
-        // Sin datos guardados: no se bloquea la app con un modal de registro.
-        // Los datos se piden solo al confirmar el primer pedido o al abrir Perfil.
+      } catch {
+        // localStorage puede estar bloqueado; el portal sigue funcionando.
       }
 
-      const rawOrders = window.localStorage.getItem(ORDERS_STORAGE_KEY);
-      if (rawOrders) {
-        const parsed = JSON.parse(rawOrders);
-        if (Array.isArray(parsed)) {
-          setSavedOrders(parsed.slice(0, MAX_SAVED_ORDERS) as SavedOrder[]);
+      // Si regresa desde enlace de verificación por correo u OAuth (#access_token=...)
+      try {
+        const hash = window.location.hash || "";
+        if (hash.includes("access_token=")) {
+          const params = new URLSearchParams(hash.replace(/^#/, ""));
+          const accessToken = params.get("access_token");
+          if (accessToken) {
+            let pending: { name?: string; phone?: string; password?: string } = {};
+            try {
+              const rawPending = window.sessionStorage.getItem("tropigo.pending_auth");
+              if (rawPending) pending = JSON.parse(rawPending);
+              window.sessionStorage.removeItem("tropigo.pending_auth");
+            } catch {}
+
+            const verifyRes = await fetch("/api/public/customer-auth/supabase-verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                accessToken,
+                name: pending.name,
+                phone: pending.phone,
+                password: pending.password,
+              }),
+            });
+
+            window.history.replaceState(
+              null,
+              "",
+              window.location.pathname + window.location.search
+            );
+
+            if (!cancelled && verifyRes.ok) {
+              const verifyData = await verifyRes.json().catch(() => null);
+              if (verifyData?.user) {
+                applyAuthenticatedUser(verifyData.user as AuthenticatedCustomerUser);
+                setAuthChecked(true);
+                return;
+              }
+            }
+          }
         }
+      } catch {
+        // Continuamos comprobando la cookie de sesión normal.
       }
-    } catch {
-      // localStorage puede estar bloqueado; el portal sigue funcionando.
-    }
+
+      try {
+        const res = await fetch("/api/public/customer-auth/me", {
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => null);
+        if (!cancelled && data) {
+          if (data.channels) {
+            setAuthChannels(data.channels as AuthChannelsInfo);
+          }
+          if (data.authenticated && data.user) {
+            const authUser = data.user as AuthenticatedCustomerUser;
+            applyAuthenticatedUser(authUser);
+            if (authUser.phone) {
+              void loadAccountProfile(authUser.phone);
+            }
+          } else {
+            setIsAuthenticated(false);
+            setShowPreLoginScreen(true);
+          }
+        }
+      } catch {
+        // Si falla la red al arrancar, mantenemos pantalla de login disponible.
+      } finally {
+        if (!cancelled) setAuthChecked(true);
+      }
+    };
+
+    void bootstrapSession();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Si llega un código por la URL (/pedir?codigo=TRP-XXXX), buscarlo al abrir.
@@ -1370,9 +1543,14 @@ export function PedirClient({
     }
   };
 
-  // Enviar Carrera de Mototaxi (requiere ubicación confirmada)
+  // Enviar Carrera de Mototaxi (requiere sesión y ubicación confirmada)
   const handleRequestRide = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAuthenticated) {
+      setPreLoginMode("REGISTER");
+      setShowPreLoginScreen(true);
+      return;
+    }
     if (!hasConfirmedLocation && !rideDestCoord) {
       setIsAddressModalOpen(true);
       return;
@@ -1537,52 +1715,79 @@ export function PedirClient({
     window.setTimeout(() => setCopiedCode(null), 1800);
   };
 
+  if (!authChecked) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#402B42] px-6 text-white">
+        <TropiGOLogo size={60} />
+        <p className="text-2xl">
+          <TropiGOWordmark />
+        </p>
+        <p className="text-xs font-semibold text-white/75">
+          Cargando tu experiencia TropiGO...
+        </p>
+      </div>
+    );
+  }
+
+  if (showPreLoginScreen) {
+    return (
+      <CustomerAuthGate
+        initialMode={preLoginMode}
+        initialName={customerName}
+        initialPhone={customerPhone}
+        initialEmail={customerEmail}
+        channels={authChannels}
+        onAuthenticated={applyAuthenticatedUser}
+        onContinueGuest={
+          isAuthenticated ? undefined : () => setShowPreLoginScreen(false)
+        }
+        canClose={isAuthenticated || preLoginMode === "VERIFY_ONLY"}
+        onClose={() => setShowPreLoginScreen(false)}
+      />
+    );
+  }
+
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#F6F2E7] pb-28 font-sans text-[#280119] sm:pb-12">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF7F2] pb-28 font-sans text-[#2A1B2C] sm:pb-12">
       {/* ============================================================== */}
       {/* 1. HEADER OFICIAL TROPIGO (PALETA MORADO / AGUACATE / MANGO) */}
       {/* ============================================================== */}
-      <header className="relative overflow-hidden rounded-b-[1.75rem] bg-[#280119] px-4 pb-5 pt-[max(0.9rem,env(safe-area-inset-top))] text-white shadow-xl sm:px-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-[#54801A]/25 blur-3xl" />
-        <div className="pointer-events-none absolute -left-20 top-20 h-60 w-60 rounded-full bg-[#FFCB3D]/15 blur-3xl" />
-
-        <div className="relative z-10 mx-auto max-w-6xl space-y-3">
+      <header className="sticky top-0 z-30 border-b border-[#EDE4D7] bg-[#FAF7F2]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-6">
+        <div className="mx-auto max-w-6xl space-y-3">
           {/* Navegación de escritorio */}
           <div className="hidden items-center justify-between gap-4 lg:flex">
             <button onClick={() => goTab("inicio")} className="flex items-center gap-2.5">
-              <TropiGOLogo size={40} />
+              <TropiGOLogo size={38} />
               <div className="text-left">
                 <p className="text-xl leading-none">
-                  <TropiGOWordmark />
+                  <TropiGOWordmark dark />
                 </p>
-                <p className="mt-0.5 text-[10px] font-semibold tracking-wide text-[#FFCB3D]">
-                  Tu delivery tropical, rápido y fresco
+                <p className="mt-0.5 text-[11px] font-semibold text-[#7A6A75]">
+                  Delivery, mercado y viajes en Ivirgarzama
                 </p>
               </div>
             </button>
 
-            <nav className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 backdrop-blur">
+            <nav className="flex items-center gap-1">
               {[
-                { id: "inicio" as PortalTab, label: "Inicio", icon: Home },
-                { id: "buscar" as PortalTab, label: "Buscar", icon: Search },
-                { id: "viajes" as PortalTab, label: "Viajes", icon: Car },
-                { id: "envios" as PortalTab, label: "Envíos", icon: Package },
-                { id: "premios" as PortalTab, label: "Premios", icon: Gift },
-                { id: "pedidos" as PortalTab, label: "Pedidos", icon: Receipt },
+                { id: "inicio" as PortalTab, label: "Inicio" },
+                { id: "buscar" as PortalTab, label: "Buscar" },
+                { id: "viajes" as PortalTab, label: "Viajes" },
+                { id: "envios" as PortalTab, label: "Envíos" },
+                { id: "premios" as PortalTab, label: "Premios" },
+                { id: "pedidos" as PortalTab, label: "Pedidos" },
               ].map((item) => {
-                const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
                   <button
                     key={item.id}
                     onClick={() => goTab(item.id)}
-                    className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
+                    className={`rounded-lg px-3 py-2 text-[13px] font-bold transition-colors ${
                       isActive
-                        ? "bg-[#FFCB3D] text-[#280119] shadow-md"
-                        : "text-white/80 hover:bg-white/10 hover:text-white"
+                        ? "bg-[#F2E9F3] text-[#402B42]"
+                        : "text-[#7A6A75] hover:bg-[#F2E9F3]/70 hover:text-[#402B42]"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
                     {item.label}
                   </button>
                 );
@@ -1592,28 +1797,30 @@ export function PedirClient({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsAddressModalOpen(true)}
-                className="flex max-w-[210px] items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/95 hover:bg-white/10"
+                className="flex max-w-[230px] items-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-3 py-2 text-xs font-semibold text-[#2A1B2C]"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#FFCB3D]" />
+                <MapPin className="h-4 w-4 text-[#004D2E]" />
                 <span className="truncate">{deliveryAddress.trim() || "Elegir ubicación"}</span>
-                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
               </button>
               <button
                 onClick={() => goTab("carrito")}
-                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white text-[#402B42]"
                 title="Ver carrito"
+                aria-label="Ver carrito"
               >
                 <ShoppingCart className="h-5 w-5" />
                 {totalItemsCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#FFCB3D] text-[10px] font-black text-[#280119]">
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C84B09] px-1 text-[10px] font-black text-white">
                     {totalItemsCount}
                   </span>
                 )}
               </button>
               <button
                 onClick={() => goTab("perfil")}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#54801A] hover:bg-[#9BC53D] hover:text-[#280119]"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#402B42] text-white"
                 title="Mi perfil"
+                aria-label="Mi perfil"
               >
                 <User className="h-5 w-5" />
               </button>
@@ -1621,84 +1828,48 @@ export function PedirClient({
           </div>
 
           {/* Fila superior móvil / APK */}
-          <div className="flex items-center justify-between gap-2.5 lg:hidden">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <button onClick={() => goTab("inicio")} className="shrink-0" aria-label="Inicio TropiGO">
-                <TropiGOLogo size={36} />
-              </button>
-              <button
-                onClick={() => setIsAddressModalOpen(true)}
-                className="flex min-w-0 flex-1 flex-col text-left"
-              >
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#9BC53D]">
-                  Enviar a · Ivirgarzama
+          <div className="flex items-center justify-between gap-2 lg:hidden">
+            <button onClick={() => goTab("inicio")} className="shrink-0" aria-label="Inicio TropiGO">
+              <TropiGOLogo size={36} />
+            </button>
+            <button
+              onClick={() => setIsAddressModalOpen(true)}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#EDE4D7] bg-white px-2.5 py-1.5 text-left"
+            >
+              <MapPin className="h-4 w-4 shrink-0 text-[#004D2E]" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  Entregar en
                 </span>
-                <span className="flex items-center gap-1 truncate text-xs font-extrabold text-white">
-                  <span className="truncate">{deliveryAddress.trim() || "Elegir ubicación"}</span>
-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#FFCB3D]" />
+                <span className="block truncate text-[12.5px] font-bold text-[#2A1B2C]">
+                  {deliveryAddress.trim() || "Elige tu ubicación"}
                 </span>
-              </button>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                onClick={() => goTab("pedidos")}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white active:scale-95"
-                title="Mis pedidos"
-              >
-                <Receipt className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => goTab("carrito")}
-                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#54801A] text-white shadow-md active:scale-95"
-                title="Ver carrito"
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {totalItemsCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#FFCB3D] text-[10px] font-black text-[#280119]">
-                    {totalItemsCount}
-                  </span>
-                )}
-              </button>
-            </div>
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
+            </button>
+            <button
+              onClick={() => goTab("carrito")}
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white text-[#402B42]"
+              title="Ver carrito"
+              aria-label="Ver carrito"
+            >
+              <ShoppingCart className="h-5 w-5" />
+              {totalItemsCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C84B09] px-1 text-[10px] font-black text-white">
+                  {totalItemsCount}
+                </span>
+              )}
+            </button>
           </div>
 
-          {/* Pills de servicios principales sin emojis */}
-          <div className="scrollbar-none -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-0.5">
-            {[
-              { id: "delivery" as PortalTab, label: "Delivery", Icon: UtensilsCrossed },
-              { id: "viajes" as PortalTab, label: "Viajes", Icon: Bike },
-              { id: "envios" as PortalTab, label: "Envíos", Icon: Package },
-              { id: "mercados" as PortalTab, label: "Súper", Icon: ShoppingBag },
-              { id: "premios" as PortalTab, label: "Premios", Icon: Gift },
-              { id: "promos" as PortalTab, label: "Promos", Icon: Percent },
-            ].map((item) => {
-              const Icon = item.Icon;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => goTab(item.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all ${
-                    activeTab === item.id
-                      ? "border-[#FFCB3D] bg-[#FFCB3D] text-[#280119] shadow-sm"
-                      : "border-white/15 bg-white/8 text-white/85 hover:bg-white/15"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Buscador tipo píldora */}
-          <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#786673]" />
+          {/* Buscador principal */}
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#7A6A75]" />
             <input
               id="searchAppInput"
               name="searchAppInput"
-              type="text"
-              placeholder="Buscar locales, platos o envíos"
+              type="search"
+              placeholder="Buscar locales, platos o productos"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => {
@@ -1707,87 +1878,17 @@ export function PedirClient({
               onKeyDown={(e) => {
                 if (e.key === "Enter") goTab("buscar");
               }}
-              className="w-full rounded-full bg-white py-3 pl-10 pr-24 text-xs font-semibold text-[#280119] placeholder-[#786673] shadow-lg focus:outline-none focus:ring-2 focus:ring-[#FFCB3D] sm:text-sm"
+              className="h-12 w-full rounded-2xl border border-[#EDE4D7] bg-white pl-10 pr-4 text-[14px] font-medium text-[#2A1B2C] placeholder-[#9A8C95] outline-none focus:border-[#402B42]"
             />
-            <button
-              onClick={() => goTab("buscar")}
-              className="absolute right-1.5 flex h-8 items-center gap-1 rounded-full bg-[#54801A] px-3.5 text-[11px] font-black text-white shadow-sm hover:bg-[#466B15]"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <span>Buscar</span>
-            </button>
           </div>
 
-          {/* Carrusel deslizable de banners estilo PedidosYa */}
-          {activeTab === "inicio" && (
-            <div className="pt-1">
-              <div className="scrollbar-none -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
-                {[
-                  {
-                    badge: "Ivirgarzama · Delivery",
-                    tag: "Desde 10 Bs.",
-                    title: "Tu delivery tropical, rápido y fresco.",
-                    cta: "Pedir ahora",
-                    tab: "delivery" as PortalTab,
-                    img: "/images/categories/restaurantes.jpg",
-                    bg: "from-[#54801A]/90 to-[#280119]/90",
-                  },
-                  {
-                    badge: "Viajes & Auxilio",
-                    tag: "Corta / Larga",
-                    title: "Mototaxi, Torito, Taxi y Grúas en vivo.",
-                    cta: "Pedir viaje",
-                    tab: "viajes" as PortalTab,
-                    img: "/images/categories/viajes.jpg",
-                    bg: "from-[#280119] to-[#54801A]/85",
-                  },
-                  {
-                    badge: "Súper & Premios",
-                    tag: "Ruleta TropiGO",
-                    title: "Compra en mercados, farmacias y gana premios.",
-                    cta: "Ver Súper",
-                    tab: "mercados" as PortalTab,
-                    img: "/images/categories/super.jpg",
-                    bg: "from-[#C84B09]/90 to-[#280119]",
-                  },
-                ].map((slide) => (
-                  <div
-                    key={slide.title}
-                    className={`flex w-[88%] shrink-0 snap-center items-center justify-between gap-3 rounded-2xl border border-white/15 bg-gradient-to-r ${slide.bg} p-4 shadow-lg sm:w-[420px]`}
-                  >
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-[#FFCB3D] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#280119]">
-                          {slide.badge}
-                        </span>
-                        <span className="text-[10px] font-bold text-[#9BC53D]">{slide.tag}</span>
-                      </div>
-                      <h2 className="font-display text-sm font-extrabold leading-snug text-white sm:text-base">
-                        {slide.title}
-                      </h2>
-                      <button
-                        onClick={() => goTab(slide.tab)}
-                        className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black text-[#280119] shadow-xs active:scale-95"
-                      >
-                        {slide.cta}
-                        <ArrowRight className="h-3.5 w-3.5 text-[#54801A]" />
-                      </button>
-                    </div>
-                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-white sm:h-24 sm:w-24">
-                      <img src={slide.img} alt={slide.title} className="h-full w-full object-cover" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </header>
 
       {/* ============================================================== */}
       {/* CUADRO FLOTANTE "CONFIRMAR UBICACIÓN" ESTILO PEDIDOSYA */}
       {/* ============================================================== */}
-      {!hasConfirmedLocation && !locationPopoverDismissed && !isAuthModalOpen && (
+      {!hasConfirmedLocation && !locationPopoverDismissed && !showPreLoginScreen && (
         <div className="relative z-30 mx-auto w-full max-w-2xl px-4 lg:max-w-6xl lg:px-6">
           <div className="relative -mt-2 max-w-[290px] rounded-2xl border border-[#E6D9C8] bg-white p-4 shadow-xl">
             <div className="absolute -top-2 left-6 h-4 w-4 rotate-45 border-l border-t border-[#E6D9C8] bg-white" />
@@ -2282,6 +2383,11 @@ export function PedirClient({
 
                 <button
                   onClick={() => {
+                    if (!isAuthenticated) {
+                      setPreLoginMode("REGISTER");
+                      setShowPreLoginScreen(true);
+                      return;
+                    }
                     if (!hasConfirmedLocation && !deliveryCoord) {
                       setIsAddressModalOpen(true);
                       return;
@@ -2291,7 +2397,9 @@ export function PedirClient({
                   }}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#54801A] py-4 text-sm font-black text-white shadow-lg transition-transform active:scale-[0.99]"
                 >
-                  {hasConfirmedLocation || deliveryCoord
+                  {!isAuthenticated
+                    ? "Inicia sesión o verifícate para pedir"
+                    : hasConfirmedLocation || deliveryCoord
                     ? `Confirmar pedido · ${formatBs(grandTotal)}`
                     : "Confirmar ubicación para pedir"}
                   <ArrowRight className="h-4 w-4" />
@@ -2558,88 +2666,59 @@ export function PedirClient({
         {/* VISTA 1: INICIO (HOME SUPER-APP PREMIUM) */}
         {/* ========================================================== */}
         {activeTab === "inicio" && (
-          <div className="space-y-6">
-            {/* Saludo y acceso a premios */}
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#C84B09]">
-                  Bienvenido a TropiGO
-                </p>
-                <h2 className="font-display text-xl font-bold leading-tight text-[#1E1620] sm:text-2xl">
-                  ¿Qué necesitas hoy en Ivirgarzama?
-                </h2>
-              </div>
-              <button
-                onClick={() => goTab("premios")}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F5C22B] text-[#402B42] shadow-md transition-transform active:scale-95"
-                title="Premios y ruletas"
-              >
-                <Gift className="h-5 w-5" />
-              </button>
+          <div className="space-y-7">
+            {/* Saludo */}
+            <div className="pt-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#004D2E]">
+                Ivirgarzama · 10–35 min
+              </p>
+              <h1 className="mt-1 font-display text-[26px] font-bold leading-[1.15] text-[#2A1B2C]">
+                ¿Qué pedimos hoy?
+              </h1>
+              <p className="mt-1 text-[13px] leading-snug text-[#7A6A75]">
+                Comida, mercado, viajes y envíos en un solo lugar.
+              </p>
             </div>
 
             {/* Servicios principales */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <button
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <ServiceTile
+                icon={<UtensilsCrossed className="h-5 w-5" />}
+                label="Delivery"
+                hint="Comida y farmacia"
+                tone="green"
                 onClick={() => goTab("delivery")}
-                className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#005A36] via-[#004D2E] to-[#402B42] p-4 text-left text-white shadow-lg transition-transform hover:-translate-y-0.5"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15">
-                  <UtensilsCrossed className="h-5 w-5 text-[#C8FDDE]" />
-                </span>
-                <h3 className="mt-3 text-sm font-black">Delivery</h3>
-                <p className="text-[10px] text-white/70">Comida y farmacia</p>
-                <ArrowRight className="absolute bottom-4 right-4 h-4 w-4 text-[#C8FDDE] transition-transform group-hover:translate-x-0.5" />
-              </button>
-
-              <button
+              />
+              <ServiceTile
+                icon={<Bike className="h-5 w-5" />}
+                label="Viajes"
+                hint="Moto y torito"
+                tone="yellow"
                 onClick={() => goTab("viajes")}
-                className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#573B59] via-[#402B42] to-[#2A1B2C] p-4 text-left text-white shadow-lg transition-transform hover:-translate-y-0.5"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F5C22B]/20">
-                  <Bike className="h-5 w-5 text-[#F5C22B]" />
-                </span>
-                <h3 className="mt-3 text-sm font-black">Viajes</h3>
-                <p className="text-[10px] text-white/70">Moto y torito</p>
-                <ArrowRight className="absolute bottom-4 right-4 h-4 w-4 text-[#F5C22B] transition-transform group-hover:translate-x-0.5" />
-              </button>
-
-              <button
+              />
+              <ServiceTile
+                icon={<Package className="h-5 w-5" />}
+                label="Envíos"
+                hint="Paquetes express"
+                tone="orange"
                 onClick={() => goTab("envios")}
-                className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#C84B09] via-[#B84308] to-[#9A3A06] p-4 text-left text-white shadow-lg transition-transform hover:-translate-y-0.5"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15">
-                  <Package className="h-5 w-5 text-[#FFEAD8]" />
-                </span>
-                <h3 className="mt-3 text-sm font-black">Envíos</h3>
-                <p className="text-[10px] text-white/75">Paquetes express</p>
-                <ArrowRight className="absolute bottom-4 right-4 h-4 w-4 text-[#FFEAD8] transition-transform group-hover:translate-x-0.5" />
-              </button>
-
-              <button
-                onClick={() => goTab("premios")}
-                className="group relative overflow-hidden rounded-3xl border border-[#E6D9C8] bg-[#FFFDF9] p-4 text-left shadow-lg transition-transform hover:-translate-y-0.5"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F5C22B] text-[#402B42]">
-                  <PartyPopper className="h-5 w-5" />
-                </span>
-                <h3 className="mt-3 text-sm font-black text-[#402B42]">Premios</h3>
-                <p className="text-[10px] text-[#786673]">Ruletas y sellos</p>
-                <ArrowRight className="absolute bottom-4 right-4 h-4 w-4 text-[#C84B09] transition-transform group-hover:translate-x-0.5" />
-              </button>
+              />
+              <ServiceTile
+                icon={<ShoppingBag className="h-5 w-5" />}
+                label="Súper"
+                hint="Mercado TropiGO"
+                tone="plum"
+                onClick={() => goTab("mercados")}
+              />
             </div>
 
-            {/* Categorías estilo PedidosYa con imágenes reales (sin emojis) */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-[#280119]">Explora por categoría</h3>
-                <button
-                  onClick={() => goTab("buscar")}
-                  className="text-[11px] font-bold text-[#54801A] hover:underline"
-                >
-                  Ver todo
-                </button>
-              </div>
+            {/* Categorías */}
+            <section className="space-y-3">
+              <SectionHeader
+                title="Categorías"
+                actionLabel="Ver todo"
+                onAction={() => goTab("buscar")}
+              />
               <div className="scrollbar-none -mx-4 flex items-start gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
                 {quickCategories.map((item, idx) => (
                   <button
@@ -2653,333 +2732,166 @@ export function PedirClient({
                         goTab("buscar");
                       }
                     }}
-                    className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
+                    className="group flex w-[68px] shrink-0 flex-col items-center gap-1.5 text-center"
                   >
-                    <div className="h-[72px] w-[72px] overflow-hidden rounded-2xl bg-[#F4F4F5] p-1 shadow-xs transition-all group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-[#54801A] group-active:scale-95">
+                    <span className="block h-16 w-16 overflow-hidden rounded-2xl border border-[#EDE4D7] bg-white p-1">
                       <img
                         src={item.image}
                         alt={item.label}
+                        loading="lazy"
                         className="h-full w-full rounded-xl object-cover"
                       />
-                    </div>
-                    <span className="line-clamp-2 text-[11px] font-bold leading-tight text-[#280119] group-hover:text-[#54801A]">
+                    </span>
+                    <span className="line-clamp-2 text-[11.5px] font-semibold leading-tight text-[#2A1B2C] group-active:text-[#004D2E]">
                       {item.label}
                     </span>
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Banner TropiGO Plus / Viajes */}
-            <button
-              onClick={() => goTab("viajes")}
-              className="group relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-3xl bg-[#402B42] p-4 text-left text-white shadow-lg transition-transform hover:scale-[1.01]"
-            >
-              <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[#F5C22B]/20 blur-2xl" />
-              <div className="relative z-10 space-y-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5C22B] px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-[#1E1620]">
-                  <Bike className="h-3 w-3" /> TropiGO Viajes
-                </span>
-                <h3 className="text-base font-black">Moto Flash & Torito en 3 min</h3>
-                <p className="text-[11px] text-white/65">
-                  Tarifa fija desde 10 Bs. · Conductores de Ivirgarzama
-                </p>
-              </div>
-              <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#F5C22B]">
-                <Navigation className="h-6 w-6" />
-              </span>
-            </button>
+            </section>
 
             {/* Locales populares */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-[#1E1620]">Los mejores de tu zona</h3>
-                <button
-                  onClick={() => goTab("buscar")}
-                  className="text-[11px] font-bold text-[#C84B09] hover:underline"
-                >
-                  Ver todos
-                </button>
-              </div>
-              <div className="scrollbar-none -mx-4 flex items-center gap-2.5 overflow-x-auto px-4 pb-2 lg:mx-0 lg:px-0">
-                {partnerBrands.map((brand) => (
-                  <button
-                    key={brand.id}
-                    onClick={() => openMerchantMenu(brand.id)}
-                    className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-[#E6D9C8] bg-white p-2.5 shadow-sm transition-all hover:border-[#C84B09]"
-                  >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F4ECF5] text-lg">
-                      {brand.logo}
-                    </span>
-                    <span className="text-left">
-                      <span className="block text-xs font-black leading-tight text-[#1E1620]">
-                        {brand.name}
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#786673]">
-                        <span className="font-bold text-[#9A5B00]">★ {brand.rating}</span>
-                        <span>•</span>
-                        <span>{brand.time}</span>
-                      </span>
-                    </span>
-                  </button>
+            <section className="space-y-3">
+              <SectionHeader
+                title="Cerca de ti"
+                subtitle="Locales abiertos en Ivirgarzama"
+                actionLabel="Ver todos"
+                onAction={() => goTab("delivery")}
+              />
+              <div className="space-y-2">
+                {merchants.slice(0, 4).map((merchant) => (
+                  <MerchantRow
+                    key={merchant.id}
+                    name={merchant.name}
+                    image={getMerchantCover(merchant)}
+                    rating={merchant.rating}
+                    meta={`25–35 min · Envío ${formatBs(defaultDeliveryFee)}`}
+                    description={merchant.description}
+                    onClick={() => openMerchantMenu(merchant.id)}
+                  />
                 ))}
               </div>
-            </div>
+            </section>
 
-            {/* Platos destacados */}
-            <div className="space-y-3">
-              <div className="flex items-end justify-between">
-                <div>
-                  <h3 className="text-sm font-black text-[#1E1620]">Platos destacados hoy</h3>
-                  <p className="text-[10px] text-[#786673]">Toca un plato para personalizarlo</p>
-                </div>
-                <button
-                  onClick={() => goTab("delivery")}
-                  className="text-[11px] font-bold text-[#C84B09] hover:underline"
-                >
-                  Ver menú
-                </button>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {featuredProducts.slice(0, 6).map(({ product, merchantName }) => (
-                  <button
+            {/* Recomendados */}
+            <section className="space-y-3">
+              <SectionHeader
+                title="Recomendados"
+                subtitle="Lo más pedido hoy en Ivirgarzama"
+                actionLabel="Ver menú"
+                onAction={() => goTab("delivery")}
+              />
+              <div className="grid grid-cols-2 gap-2.5">
+                {featuredProducts.slice(0, 4).map(({ product, merchantName }) => (
+                  <ProductCard
                     key={`${product.merchantId}-${product.id}`}
+                    name={product.name}
+                    image={getProductPhoto(product)}
+                    price={formatBs(product.price)}
+                    merchantName={merchantName}
                     onClick={() => openProductModal(product, merchantName)}
-                    className="group flex gap-3 rounded-2xl border border-[#E6D9C8] bg-white p-3 text-left shadow-sm transition-all hover:border-[#C84B09] hover:shadow-md"
-                  >
-                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
-                      <img
-                        src={getProductPhoto(product)}
-                        alt={product.name}
-                        className="h-full w-full object-contain p-1 transition-transform group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col justify-between">
-                      <div>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-[#C84B09]">
-                          {merchantName}
-                        </span>
-                        <h4 className="truncate text-xs font-black text-[#1E1620]">{product.name}</h4>
-                        <p className="line-clamp-1 text-[10px] text-[#786673]">
-                          {product.description || "Sabor del trópico"}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs font-black text-[#402B42]">
-                          {formatBs(product.price)}
-                        </span>
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#004D2E] text-white">
-                          <Plus className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                    </div>
-                  </button>
+                  />
                 ))}
               </div>
-            </div>
+            </section>
 
             {/* Promos */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-[#1E1620]">Promos para ti</h3>
+            {promoBanners[0] && (
+              <section className="space-y-3">
+                <SectionHeader
+                  title="Promos para ti"
+                  actionLabel="Ver promos"
+                  onAction={() => goTab("promos")}
+                />
                 <button
-                  onClick={() => goTab("promos")}
-                  className="text-[11px] font-bold text-[#C84B09] hover:underline"
+                  type="button"
+                  onClick={promoBanners[0].action}
+                  className="relative block h-36 w-full overflow-hidden rounded-2xl text-left"
                 >
-                  Ver promos
+                  <img
+                    src={promoBanners[0].img}
+                    alt={promoBanners[0].title}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-t from-[#2A1B2C]/85 via-[#2A1B2C]/25 to-transparent" />
+                  <span className="absolute inset-x-4 bottom-3 block text-white">
+                    <span className="inline-block rounded-md bg-[#F5C22B] px-2 py-0.5 text-[10.5px] font-bold text-[#2A1B2C]">
+                      {promoBanners[0].tag}
+                    </span>
+                    <span className="mt-1 block text-[15px] font-bold leading-snug">
+                      {promoBanners[0].title}
+                    </span>
+                    <span className="mt-0.5 line-clamp-1 block text-[12px] text-white/80">
+                      {promoBanners[0].desc}
+                    </span>
+                  </span>
                 </button>
-              </div>
-              <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:px-0">
-                {promoBanners.map((promo) => (
-                  <button
-                    key={promo.title}
-                    onClick={promo.action}
-                    className="relative h-40 w-64 shrink-0 overflow-hidden rounded-3xl text-left shadow-md"
-                  >
-                    <img src={promo.img} alt={promo.title} className="h-full w-full object-cover" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1E1620]/90 via-[#1E1620]/30 to-transparent" />
-                    <div className="absolute inset-x-3 bottom-3 text-white">
-                      <span className="rounded-full bg-[#F5C22B] px-2 py-0.5 text-[9px] font-black text-[#1E1620]">
-                        {promo.tag}
-                      </span>
-                      <h4 className="mt-1 text-sm font-black leading-tight">{promo.title}</h4>
-                      <p className="line-clamp-1 text-[10px] text-white/75">{promo.desc}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+              </section>
+            )}
           </div>
         )}
 
         {/* VISTA 2: DELIVERY (CATÁLOGO COMPLETO DE RESTAURANTES) */}
         {/* ========================================================== */}
         {activeTab === "delivery" && (
-          <div className="space-y-5">
-            {/* Filtros de Categorías horizontales */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4">
-              {categoryOptions.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => {
-                    setSelectedCategory(cat);
-                    setSearchQuery("");
-                  }}
-                  className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
-                    selectedCategory === cat && !searchQuery
-                      ? "bg-[#402B42] text-white shadow-sm"
-                      : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  {cat === "TODOS" ? "Todos los Comercios" : cat}
-                </button>
-              ))}
+          <div className="space-y-4">
+            <div className="pt-1">
+              <h1 className="font-display text-[24px] font-bold leading-tight text-[#2A1B2C]">
+                Delivery
+              </h1>
+              <p className="mt-0.5 text-[13px] text-[#7A6A75]">
+                {filteredMerchants.length}{" "}
+                {filteredMerchants.length === 1 ? "local abierto" : "locales abiertos"} en Ivirgarzama
+              </p>
             </div>
 
-            {/* Listado de Restaurantes y sus Productos */}
-            {filteredMerchants.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-12 text-center space-y-2">
-                <UtensilsCrossed className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="font-bold text-sm text-slate-700">No encontramos resultados</p>
-                <p className="text-xs text-slate-500">Prueba con otra palabra o categoría.</p>
-                <button
-                  onClick={() => {
-                    setSelectedCategory("TODOS");
-                    setSearchQuery("");
-                  }}
-                  className="mt-2 text-xs font-bold text-[#004D2E] underline"
-                >
-                  Ver todos los comercios
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {filteredMerchants.map((merchant) => (
-                  <div
-                    key={merchant.id}
-                    className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden"
+            {/* Filtros de categorías */}
+            <div className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1">
+              {categoryOptions.map((cat) => {
+                const isActive = selectedCategory === cat && !searchQuery;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      setSearchQuery("");
+                    }}
+                    className={`min-h-10 whitespace-nowrap rounded-full border px-4 text-[12.5px] font-bold transition-colors ${
+                      isActive
+                        ? "border-[#402B42] bg-[#402B42] text-white"
+                        : "border-[#EDE4D7] bg-white text-[#52434E]"
+                    }`}
                   >
-                    {/* Portada amplia del Comercio estilo PedidosYa */}
-                    <div className="relative h-32 sm:h-40 w-full overflow-hidden bg-slate-100">
-                      <img
-                        src={getMerchantCover(merchant)}
-                        alt={merchant.name}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                      
-                      {/* Badges superiores */}
-                      <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                        <span className="bg-[#004D2E] text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-sm">
-                          🛵 Envío {(business?.baseDeliveryFee ?? 5).toFixed(0)} Bs.
-                        </span>
-                      </div>
+                    {cat === "TODOS" ? "Todos" : cat}
+                  </button>
+                );
+              })}
+            </div>
 
-                      {/* Info inferior sobre la foto */}
-                      <div className="absolute bottom-3 left-4 right-4 text-white">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-black text-base sm:text-lg drop-shadow-sm">
-                            {merchant.name}
-                          </h3>
-                          <span className="bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                            ★ {merchant.rating.toFixed(1)}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-200 drop-shadow-sm line-clamp-1 mt-0.5">
-                          {merchant.description || "El sabor auténtico de Ivirgarzama"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Meta info del restaurante */}
-                    <div className="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        25-35 min aprox.
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-[#004D2E]" />
-                        {merchant.address || "Ivirgarzama"}
-                      </span>
-                    </div>
-
-                    {/* Grilla de Productos del Restaurante */}
-                    <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {merchant.products.map((product) => {
-                        const inCart = cart.find((it) => it.product.id === product.id);
-
-                        return (
-                          <div
-                            key={product.id}
-                            onClick={() => openProductModal(product, merchant.name)}
-                            className="cursor-pointer bg-slate-50/80 hover:bg-white rounded-2xl border border-slate-200/70 hover:border-[#004D2E] p-3 flex gap-3 transition-all duration-150"
-                          >
-                            <div className="w-20 h-20 rounded-xl overflow-hidden bg-white shrink-0">
-                              <img
-                                src={getProductPhoto(product)}
-                                alt={product.name}
-                                className="w-full h-full object-contain p-1"
-                              />
-                            </div>
-
-                            <div className="flex-1 flex flex-col justify-between min-w-0">
-                              <div>
-                                <h4 className="font-bold text-xs text-slate-900 truncate">
-                                  {product.name}
-                                </h4>
-                                {product.description && (
-                                  <p className="text-[10px] text-slate-500 line-clamp-2 mt-0.5">
-                                    {product.description}
-                                  </p>
-                                )}
-                              </div>
-
-                              <div className="flex items-center justify-between pt-1">
-                                <span className="font-black text-xs text-[#004D2E]">
-                                  {product.price.toFixed(2)} Bs.
-                                </span>
-
-                                {inCart ? (
-                                  <div
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="flex items-center gap-1.5 bg-white border border-[#004D2E] px-2 py-0.5 rounded-lg shadow-2xs"
-                                  >
-                                    <button
-                                      onClick={() => updateQuantity(product.id, -1)}
-                                      className="text-slate-600 hover:text-slate-900"
-                                    >
-                                      <Minus className="w-3 h-3" />
-                                    </button>
-                                    <span className="font-bold text-xs text-[#004D2E]">
-                                      {inCart.quantity}
-                                    </span>
-                                    <button
-                                      onClick={() => updateQuantity(product.id, 1)}
-                                      className="text-slate-600 hover:text-slate-900"
-                                    >
-                                      <Plus className="w-3 h-3" />
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      openProductModal(product, merchant.name);
-                                    }}
-                                    className="px-2.5 py-1 rounded-lg bg-[#004D2E] text-white font-bold text-[10px] flex items-center gap-1 hover:bg-[#004D2E] shadow-xs"
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                    <span>Pedir</span>
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+            {filteredMerchants.length === 0 ? (
+              <EmptyPanel
+                icon={<UtensilsCrossed className="h-5 w-5" />}
+                title="Sin resultados"
+                description="Prueba con otra palabra o cambia de categoría."
+                actionLabel="Ver todos los locales"
+                onAction={() => {
+                  setSelectedCategory("TODOS");
+                  setSearchQuery("");
+                }}
+              />
+            ) : (
+              <div className="space-y-2">
+                {filteredMerchants.map((merchant) => (
+                  <MerchantRow
+                    key={merchant.id}
+                    name={merchant.name}
+                    image={getMerchantCover(merchant)}
+                    rating={merchant.rating}
+                    meta={`25–35 min · Envío ${formatBs(defaultDeliveryFee)} · ${merchant.products.length} productos`}
+                    description={merchant.description}
+                    onClick={() => openMerchantMenu(merchant.id)}
+                  />
                 ))}
               </div>
             )}
@@ -4310,13 +4222,22 @@ export function PedirClient({
                     {customerPhone.trim() || "Agrega tu número de WhatsApp"}
                   </p>
                   <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#F5C22B] px-2.5 py-0.5 text-[10px] font-black text-[#1E1620]">
-                    {phoneVerified ? (
+                    {accountVerified || phoneVerified ? (
                       <>
-                        <ShieldCheck className="h-3 w-3" /> WhatsApp verificado
+                        <ShieldCheck className="h-3 w-3" />
+                        {phoneVerified
+                          ? "Cuenta verificada · WhatsApp"
+                          : verifiedChannel === "EMAIL"
+                          ? "Cuenta verificada · Correo"
+                          : "Cuenta verificada"}
+                      </>
+                    ) : isAuthenticated ? (
+                      <>
+                        <Sparkles className="h-3 w-3" /> Pendiente de verificación
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-3 w-3" /> Cliente TropiGO
+                        <Sparkles className="h-3 w-3" /> Modo invitado
                       </>
                     )}
                   </span>
@@ -4361,24 +4282,44 @@ export function PedirClient({
                 </div>
                 <span
                   className={`rounded-full px-2.5 py-1 text-[10px] font-black ${
-                    phoneVerified
+                    accountVerified || phoneVerified
                       ? "bg-[#F0FBF4] text-[#004D2E]"
                       : "bg-[#FFF8E1] text-[#9A5B00]"
                   }`}
                 >
-                  {phoneVerified ? "Verificado" : "Pendiente"}
+                  {accountVerified || phoneVerified ? "Verificado" : "Pendiente"}
                 </span>
               </div>
+
+              {!accountVerified && !phoneVerified && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreLoginMode(isAuthenticated ? "VERIFY_ONLY" : "REGISTER");
+                    setShowPreLoginScreen(true);
+                  }}
+                  className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] px-4 py-2.5 text-xs font-black text-white shadow-xs hover:bg-[#0A5A37]"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  {isAuthenticated
+                    ? "Verificar cuenta por WhatsApp o Correo"
+                    : "Iniciar sesión y verificar cuenta"}
+                </button>
+              )}
+
               <PhoneVerification
                 phone={customerPhone}
                 purpose="CUSTOMER"
                 verified={phoneVerified}
-                onVerified={() => setPhoneVerified(true)}
+                onVerified={() => {
+                  setPhoneVerified(true);
+                  setAccountVerified(true);
+                  setVerifiedChannel("WHATSAPP");
+                }}
               />
               <p className="mt-2 text-[10px] leading-snug text-[#A08F9C]">
-                Al verificar tu WhatsApp, tus pedidos, el seguimiento y la tarjeta de
-                fidelidad quedan asociados a tu número. Si cambias de número, vuelve a
-                verificarlo.
+                Al verificar tu cuenta con WhatsApp o Correo, tus pedidos, el seguimiento y
+                la tarjeta de fidelidad quedan protegidos y asociados a tu perfil.
               </p>
             </div>
 
@@ -4498,9 +4439,9 @@ export function PedirClient({
 
               <button
                 onClick={() => {
-                  setAuthDraftName(customerName);
-                  setAuthDraftPhone(customerPhone);
-                  setIsAuthModalOpen(true);
+                  setProfileDraftName(customerName);
+                  setProfileDraftPhone(customerPhone);
+                  setIsProfileModalOpen(true);
                 }}
                 className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#FFFDF9]"
               >
@@ -4519,6 +4460,51 @@ export function PedirClient({
                 </div>
                 <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
               </button>
+
+              {isAuthenticated ? (
+                <button
+                  onClick={() => void handleCustomerLogout()}
+                  className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-red-50/70"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-700">
+                      <LogOut className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h4 className="text-xs font-black text-red-700 sm:text-sm">
+                        Cerrar sesión
+                      </h4>
+                      <p className="text-[11px] text-[#786673]">
+                        Volver a la pantalla inicial de login
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setPreLoginMode("LOGIN");
+                    setShowPreLoginScreen(true);
+                  }}
+                  className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#FFFDF9]"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F0FBF4] text-[#004D2E]">
+                      <ShieldCheck className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h4 className="text-xs font-black text-[#004D2E] sm:text-sm">
+                        Iniciar sesión o verificar cuenta
+                      </h4>
+                      <p className="text-[11px] text-[#786673]">
+                        Ingresa con contraseña, WhatsApp o correo
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[#C9B9A5]" />
+                </button>
+              )}
 
               <a
                 href="/tropigo.apk"
@@ -5220,6 +5206,17 @@ export function PedirClient({
                           })
                         );
                       } catch {}
+                      if (isAuthenticated) {
+                        void fetch("/api/public/customer-auth/me", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            defaultAddress: poi,
+                            savedLatitude: finalCoord.lat,
+                            savedLongitude: finalCoord.lng,
+                          }),
+                        }).catch(() => {});
+                      }
                       setIsAddressModalOpen(false);
                     }}
                     className="px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:text-[#004D2E] flex items-center gap-1 border border-slate-200 transition-colors"
@@ -5253,118 +5250,23 @@ export function PedirClient({
                     })
                   );
                 } catch {}
+                if (isAuthenticated) {
+                  void fetch("/api/public/customer-auth/me", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      defaultAddress: finalAddress,
+                      savedLatitude: finalCoord.lat,
+                      savedLongitude: finalCoord.lng,
+                    }),
+                  }).catch(() => {});
+                }
                 setIsAddressModalOpen(false);
               }}
               className="w-full rounded-2xl bg-[#54801A] py-3.5 text-xs font-black text-white shadow-md hover:bg-[#466B15]"
             >
               Confirmar ubicación · Envío {formatBs(deliveryFee)}
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* ============================================================== */}
-      {/* 10. MODAL DE DATOS DEL CLIENTE (NOMBRE Y WHATSAPP) */}
-      {/* ============================================================== */}
-      {isAuthModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/65 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-          <div className="w-full max-w-md rounded-t-[2rem] bg-[#F6F2E7] p-6 shadow-2xl sm:rounded-3xl">
-            <div className="flex items-center justify-between pb-3">
-              <div className="flex items-center gap-2.5">
-                <TropiGOLogo size={40} />
-                <div>
-                  <p className="text-lg leading-none">
-                    <TropiGOWordmark dark />
-                  </p>
-                  <p className="text-[10px] font-semibold text-[#52434E]">
-                    Tu delivery tropical, rápido y fresco
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAuthModalOpen(false)}
-                className="rounded-full bg-white p-2 text-xs font-bold text-[#52434E] shadow-xs"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const finalName = authDraftName.trim() || "Cliente TropiGO";
-                const finalPhone = authDraftPhone.trim();
-                setCustomerName(finalName);
-                setRidePassengerName(finalName);
-                setCustomerPhone(finalPhone);
-                setRidePassengerPhone(finalPhone);
-                try {
-                  const prev = JSON.parse(
-                    window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
-                  );
-                  window.localStorage.setItem(
-                    CUSTOMER_STORAGE_KEY,
-                    JSON.stringify({
-                      ...prev,
-                      name: finalName,
-                      phone: finalPhone || prev.phone,
-                    })
-                  );
-                } catch {}
-                setIsAuthModalOpen(false);
-              }}
-              className="mt-2 space-y-3 text-xs"
-            >
-              <h3 className="text-base font-black text-[#280119]">
-                Tus datos para pedir
-              </h3>
-              <p className="text-[11px] leading-relaxed text-[#52434E]">
-                Te avisamos por WhatsApp cuando tu pedido esté en camino.
-              </p>
-
-              <div className="space-y-1">
-                <label className="font-bold text-[#280119]">Tu nombre</label>
-                <input
-                  type="text"
-                  required
-                  value={authDraftName}
-                  onChange={(e) => setAuthDraftName(e.target.value)}
-                  placeholder="Ej: Carlos Mendoza"
-                  className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-3 text-sm text-[#280119] outline-none focus:border-[#54801A]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-[#280119]">
-                  Tu WhatsApp
-                </label>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  required
-                  value={authDraftPhone}
-                  onChange={(e) => setAuthDraftPhone(e.target.value)}
-                  placeholder="Ej: 71234567"
-                  className="w-full rounded-xl border border-[#E6D9C8] bg-white px-3 py-3 text-sm text-[#280119] outline-none focus:border-[#54801A]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#54801A] px-4 py-3 text-sm font-black text-white shadow-md hover:bg-[#466B15]"
-              >
-                <MessageCircle className="h-4 w-4" />
-                Guardar y continuar
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsAuthModalOpen(false)}
-                className="w-full py-2 text-center text-[11px] font-bold text-[#786673] hover:text-[#280119]"
-              >
-                Ahora no
-              </button>
-            </form>
           </div>
         </div>
       )}
