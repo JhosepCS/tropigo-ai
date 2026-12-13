@@ -257,12 +257,21 @@ export async function getTrackingData(id: string): Promise<TrackingData | null> 
   const destLat = trip.destLat;
   const destLng = trip.destLng;
 
+  // Antes de recoger al pasajero, el ETA es lo que tarda el conductor en
+  // llegar al origen. Una vez en curso, es lo que falta para el destino.
+  const pickupPhase =
+    trip.status === "SOLICITADO" || trip.status === "CONDUCTOR_ASIGNADO";
+  const etaLat = pickupPhase ? trip.originLat : destLat;
+  const etaLng = pickupPhase ? trip.originLng : destLng;
+
   const liveDistance =
-    riderLat != null && riderLng != null && destLat != null && destLng != null
+    riderLat != null && riderLng != null && etaLat != null && etaLng != null
       ? estimarDistanciaRutaKm(
           { latitude: riderLat, longitude: riderLng },
-          { latitude: destLat, longitude: destLng }
+          { latitude: etaLat, longitude: etaLng }
         )
+      : pickupPhase
+      ? null
       : trip.distanceKm ?? null;
 
   const mapUrls = buildMapUrls({

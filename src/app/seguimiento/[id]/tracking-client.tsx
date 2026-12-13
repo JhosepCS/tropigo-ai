@@ -29,10 +29,10 @@ const WAITING_TIPS = [
 ];
 
 const RIDE_TIPS = [
-  "Estamos buscando al conductor más cercano. 🛵",
-  "El vehículo avanza en el mapa cada vez que comparte su GPS. 📍",
+  "El mapa te muestra dónde está tu conductor en tiempo real. 🛵",
+  "El vehículo avanza cada vez que comparte su GPS. 📍",
   "Comparte este seguimiento con quien te espera en el destino. 📲",
-  "Al terminar la carrera sumas un sello de fidelidad. 🎁",
+  "Mientras esperas, revisa tus premios y sellos en la app. 🎁",
   "Si necesitas ayuda, escríbenos por WhatsApp desde esta pantalla. 💬",
 ];
 

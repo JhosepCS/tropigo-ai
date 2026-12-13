@@ -71,6 +71,10 @@ export class WhatsAppAdapterFactory {
   private static buildWorkerProvider(): IWhatsAppProvider {
     const workerBase = getWorkerBaseUrl();
     const workerUrl = `${workerBase}/send-message`;
+    // Render y Vercel pueden guardar un salto de línea al final al pegar la
+    // variable. El worker ya lo ignora, pero el header HTTP no admite saltos,
+    // así que se envía siempre limpio.
+    const workerSecret = process.env.WORKER_SECRET?.trim();
 
     const sendViaWorker = async (to: string, text: string, buttons?: any[]): Promise<string> => {
       try {
@@ -78,9 +82,7 @@ export class WhatsAppAdapterFactory {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(process.env.WORKER_SECRET
-              ? { "x-worker-secret": process.env.WORKER_SECRET }
-              : {}),
+            ...(workerSecret ? { "x-worker-secret": workerSecret } : {}),
           },
           body: JSON.stringify({ phone: to, text, buttons }),
           signal: AbortSignal.timeout(10_000),
