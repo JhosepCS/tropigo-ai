@@ -620,6 +620,9 @@ export function PedirClient({
   const [trackingResult, setTrackingResult] = useState<TrackingResult | null>(null);
   const [isTrackingLoading, setIsTrackingLoading] = useState(false);
   const [trackingError, setTrackingError] = useState<string | null>(null);
+  const trackingIsRide = Boolean(
+    trackingResult && trackingResult.type.toLowerCase().startsWith("mototaxi")
+  );
 
   // Perfil real del cliente: nombre, dirección y estado de verificación.
   const loadAccountProfile = async (rawPhone: string) => {
@@ -3376,7 +3379,11 @@ export function PedirClient({
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {trackingResult.type}
+                        {trackingResult.type === "MOTOTAXI"
+                          ? "Mototaxi"
+                          : trackingResult.type === "DELIVERY"
+                          ? "Delivery"
+                          : trackingResult.type}
                       </p>
                       <h3 className="font-mono text-base font-black text-slate-900">
                         {trackingResult.code}
@@ -3422,6 +3429,8 @@ export function PedirClient({
                                 deliveryAddress ||
                                 "Destino de tu pedido",
                             }
+                          : trackingIsRide
+                          ? null
                           : deliveryCoord ||
                             {
                               lat: IVIRGARZAMA_CENTER.lat - 0.004,
@@ -3445,8 +3454,10 @@ export function PedirClient({
                       (trackingResult.rider.latitude == null ||
                         trackingResult.rider.longitude == null) && (
                         <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-800">
-                          La moto de {trackingResult.rider.name} aparecerá en el
-                          mapa cuando active su GPS en el panel de repartidor.
+                          {trackingIsRide ? "El vehículo" : "La moto"} de{" "}
+                          {trackingResult.rider.name} aparecerá en el mapa cuando
+                          active su GPS en el panel de{" "}
+                          {trackingIsRide ? "conductor" : "repartidor"}.
                         </p>
                       )}
                     {trackingResult.rider ? (
@@ -3474,8 +3485,8 @@ export function PedirClient({
                       </div>
                     ) : (
                       <p className="text-[11px] text-slate-500">
-                        Aún no hay un repartidor asignado. Te avisaremos por WhatsApp en cuanto uno
-                        acepte.
+                        Aún no hay un {trackingIsRide ? "conductor" : "repartidor"}{" "}
+                        asignado. Te avisaremos por WhatsApp en cuanto uno acepte.
                       </p>
                     )}
                   </div>
