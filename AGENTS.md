@@ -109,7 +109,9 @@ fidelidad con QR personal.
   comercio no tiene coordenadas, la ruta punteada se traza desde el vehículo
   hasta el destino. “Mis pedidos” muestra ese mismo mapa en vivo en cada pedido
   activo, y el rastreo por código usa el ID privado guardado en el historial
-  para mostrar la moto sin exponer datos en la búsqueda pública.
+  para mostrar la moto sin exponer datos en la búsqueda pública. Al solicitar
+  una carrera, la tarjeta de confirmación también muestra el mapa en vivo con
+  el conductor y su vehículo.
 - Los pedidos se resuelven por `comercioId` y `productoId` cuando están
   disponibles. `matchUnique` ignora el prefijo `[DEMO]` en ambos lados, así que
   tanto “[DEMO] Mandados Express TropiGO” como “Mandados Express TropiGO”

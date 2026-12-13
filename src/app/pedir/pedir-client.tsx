@@ -608,6 +608,12 @@ export function PedirClient({
   const [createdRideCode, setCreatedRideCode] = useState<string | null>(null);
   const [createdRideUrl, setCreatedRideUrl] = useState<string | null>(null);
   const [createdRideFare, setCreatedRideFare] = useState<number | null>(null);
+  const [createdRideTracking, setCreatedRideTracking] =
+    useState<TrackingResult | null>(null);
+  const createdRideId = useMemo(
+    () => extractOrderId(createdRideUrl ?? undefined),
+    [createdRideUrl]
+  );
 
   // Rastrear Pedido
   const [trackingCode, setTrackingCode] = useState(initialTrackingCode);
@@ -817,6 +823,41 @@ export function PedirClient({
       window.clearInterval(interval);
     };
   }, [trackingResult?.id, trackingResult?.status]);
+
+  // Tras pedir una carrera, muestra al conductor en el mismo mapa de la app.
+  useEffect(() => {
+    if (!createdRideId) {
+      setCreatedRideTracking(null);
+      return;
+    }
+    if (
+      createdRideTracking &&
+      FINAL_TRACKING_STATUSES.has(createdRideTracking.status)
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/public/tracking/${createdRideId}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const next = (await res.json()) as TrackingResult;
+        if (!cancelled) setCreatedRideTracking(next);
+      } catch {
+        // Se reintenta en el siguiente ciclo.
+      }
+    };
+
+    void load();
+    const interval = window.setInterval(load, 10_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [createdRideId, createdRideTracking?.status]);
 
   // 14 Categorías estilo PedidosYa con imágenes/ilustraciones reales (sin emojis)
   const quickCategories: Array<{
@@ -1358,6 +1399,7 @@ export function PedirClient({
         setCreatedRideCode(data.tripNumber);
         setCreatedRideUrl(data.urlSeguimiento ?? null);
         setCreatedRideFare(typeof data.fareAmount === "number" ? data.fareAmount : null);
+        setCreatedRideTracking(null);
       } else {
         const data = await res.json().catch(() => null);
         alert(data?.error || "Error al solicitar conductor.");
@@ -3001,6 +3043,64 @@ export function PedirClient({
                     <strong className="text-[#C84B09]">{formatBs(createdRideFare)}</strong>
                   </p>
                 )}
+
+                <div className="mt-4 overflow-hidden rounded-2xl border border-[#004D2E]/15 bg-white text-left">
+                  <IvirgarzamaInteractiveMap
+                    mode="tracking"
+                    heightClass="h-44 sm:h-52"
+                    origin={
+                      createdRideTracking?.originLat != null &&
+                      createdRideTracking?.originLng != null
+                        ? {
+                            lat: createdRideTracking.originLat,
+                            lng: createdRideTracking.originLng,
+                            label: createdRideTracking.originAddress || rideOrigin,
+                          }
+                        : rideOriginCoord
+                    }
+                    destination={
+                      createdRideTracking?.destinationLat != null &&
+                      createdRideTracking?.destinationLng != null
+                        ? {
+                            lat: createdRideTracking.destinationLat,
+                            lng: createdRideTracking.destinationLng,
+                            label:
+                              createdRideTracking.destinationAddress ||
+                              rideDestination,
+                          }
+                        : rideDestCoord
+                    }
+                    riderLocation={
+                      createdRideTracking?.rider?.latitude != null &&
+                      createdRideTracking?.rider?.longitude != null
+                        ? {
+                            lat: createdRideTracking.rider.latitude,
+                            lng: createdRideTracking.rider.longitude,
+                            label: `${createdRideTracking.rider.name} · ${createdRideTracking.rider.vehicleType}`,
+                          }
+                        : null
+                    }
+                    riderVehicleType={
+                      createdRideTracking?.rider?.vehicleType ?? rideVehicle
+                    }
+                  />
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold text-[#52434E]">
+                    <span>
+                      {createdRideTracking?.rider
+                        ? createdRideTracking.rider.latitude != null
+                          ? `${createdRideTracking.rider.name} va en camino · ${createdRideTracking.rider.plateNumber}`
+                          : `${createdRideTracking.rider.name} asignado · GPS pendiente`
+                        : "Buscando un conductor cerca de ti"}
+                    </span>
+                    {typeof createdRideTracking?.etaMinutes === "number" &&
+                      createdRideTracking.etaMinutes >= 0 && (
+                        <span className="shrink-0 font-black text-[#C84B09]">
+                          ~{createdRideTracking.etaMinutes} min
+                        </span>
+                      )}
+                  </div>
+                </div>
+
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
                   {createdRideUrl && (
                     <Link
@@ -3022,6 +3122,7 @@ export function PedirClient({
                       setCreatedRideCode(null);
                       setCreatedRideUrl(null);
                       setCreatedRideFare(null);
+                      setCreatedRideTracking(null);
                     }}
                     className="rounded-xl border border-[#E6D9C8] bg-white px-4 py-2.5 text-xs font-bold text-[#52434E]"
                   >
