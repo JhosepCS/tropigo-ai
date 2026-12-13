@@ -223,7 +223,7 @@ export function CustomerAuthGate({
       setInfoNotice(
         chosenChannel === "WHATSAPP"
           ? `Te enviamos un código de 6 dígitos a tu WhatsApp (${data.maskedTarget || phone}).`
-          : `Revisa tu correo (${data.maskedTarget || email}): puedes ingresar el código de 6 dígitos o confirmar el enlace recibido.`
+          : `Te enviamos un correo a ${data.maskedTarget || email}. Toca 'Confirm email address' en Gmail y luego presiona el botón verde aquí.`
       );
     } catch {
       setError("Sin conexión con el servidor. Intenta nuevamente.");
@@ -235,6 +235,35 @@ export function CustomerAuthGate({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await requestVerificationCode();
+  };
+
+  const handleVerifyEmailLink = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/public/customer-auth/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeToken,
+          channel: "EMAIL",
+          mode: "EMAIL_LINK_STATUS",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.user) {
+        setError(data?.error || "Aún no detectamos la confirmación en tu correo.");
+        return;
+      }
+      try {
+        window.sessionStorage.removeItem(PENDING_AUTH_KEY);
+      } catch {}
+      onAuthenticated(data.user as AuthenticatedCustomerUser);
+    } catch {
+      setError("Error de conexión al comprobar tu verificación.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -445,16 +474,44 @@ export function CustomerAuthGate({
                 </div>
               </div>
 
+              {verifyChannel === "EMAIL" && (
+                <div className="space-y-3 rounded-2xl border border-[#EDE4D7] bg-[#FAF7F2] p-3.5 text-xs">
+                  <p className="font-bold text-[#2A1B2C]">
+                    Pasos para verificar desde tu correo:
+                  </p>
+                  <ol className="list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-[#52434E]">
+                    <li>Abre el correo de Supabase Auth en tu bandeja y toca <strong>Confirm email address</strong> (o <strong>Log In</strong>).</li>
+                    <li>Si tu navegador intenta abrir <code>localhost:3000</code> y no carga, solo vuelve a esta pestaña o app.</li>
+                    <li>Presiona el botón verde de abajo para validar al instante.</li>
+                  </ol>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void handleVerifyEmailLink()}
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] text-sm font-black text-white shadow-md transition-colors hover:bg-[#0A5A37] disabled:opacity-60"
+                  >
+                    {loading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    {loading ? "Comprobando correo..." : "Ya toqué el enlace · Verificar ahora"}
+                  </button>
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[#2A1B2C]">
-                  Código de 6 dígitos
+                  {verifyChannel === "EMAIL"
+                    ? "O ingresa código de 6 dígitos (si tu correo lo muestra)"
+                    : "Código de 6 dígitos"}
                 </label>
                 <input
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={6}
-                  required
+                  required={verifyChannel === "WHATSAPP"}
                   value={otpCode}
                   onChange={(e) =>
                     setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
@@ -467,14 +524,22 @@ export function CustomerAuthGate({
               <button
                 type="submit"
                 disabled={loading || otpCode.length !== 6}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] text-sm font-black text-white shadow-md transition-colors hover:bg-[#0A5A37] disabled:opacity-60"
+                className={`flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-black shadow-md transition-colors disabled:opacity-60 ${
+                  verifyChannel === "EMAIL"
+                    ? "border border-[#004D2E] bg-white text-[#004D2E] hover:bg-[#F0FBF4]"
+                    : "bg-[#004D2E] text-white hover:bg-[#0A5A37]"
+                }`}
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <ShieldCheck className="h-4 w-4" />
                 )}
-                {loading ? "Verificando..." : "Verificar y entrar a TropiGO"}
+                {loading
+                  ? "Verificando..."
+                  : verifyChannel === "EMAIL"
+                  ? "Verificar con código de 6 dígitos"
+                  : "Verificar y entrar a TropiGO"}
               </button>
 
               <div className="flex items-center justify-between pt-1 text-[11px] font-bold">

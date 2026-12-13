@@ -30,6 +30,7 @@ export interface OtpChallengePayload {
   channel: "WHATSAPP" | "EMAIL";
   authProvider: CustomerAuthProvider;
   existingUserId?: string;
+  emailBaselineAt?: number;
 }
 
 export interface AuthChannelsStatus {
@@ -170,6 +171,7 @@ export async function signRegistrationDraft(input: {
   channel: "WHATSAPP" | "EMAIL";
   authProvider: CustomerAuthProvider;
   existingUserId?: string;
+  emailBaselineAt?: number;
 }): Promise<string> {
   const payload: OtpChallengePayload = {
     purpose: "tropigo_customer_otp",
@@ -180,6 +182,7 @@ export async function signRegistrationDraft(input: {
     channel: input.channel,
     authProvider: input.authProvider,
     existingUserId: input.existingUserId,
+    emailBaselineAt: input.emailBaselineAt,
   };
 
   return await new SignJWT({ ...payload })
@@ -429,6 +432,61 @@ export async function getAuthChannelsStatus(): Promise<AuthChannelsStatus> {
   };
 }
 
+/**
+ * Consulta la marca temporal de confirmación/acceso en Supabase Auth para detectar
+ * si el cliente hizo clic en el enlace enviado a su correo (incluso cuando la
+ * redirección final apunta a localhost en proyectos sin Redirect URL configurada).
+ */
+export async function getSupabaseAuthUserSnapshot(email: string): Promise<{
+  email: string;
+  emailConfirmedAt: number;
+  lastSignInAt: number;
+  maxAuthAt: number;
+} | null> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!supabaseUrl || !serviceRole) return null;
+
+  const cleanEmail = email.trim().toLowerCase();
+  try {
+    const res = await fetch(
+      `${supabaseUrl}/auth/v1/admin/users?filter=${encodeURIComponent(cleanEmail)}&per_page=10`,
+      {
+        headers: {
+          apikey: serviceRole,
+          Authorization: `Bearer ${serviceRole}`,
+        },
+        signal: AbortSignal.timeout(8000),
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    const users: any[] = Array.isArray(data?.users) ? data.users : [];
+    const match = users.find(
+      (u) => String(u?.email || "").trim().toLowerCase() === cleanEmail
+    );
+    if (!match) return null;
+
+    const confirmedAt = match.email_confirmed_at
+      ? Date.parse(match.email_confirmed_at) || 0
+      : 0;
+    const signInAt = match.last_sign_in_at
+      ? Date.parse(match.last_sign_in_at) || 0
+      : 0;
+
+    return {
+      email: cleanEmail,
+      emailConfirmedAt: confirmedAt,
+      lastSignInAt: signInAt,
+      maxAuthAt: Math.max(confirmedAt, signInAt),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function sendSupabaseEmailOtp(
   email: string,
   redirectTo: string
@@ -454,6 +512,7 @@ export async function sendSupabaseEmailOtp(
       body: JSON.stringify({
         email: email.trim().toLowerCase(),
         create_user: true,
+        email_redirect_to: redirectTo,
         data: { app: "TropiGO" },
       }),
       signal: AbortSignal.timeout(8000),

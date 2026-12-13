@@ -6,6 +6,7 @@ import { getAppUrl } from "@/lib/app-url";
 import { startPhoneVerification } from "@/lib/accounts/verification";
 import {
   CustomerAuthProvider,
+  getSupabaseAuthUserSnapshot,
   isValidCustomerEmail,
   normalizeBolivianPhone,
   parseVerificationMeta,
@@ -144,6 +145,10 @@ export async function POST(req: NextRequest) {
         ? await bcrypt.hash(password, 10)
         : matchedUser?.password || (await bcrypt.hash(`tgo_${Date.now()}`, 10));
 
+    const emailSnapshot =
+      channel === "EMAIL" ? await getSupabaseAuthUserSnapshot(email) : null;
+    const emailBaselineAt = emailSnapshot?.maxAuthAt || 0;
+
     const challengeToken = await signRegistrationDraft({
       name,
       phoneE164: phoneInfo.e164,
@@ -152,6 +157,7 @@ export async function POST(req: NextRequest) {
       channel,
       authProvider,
       existingUserId: session?.userId || matchedUser?.id,
+      emailBaselineAt,
     });
 
     if (channel === "WHATSAPP") {
@@ -196,7 +202,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Envío real por Correo (Supabase Auth OTP + enlace de verificación)
-    const redirectTo = `${getAppUrl()}/pedir?auth_callback=email`;
+    const redirectTo = `${getAppUrl()}/pedir`;
     const emailResult = await sendSupabaseEmailOtp(email, redirectTo);
     if (!emailResult.ok) {
       return NextResponse.json({
