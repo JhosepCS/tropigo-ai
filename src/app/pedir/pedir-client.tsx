@@ -286,17 +286,6 @@ function categoryEmoji(value: string): string {
   return "📦";
 }
 
-function merchantEmoji(merchant: Merchant): string {
-  const value = `${merchant.category} ${merchant.name}`.toLowerCase();
-  if (value.includes("farmacia") || value.includes("salud")) return "💊";
-  if (value.includes("pollo") || value.includes("broaster")) return "🍗";
-  if (value.includes("burger") || value.includes("hamburg")) return "🍔";
-  if (value.includes("helado") || value.includes("postre")) return "🍦";
-  if (value.includes("mercado") || value.includes("market") || value.includes("super")) return "🛒";
-  if (value.includes("mandado") || value.includes("envío") || value.includes("envio")) return "📦";
-  return "🍲";
-}
-
 type PortalTab =
   | "inicio"
   | "buscar"
@@ -482,7 +471,6 @@ export function PedirClient({
   const [marketCategory, setMarketCategory] = useState("TODOS");
   const [marketSort, setMarketSort] = useState<"default" | "price-asc" | "price-desc">("default");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderSubmitError, setOrderSubmitError] = useState<string | null>(null);
@@ -499,7 +487,7 @@ export function PedirClient({
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [accountVerified, setAccountVerified] = useState(false);
   const [verifiedChannel, setVerifiedChannel] = useState<string | null>(null);
-  const [showPreLoginScreen, setShowPreLoginScreen] = useState(true);
+  const [showPreLoginScreen, setShowPreLoginScreen] = useState(false);
   const [preLoginMode, setPreLoginMode] = useState<"LOGIN" | "REGISTER" | "VERIFY_ONLY">("LOGIN");
   const [authChannels, setAuthChannels] = useState<AuthChannelsInfo>({
     whatsappConnected: false,
@@ -847,7 +835,7 @@ export function PedirClient({
             }
           } else {
             setIsAuthenticated(false);
-            setShowPreLoginScreen(true);
+            setShowPreLoginScreen(false);
           }
         }
       } catch {
@@ -1058,22 +1046,6 @@ export function PedirClient({
     { label: "Grúa & Carga", image: "/images/categories/grua.svg", tab: "viajes" },
   ];
 
-  // Locales reales cargados desde la base de datos
-  const partnerBrands = useMemo(
-    () =>
-      merchants.slice(0, 6).map((merchant) => ({
-        id: merchant.id,
-        name: merchant.name.replace(/^\[DEMO\]\s*/i, ""),
-        time: merchant.category?.toLowerCase().includes("farmacia")
-          ? "15-25 min"
-          : "25-35 min",
-        rating: merchant.rating.toFixed(1),
-        logo: merchantEmoji(merchant),
-        category: merchant.category,
-      })),
-    [merchants]
-  );
-
   // Categorías reales disponibles en el catálogo
   const categoryOptions = useMemo(() => {
     const values = new Set<string>();
@@ -1238,7 +1210,6 @@ export function PedirClient({
       ];
     });
     setSelectedProductForModal(null);
-    setIsCartOpen(true);
   };
 
   const updateQuantity = (productId: string, delta: number) => {
@@ -1299,7 +1270,7 @@ export function PedirClient({
         item.quantity
       );
     });
-    setIsCartOpen(true);
+    goTab("carrito");
   };
 
   const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
@@ -1452,7 +1423,6 @@ export function PedirClient({
         persistOrders(nextOrders);
         setLastSentOrder(savedOrder);
         setIsOrderSentOpen(true);
-        setIsCartOpen(false);
         setIsCheckoutOpen(false);
         setCart([]);
         orderAttemptRef.current = null;
@@ -1533,7 +1503,6 @@ export function PedirClient({
 
     setLastSentOrder(savedOrder);
     setIsOrderSentOpen(true);
-    setIsCartOpen(false);
     setIsCheckoutOpen(false);
     setCart([]);
 
@@ -1888,30 +1857,33 @@ export function PedirClient({
       {/* ============================================================== */}
       {/* CUADRO FLOTANTE "CONFIRMAR UBICACIÓN" ESTILO PEDIDOSYA */}
       {/* ============================================================== */}
-      {!hasConfirmedLocation && !locationPopoverDismissed && !showPreLoginScreen && (
-        <div className="relative z-30 mx-auto w-full max-w-2xl px-4 lg:max-w-6xl lg:px-6">
-          <div className="relative -mt-2 max-w-[290px] rounded-2xl border border-[#E6D9C8] bg-white p-4 shadow-xl">
-            <div className="absolute -top-2 left-6 h-4 w-4 rotate-45 border-l border-t border-[#E6D9C8] bg-white" />
-            <h4 className="text-sm font-black leading-snug text-[#280119]">
-              Completa los detalles de tu ubicación
+      {activeTab === "inicio" &&
+        !hasConfirmedLocation &&
+        !locationPopoverDismissed &&
+        !showPreLoginScreen && (
+        <div className="relative z-30 mx-auto w-full max-w-2xl px-4 pt-3 lg:max-w-6xl lg:px-6">
+          <div className="max-w-[320px] rounded-2xl border border-[#EDE4D7] bg-white p-4">
+            <h4 className="flex items-center gap-2 text-[14px] font-bold leading-snug text-[#2A1B2C]">
+              <MapPin className="h-4 w-4 shrink-0 text-[#004D2E]" />
+              Confirma tu ubicación
             </h4>
-            <p className="mt-1 text-xs leading-relaxed text-[#52434E]">
-              Descubre locales cerca de ti, tarifas exactas y promociones en Ivirgarzama.
+            <p className="mt-1 text-[12.5px] leading-relaxed text-[#7A6A75]">
+              Así mostramos locales cerca de ti y calculamos el envío exacto.
             </p>
-            <div className="mt-3 flex items-center justify-end gap-2">
+            <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setIsAddressModalOpen(true)}
-                className="rounded-full bg-[#54801A] px-3.5 py-1.5 text-[11px] font-black text-white shadow-xs hover:bg-[#466B15]"
+                className="min-h-10 rounded-xl bg-[#004D2E] px-4 text-[12.5px] font-bold text-white"
               >
                 Elegir en mapa
               </button>
               <button
                 type="button"
                 onClick={() => setLocationPopoverDismissed(true)}
-                className="rounded-full px-3 py-1.5 text-[11px] font-black text-[#280119] hover:bg-[#F6F2E7]"
+                className="min-h-10 rounded-xl px-3 text-[12.5px] font-semibold text-[#52434E]"
               >
-                Entendido
+                Después
               </button>
             </div>
           </div>
@@ -1921,27 +1893,24 @@ export function PedirClient({
       {/* ============================================================== */}
       {/* 2. CUERPO PRINCIPAL */}
       {/* ============================================================== */}
-      <main className="relative z-20 mx-auto w-full max-w-2xl space-y-6 px-4 lg:max-w-6xl lg:px-6">
+      <main className="relative z-20 mx-auto w-full max-w-2xl space-y-6 px-4 pt-4 lg:max-w-6xl lg:px-6">
         {/* ========================================================== */}
         {/* VISTA: BUSCAR (EXPLORAR) */}
         {/* ========================================================== */}
         {activeTab === "buscar" && (
           <div className="space-y-5">
-            <div className="flex items-end justify-between gap-3 pt-1">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#C84B09]">
-                  Explorar
-                </p>
-                <h2 className="font-display text-2xl font-bold text-[#1E1620]">
-                  ¿Qué se te antoja hoy?
-                </h2>
-              </div>
-              <span className="shrink-0 rounded-full bg-[#F4ECF5] px-3 py-1 text-[10px] font-bold text-[#402B42]">
-                {merchants.length} locales
-              </span>
+            <div className="pt-1">
+              <h1 className="font-display text-[24px] font-bold leading-tight text-[#2A1B2C]">
+                Buscar
+              </h1>
+              <p className="mt-0.5 text-[13px] text-[#7A6A75]">
+                {searchQuery.trim()
+                  ? `${filteredMerchants.length} resultados para “${searchQuery.trim()}”`
+                  : `${merchants.length} locales abiertos en Ivirgarzama`}
+              </p>
             </div>
 
-            <div className="scrollbar-none -mx-1 flex items-center gap-2 overflow-x-auto px-1">
+            <div className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4">
               {[
                 { label: "Envío desde 10 Bs.", Icon: Bike },
                 { label: "Menos de 30 min", Icon: Clock },
@@ -1950,30 +1919,30 @@ export function PedirClient({
               ].map((chip) => {
                 const ChipIcon = chip.Icon;
                 return (
-                <span
-                  key={chip.label}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E6D9C8] bg-white px-3.5 py-2 text-[11px] font-bold text-[#280119] shadow-sm"
-                >
-                  <ChipIcon className="h-3.5 w-3.5 text-[#54801A]" />
-                  {chip.label}
-                </span>
+                  <span
+                    key={chip.label}
+                    className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white px-3.5 text-[12px] font-semibold text-[#52434E]"
+                  >
+                    <ChipIcon className="h-4 w-4 text-[#004D2E]" />
+                    {chip.label}
+                  </span>
                 );
               })}
             </div>
 
             {!searchQuery.trim() && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black text-[#1E1620]">Búsquedas recientes</h3>
-                  <span className="text-[10px] font-bold text-[#786673]">Toca para buscar</span>
-                </div>
+              <div className="space-y-2.5">
+                <SectionHeader
+                  title="Búsquedas frecuentes"
+                  subtitle="Toca una para buscar al instante"
+                />
                 <div className="flex flex-wrap gap-2">
                   {["Pizza artesanal", "Pollo a la brasa", "Helados", "Salteñas", "Farmacia"].map(
                     (term) => (
                       <button
                         key={term}
                         onClick={() => setSearchQuery(term)}
-                        className="rounded-full bg-[#F7EBD9] px-3.5 py-2 text-[11px] font-semibold text-[#573B59] transition-colors hover:bg-[#EFE0CB]"
+                        className="min-h-9 rounded-full bg-[#F2E9F3] px-3.5 text-[12.5px] font-semibold text-[#402B42]"
                       >
                         {term}
                       </button>
@@ -1997,82 +1966,58 @@ export function PedirClient({
                   }}
                   className="group flex flex-col items-center gap-1.5 text-center"
                 >
-                  <div className="aspect-square w-full overflow-hidden rounded-2xl bg-[#F4F4F5] p-1.5 shadow-xs transition-all group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-[#54801A] group-active:scale-95">
+                  <span className="block aspect-square w-full overflow-hidden rounded-xl border border-[#EDE4D7] bg-white p-1">
                     <img
                       src={item.image}
                       alt={item.label}
-                      className="h-full w-full rounded-xl object-cover"
+                      loading="lazy"
+                      className="h-full w-full rounded-lg object-cover"
                     />
-                  </div>
-                  <span className="text-[11px] font-bold leading-tight text-[#280119]">
+                  </span>
+                  <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-[#2A1B2C]">
                     {item.label}
                   </span>
                 </button>
               ))}
             </div>
 
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-black text-[#1E1620]">
-                  {searchQuery.trim() ? `Resultados para “${searchQuery.trim()}”` : "Los mejores de tu zona"}
-                </h3>
-                {searchQuery.trim() && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="text-[11px] font-bold text-[#C84B09] underline"
-                  >
-                    Limpiar
-                  </button>
-                )}
-              </div>
+            <section className="space-y-3">
+              <SectionHeader
+                title={searchQuery.trim() ? "Resultados" : "Los mejores de tu zona"}
+                subtitle={
+                  searchQuery.trim() ? "Locales y productos que coinciden" : "Abiertos ahora"
+                }
+                actionLabel={searchQuery.trim() ? "Limpiar" : undefined}
+                onAction={searchQuery.trim() ? () => setSearchQuery("") : undefined}
+              />
 
               {filteredMerchants.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-[#E6D9C8] bg-white p-10 text-center">
-                  <Search className="mx-auto h-8 w-8 text-[#C9B9A5]" />
-                  <p className="mt-2 text-sm font-bold text-[#52434E]">Sin resultados</p>
-                  <p className="text-xs text-[#786673]">Prueba con otro plato, local o categoría.</p>
-                </div>
+                <EmptyPanel
+                  icon={<Search className="h-5 w-5" />}
+                  title="Sin resultados"
+                  description="Prueba con otro plato, local o categoría."
+                  actionLabel="Limpiar búsqueda"
+                  onAction={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("TODOS");
+                  }}
+                />
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-2">
                   {filteredMerchants.map((merchant) => (
-                    <button
+                    <MerchantRow
                       key={merchant.id}
+                      name={merchant.name}
+                      image={getMerchantCover(merchant)}
+                      rating={merchant.rating}
+                      meta={`25–35 min · Envío ${formatBs(defaultDeliveryFee)} · ${merchant.products.length} productos`}
+                      description={merchant.description}
                       onClick={() => openMerchantMenu(merchant.id)}
-                      className="group overflow-hidden rounded-3xl border border-[#E6D9C8] bg-white text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
-                    >
-                      <div className="relative h-32 w-full overflow-hidden">
-                        <img
-                          src={getMerchantCover(merchant)}
-                          alt={merchant.name}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                        <span className="absolute left-3 top-3 rounded-full bg-[#F5C22B] px-2 py-0.5 text-[10px] font-black text-[#1E1620]">
-                          ★ {merchant.rating.toFixed(1)}
-                        </span>
-                        <span className="absolute bottom-2 right-3 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#402B42]">
-                          {merchant.products.length} productos
-                        </span>
-                      </div>
-                      <div className="space-y-1 p-3.5">
-                        <h4 className="truncate text-sm font-black text-[#1E1620]">{merchant.name}</h4>
-                        <p className="truncate text-[11px] text-[#786673]">
-                          {merchant.category} · {merchant.description || "Sabor de Ivirgarzama"}
-                        </p>
-                        <div className="flex items-center justify-between pt-1 text-[10px] font-bold text-[#52434E]">
-                          <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3 text-[#004D2E]" /> 25-35 min
-                          </span>
-                          <span className="flex items-center gap-1 text-[#004D2E]">
-                            <Truck className="h-3 w-3" /> Envío {formatBs(defaultDeliveryFee)}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
+                    />
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           </div>
         )}
 
@@ -2083,149 +2028,118 @@ export function PedirClient({
           <div className="space-y-4">
             <button
               onClick={() => goTab("buscar")}
-              className="flex items-center gap-1.5 text-xs font-bold text-[#52434E] hover:text-[#C84B09]"
+              className="flex min-h-9 items-center gap-1.5 text-[13px] font-bold text-[#7A6A75]"
             >
-              <ArrowLeft className="h-4 w-4" /> Volver a buscar
+              <ArrowLeft className="h-4 w-4" /> Volver
             </button>
 
             {!selectedMerchant ? (
-              <div className="rounded-3xl border border-dashed border-[#E6D9C8] bg-white p-10 text-center">
-                <StoreIcon className="mx-auto h-9 w-9 text-[#C9B9A5]" />
-                <p className="mt-2 text-sm font-bold text-[#52434E]">Elige un local para ver su menú</p>
-                <button
-                  onClick={() => goTab("buscar")}
-                  className="mt-3 rounded-full bg-[#C84B09] px-4 py-2 text-xs font-black text-white"
-                >
-                  Explorar locales
-                </button>
-              </div>
+              <EmptyPanel
+                icon={<StoreIcon className="h-5 w-5" />}
+                title="Elige un local"
+                description="Abre un comercio para ver sus productos y precios."
+                actionLabel="Explorar locales"
+                onAction={() => goTab("delivery")}
+              />
             ) : (
               <>
-                <div className="overflow-hidden rounded-[1.75rem] border border-[#E6D9C8] bg-white shadow-sm">
-                  <div className="relative h-44 w-full sm:h-56">
+                {/* Cabecera del local */}
+                <div className="overflow-hidden rounded-2xl border border-[#EDE4D7] bg-white">
+                  <div className="relative h-36 w-full sm:h-44">
                     <img
                       src={getMerchantCover(selectedMerchant)}
                       alt={selectedMerchant.name}
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1E1620]/85 via-[#1E1620]/20 to-transparent" />
-                    <div className="absolute left-4 top-4 flex gap-2">
-                      <button
-                        onClick={() => goTab("buscar")}
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#402B42] shadow"
-                      >
-                        <ArrowLeft className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="absolute bottom-4 left-4 right-4 text-white">
-                      <span className="rounded-full bg-[#F5C22B] px-2 py-0.5 text-[10px] font-black text-[#1E1620]">
-                        ★ {selectedMerchant.rating.toFixed(1)}
-                      </span>
-                      <h2 className="mt-1.5 font-display text-2xl font-bold leading-tight">
-                        {selectedMerchant.name}
-                      </h2>
-                      <p className="line-clamp-1 text-xs text-white/80">
-                        {selectedMerchant.description || "El sabor auténtico de Ivirgarzama"}
-                      </p>
-                    </div>
                   </div>
-
-                  <div className="grid grid-cols-3 divide-x divide-[#E6D9C8] bg-[#FFFDF9] text-center">
-                    <div className="p-3">
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#786673]">Entrega</p>
-                      <p className="text-xs font-black text-[#402B42]">25-35 min</p>
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <h1 className="font-display text-[22px] font-bold leading-tight text-[#2A1B2C]">
+                        {selectedMerchant.name}
+                      </h1>
+                      <span className="flex shrink-0 items-center gap-1 rounded-md bg-[#FDF2CC] px-2 py-1 text-[12px] font-bold text-[#7A5200]">
+                        <Star className="h-3.5 w-3.5 fill-current" />
+                        {selectedMerchant.rating.toFixed(1)}
+                      </span>
                     </div>
-                    <div className="p-3">
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#786673]">Envío</p>
-                      <p className="text-xs font-black text-[#004D2E]">{formatBs(defaultDeliveryFee)}</p>
-                    </div>
-                    <div className="p-3">
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#786673]">Mínimo</p>
-                      <p className="text-xs font-black text-[#402B42]">Bs. 15</p>
+                    {selectedMerchant.description && (
+                      <p className="mt-1 text-[12.5px] leading-snug text-[#7A6A75]">
+                        {selectedMerchant.description}
+                      </p>
+                    )}
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#52434E]">
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-4 w-4 text-[#7A6A75]" /> 25–35 min
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Bike className="h-4 w-4 text-[#7A6A75]" /> Envío{" "}
+                        {formatBs(defaultDeliveryFee)}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-4 w-4 text-[#7A6A75]" />
+                        {selectedMerchant.address || "Ivirgarzama"}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="scrollbar-none flex items-center gap-2 overflow-x-auto pb-1">
+                {/* Categorías del menú */}
+                <div className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1">
                   {["DESTACADOS", ...Array.from(new Set(selectedMerchant.products.map((p) => p.category).filter(Boolean) as string[]))].map(
-                    (cat) => (
-                      <button
-                        key={cat}
-                        onClick={() => setMenuCategory(cat)}
-                        className={`shrink-0 rounded-full px-4 py-2 text-[11px] font-black transition-all ${
-                          menuCategory === cat
-                            ? "bg-[#402B42] text-white shadow-sm"
-                            : "border border-[#E6D9C8] bg-white text-[#52434E]"
-                        }`}
-                      >
-                        {cat === "DESTACADOS" ? "Destacados" : cat}
-                      </button>
-                    )
+                    (cat) => {
+                      const isActive = menuCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          onClick={() => setMenuCategory(cat)}
+                          className={`min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-[12.5px] font-bold transition-colors ${
+                            isActive
+                              ? "border-[#402B42] bg-[#402B42] text-white"
+                              : "border-[#EDE4D7] bg-white text-[#52434E]"
+                          }`}
+                        >
+                          {cat === "DESTACADOS" ? "Destacados" : cat}
+                        </button>
+                      );
+                    }
                   )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                {/* Productos */}
+                <div className="space-y-2">
                   {selectedMerchant.products
                     .filter((p) => menuCategory === "DESTACADOS" || p.category === menuCategory)
                     .map((product) => {
                       const inCart = cart.find((it) => it.product.id === product.id);
                       return (
-                        <div
+                        <ProductRow
                           key={product.id}
-                          onClick={() => openProductModal(product, selectedMerchant.name)}
-                          className="flex cursor-pointer gap-3 rounded-2xl border border-[#E6D9C8] bg-white p-3 shadow-sm transition-all hover:border-[#C84B09] hover:shadow-md"
-                        >
-                          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
-                            <img
-                              src={getProductPhoto(product)}
-                              alt={product.name}
-                              className="h-full w-full object-contain p-1"
-                            />
-                          </div>
-                          <div className="flex min-w-0 flex-1 flex-col justify-between">
-                            <div>
-                              <h4 className="truncate text-xs font-black text-[#1E1620]">{product.name}</h4>
-                              <p className="line-clamp-2 text-[10px] text-[#786673]">
-                                {product.description || "Preparado al momento en Ivirgarzama"}
-                              </p>
-                            </div>
-                            <div className="flex items-center justify-between pt-1">
-                              <span className="text-xs font-black text-[#C84B09]">
-                                {formatBs(product.price)}
-                              </span>
-                              {inCart ? (
-                                <span className="rounded-lg border border-[#004D2E] bg-[#F0FBF4] px-2 py-0.5 text-[10px] font-black text-[#004D2E]">
-                                  {inCart.quantity} en carrito
-                                </span>
-                              ) : (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openProductModal(product, selectedMerchant.name);
-                                  }}
-                                  className="flex items-center gap-1 rounded-full bg-[#004D2E] px-2.5 py-1 text-[10px] font-black text-white"
-                                >
-                                  <Plus className="h-3 w-3" /> Agregar
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                          name={product.name}
+                          image={getProductPhoto(product)}
+                          price={formatBs(product.price)}
+                          description={product.description}
+                          quantity={inCart?.quantity ?? 0}
+                          onOpen={() => openProductModal(product, selectedMerchant.name)}
+                          onAdd={() => openProductModal(product, selectedMerchant.name)}
+                          onDecrease={() => updateQuantity(product.id, -1)}
+                          onIncrease={() => updateQuantity(product.id, 1)}
+                        />
                       );
                     })}
                 </div>
 
-                {cart.length > 0 && (
-                  <button
-                    onClick={() => goTab("carrito")}
-                    className="sticky bottom-20 z-30 flex w-full items-center justify-between rounded-2xl bg-[#402B42] px-4 py-3.5 text-white shadow-2xl lg:bottom-4"
-                  >
-                    <span className="flex items-center gap-2 text-xs font-black">
-                      <ShoppingBag className="h-4 w-4" /> {totalItemsCount} productos · Ver carrito
-                    </span>
-                    <span className="text-sm font-black text-[#F5C22B]">{formatBs(subtotal)}</span>
-                  </button>
-                )}
+                <button
+                  onClick={() => goTab("carrito")}
+                  className={`sticky bottom-20 z-30 flex w-full items-center justify-between rounded-2xl bg-[#004D2E] px-4 py-3.5 text-white shadow-lg lg:bottom-4 ${
+                    cart.length === 0 ? "hidden" : ""
+                  }`}
+                >
+                  <span className="flex items-center gap-2 text-[13.5px] font-bold">
+                    <ShoppingBag className="h-4 w-4" /> {totalItemsCount}{" "}
+                    {totalItemsCount === 1 ? "producto" : "productos"} · Ver carrito
+                  </span>
+                  <span className="text-[15px] font-black">{formatBs(subtotal)}</span>
+                </button>
               </>
             )}
           </div>
@@ -2236,16 +2150,20 @@ export function PedirClient({
         {/* ========================================================== */}
         {activeTab === "carrito" && (
           <div className="space-y-4">
-            <div className="flex items-end justify-between">
+            <div className="flex items-end justify-between gap-3 pt-1">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#C84B09]">
+                <h1 className="font-display text-[24px] font-bold leading-tight text-[#2A1B2C]">
                   Tu pedido
+                </h1>
+                <p className="mt-0.5 text-[13px] text-[#7A6A75]">
+                  {cart.length === 0
+                    ? "Aún no agregaste productos"
+                    : `${cart.length} ${cart.length === 1 ? "producto" : "productos"} · ${formatBs(subtotal)}`}
                 </p>
-                <h2 className="font-display text-2xl font-bold text-[#1E1620]">Carrito y pago</h2>
               </div>
               <button
-                onClick={() => goTab("buscar")}
-                className="text-[11px] font-bold text-[#402B42] underline"
+                onClick={() => goTab("delivery")}
+                className="shrink-0 text-[12.5px] font-bold text-[#004D2E]"
               >
                 Seguir comprando
               </button>
@@ -2253,92 +2171,94 @@ export function PedirClient({
 
             <button
               onClick={() => setIsAddressModalOpen(true)}
-              className="flex w-full items-center gap-3 rounded-2xl border border-[#E6D9C8] bg-white p-4 text-left shadow-sm"
+              className="flex w-full items-center gap-3 rounded-2xl border border-[#EDE4D7] bg-white p-3.5 text-left"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F4ECF5] text-[#402B42]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3EC] text-[#004D2E]">
                 <MapPin className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#786673]">
+                <span className="block text-[10.5px] font-bold uppercase tracking-wide text-[#7A6A75]">
                   Entregar en
                 </span>
-                <span className="block truncate text-xs font-black text-[#1E1620]">
+                <span className="block truncate text-[13.5px] font-bold text-[#2A1B2C]">
                   {deliveryAddress.trim() || "Elige tu dirección de entrega"}
                 </span>
-                <span className="block truncate text-[10px] text-[#786673]">
+                <span className="block truncate text-[12px] text-[#7A6A75]">
                   {referencePoint.trim() || "Agrega una referencia para el repartidor"}
                 </span>
               </span>
-              <Pencil className="h-4 w-4 text-[#C84B09]" />
+              <Pencil className="h-4 w-4 shrink-0 text-[#7A6A75]" />
             </button>
 
             {cart.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-[#E6D9C8] bg-white p-10 text-center">
-                <ShoppingBag className="mx-auto h-10 w-10 text-[#C9B9A5]" />
-                <p className="mt-2 text-sm font-bold text-[#52434E]">Tu carrito está vacío</p>
-                <p className="text-xs text-[#786673]">Agrega platos o productos para comenzar.</p>
-                <button
-                  onClick={() => goTab("delivery")}
-                  className="mt-3 rounded-full bg-[#C84B09] px-5 py-2.5 text-xs font-black text-white"
-                >
-                  Ver locales
-                </button>
-              </div>
+              <EmptyPanel
+                icon={<ShoppingBag className="h-5 w-5" />}
+                title="Tu carrito está vacío"
+                description="Agrega productos de los locales de Ivirgarzama para comenzar."
+                actionLabel="Ver locales"
+                onAction={() => goTab("delivery")}
+              />
             ) : (
               <>
                 <div className="space-y-2">
                   {cart.map((item) => (
                     <div
                       key={item.product.id}
-                      className="flex items-center gap-3 rounded-2xl border border-[#E6D9C8] bg-white p-3 shadow-sm"
+                      className="flex items-center gap-3 rounded-2xl border border-[#EDE4D7] bg-white p-2.5"
                     >
-                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#F7EBD9]">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#FAF7F2] p-1">
                         <img
                           src={getProductPhoto(item.product)}
                           alt={item.product.name}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-black text-[#1E1620]">{item.product.name}</p>
-                        <p className="truncate text-[10px] text-[#786673]">{item.merchantName}</p>
+                        <p className="truncate text-[13.5px] font-bold text-[#2A1B2C]">
+                          {item.product.name}
+                        </p>
+                        <p className="truncate text-[11.5px] text-[#7A6A75]">{item.merchantName}</p>
                         {item.notes && (
-                          <p className="truncate text-[10px] italic text-[#9A5B00]">Nota: {item.notes}</p>
+                          <p className="truncate text-[11px] italic text-[#7A6A75]">
+                            {item.notes}
+                          </p>
                         )}
-                        <p className="text-xs font-black text-[#C84B09]">
+                        <p className="mt-0.5 text-[13.5px] font-black text-[#004D2E]">
                           {formatBs(item.product.price * item.quantity)}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5 rounded-lg border border-[#E6D9C8] bg-[#FFFDF9] px-2 py-1">
-                        <button onClick={() => updateQuantity(item.product.id, -1)} className="text-[#52434E]">
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="min-w-4 text-center text-xs font-black">{item.quantity}</span>
-                        <button onClick={() => updateQuantity(item.product.id, 1)} className="text-[#52434E]">
-                          <Plus className="h-3 w-3" />
+                      <div className="flex flex-col items-end gap-1.5">
+                        <QtyStepper
+                          quantity={item.quantity}
+                          onDecrease={() => updateQuantity(item.product.id, -1)}
+                          onIncrease={() => updateQuantity(item.product.id, 1)}
+                          min={1}
+                        />
+                        <button
+                          onClick={() => removeFromCart(item.product.id)}
+                          className="flex items-center gap-1 text-[11px] font-semibold text-[#A91D48]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Quitar
                         </button>
                       </div>
-                      <button onClick={() => removeFromCart(item.product.id)} className="p-1 text-[#A91D48]">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
                     </div>
                   ))}
                 </div>
 
                 {promotions.length > 0 && (
-                  <div className="rounded-2xl border border-dashed border-[#C84B09]/40 bg-[#FFF3E8] p-3">
-                    <p className="flex items-center gap-1.5 text-[11px] font-black text-[#9A3A06]">
-                      <Ticket className="h-3.5 w-3.5" /> Cupón disponible
+                  <div className="rounded-xl border border-[#EDE4D7] bg-[#FDF2CC] p-3">
+                    <p className="flex items-center gap-1.5 text-[12px] font-bold text-[#7A5200]">
+                      <Ticket className="h-4 w-4" /> {promotions[0].title}
                     </p>
-                    <p className="text-[10px] text-[#786673]">
-                      {promotions[0].title} · Código{" "}
-                      <strong className="font-mono text-[#C84B09]">{promotions[0].code}</strong>
+                    <p className="mt-0.5 text-[11.5px] text-[#7A5200]/80">
+                      Código <strong className="font-mono">{promotions[0].code}</strong> · se aplica
+                      al confirmar
                     </p>
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
-                  <div className="space-y-1.5 text-xs text-[#52434E]">
+                <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
+                  <div className="space-y-2 text-[13px] text-[#52434E]">
                     <div className="flex justify-between">
                       <span>Subtotal</span>
                       <span>{formatBs(subtotal)}</span>
@@ -2347,66 +2267,62 @@ export function PedirClient({
                       <span>Envío {selectedZone ? `· ${selectedZone.name}` : ""}</span>
                       <span>{formatBs(deliveryFee)}</span>
                     </div>
-                    <div className="flex justify-between border-t border-[#E6D9C8] pt-2 text-sm font-black text-[#1E1620]">
-                      <span>Total estimado</span>
-                      <span className="text-[#C84B09]">{formatBs(grandTotal)}</span>
+                    <div className="flex justify-between border-t border-[#EDE4D7] pt-2 text-[15px] font-black text-[#2A1B2C]">
+                      <span>Total</span>
+                      <span>{formatBs(grandTotal)}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setPaymentMethod("EFECTIVO")}
-                    className={`rounded-2xl border p-3 text-left transition-all ${
-                      paymentMethod === "EFECTIVO"
-                        ? "border-[#004D2E] bg-[#F0FBF4]"
-                        : "border-[#E6D9C8] bg-white"
-                    }`}
-                  >
-                    <Wallet className="h-4 w-4 text-[#004D2E]" />
-                    <p className="mt-1 text-xs font-black text-[#1E1620]">Efectivo</p>
-                    <p className="text-[10px] text-[#786673]">Al recibir</p>
-                  </button>
-                  <button
-                    onClick={() => setPaymentMethod("QR_BANCO")}
-                    className={`rounded-2xl border p-3 text-left transition-all ${
-                      paymentMethod === "QR_BANCO"
-                        ? "border-[#004D2E] bg-[#F0FBF4]"
-                        : "border-[#E6D9C8] bg-white"
-                    }`}
-                  >
-                    <QrCode className="h-4 w-4 text-[#004D2E]" />
-                    <p className="mt-1 text-xs font-black text-[#1E1620]">QR Simple</p>
-                    <p className="text-[10px] text-[#786673]">Pago digital</p>
-                  </button>
+                <div>
+                  <p className="mb-2 text-[13px] font-bold text-[#2A1B2C]">Forma de pago</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setPaymentMethod("EFECTIVO")}
+                      className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left transition-colors ${
+                        paymentMethod === "EFECTIVO"
+                          ? "border-[#004D2E] bg-[#EAF3EC]"
+                          : "border-[#EDE4D7] bg-white"
+                      }`}
+                    >
+                      <Wallet className="h-5 w-5 shrink-0 text-[#004D2E]" />
+                      <span>
+                        <span className="block text-[13px] font-bold text-[#2A1B2C]">Efectivo</span>
+                        <span className="block text-[11px] text-[#7A6A75]">Al recibir</span>
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => setPaymentMethod("QR_BANCO")}
+                      className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left transition-colors ${
+                        paymentMethod === "QR_BANCO"
+                          ? "border-[#004D2E] bg-[#EAF3EC]"
+                          : "border-[#EDE4D7] bg-white"
+                      }`}
+                    >
+                      <QrCode className="h-5 w-5 shrink-0 text-[#004D2E]" />
+                      <span>
+                        <span className="block text-[13px] font-bold text-[#2A1B2C]">QR Simple</span>
+                        <span className="block text-[11px] text-[#7A6A75]">Pago digital</span>
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      setPreLoginMode("REGISTER");
-                      setShowPreLoginScreen(true);
-                      return;
-                    }
-                    if (!hasConfirmedLocation && !deliveryCoord) {
-                      setIsAddressModalOpen(true);
-                      return;
-                    }
-                    setIsCheckoutOpen(true);
-                    setOrderSubmitError(null);
-                  }}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#54801A] py-4 text-sm font-black text-white shadow-lg transition-transform active:scale-[0.99]"
-                >
-                  {!isAuthenticated
-                    ? "Inicia sesión o verifícate para pedir"
-                    : hasConfirmedLocation || deliveryCoord
-                    ? `Confirmar pedido · ${formatBs(grandTotal)}`
-                    : "Confirmar ubicación para pedir"}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <p className="text-center text-[10px] text-[#786673]">
-                  TropiBot valida precios, envío y disponibilidad antes de confirmar.
-                </p>
+                <div className="sticky bottom-20 z-30 space-y-2 lg:bottom-4">
+                  <button
+                    onClick={() => {
+                      setIsCheckoutOpen(true);
+                      setOrderSubmitError(null);
+                    }}
+                    className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-[#004D2E] px-4 py-3.5 text-white"
+                  >
+                    <span className="text-[14.5px] font-bold">Confirmar pedido</span>
+                    <span className="text-[14.5px] font-black">{formatBs(grandTotal)}</span>
+                  </button>
+                  <p className="text-center text-[11px] leading-snug text-[#7A6A75]">
+                    Pide como invitado. Solo necesitamos tu nombre y WhatsApp al confirmar.
+                  </p>
+                </div>
               </>
             )}
           </div>
@@ -4553,97 +4469,84 @@ export function PedirClient({
       {/* 3. MODAL DE PRODUCTO ESTILO PEDIDOSYA (FOTO + NOTAS AL CHEF + EXTRA) */}
       {/* ============================================================== */}
       {selectedProductForModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
-            {/* Foto grande superior con botón de cerrar */}
-            <div className="relative h-48 sm:h-56 w-full bg-white">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+          <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-3xl">
+            <div className="flex justify-center pt-2.5">
+              <span className="h-1 w-10 rounded-full bg-[#E3D8CE]" />
+            </div>
+
+            <div className="relative h-40 w-full shrink-0 bg-[#FAF7F2] sm:h-48">
               <img
                 src={getProductPhoto(selectedProductForModal.product)}
                 alt={selectedProductForModal.product.name}
-                className="w-full h-full object-contain p-4"
+                className="h-full w-full object-contain p-4"
               />
               <button
                 onClick={() => setSelectedProductForModal(null)}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white font-black flex items-center justify-center text-sm transition-colors"
+                aria-label="Cerrar"
+                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-[#EDE4D7] bg-white text-[#402B42]"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
-              <div className="absolute bottom-3 left-3">
-                <span className="bg-[#402B42] text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">
-                  {selectedProductForModal.merchantName}
-                </span>
-              </div>
             </div>
 
-            {/* Contenido del modal */}
-            <div className="p-5 space-y-4 overflow-y-auto flex-1">
+            <div className="flex-1 space-y-4 overflow-y-auto p-4">
               <div>
-                <h3 className="font-black text-lg text-slate-900 leading-tight">
+                <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[#7A6A75]">
+                  {selectedProductForModal.merchantName}
+                </p>
+                <h2 className="mt-1 font-display text-[21px] font-bold leading-tight text-[#2A1B2C]">
                   {selectedProductForModal.product.name}
-                </h3>
-                <p className="font-black text-base text-[#004D2E] mt-1">
-                  {selectedProductForModal.product.price.toFixed(2)} Bs.
+                </h2>
+                <p className="mt-1 text-[19px] font-black text-[#004D2E]">
+                  {formatBs(selectedProductForModal.product.price)}
                 </p>
                 {selectedProductForModal.product.description && (
-                  <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#7A6A75]">
                     {selectedProductForModal.product.description}
                   </p>
                 )}
               </div>
 
-              {/* Instrucciones para la cocina */}
-              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="modalNotes"
-                  className="text-xs font-bold text-slate-700 flex items-center justify-between"
+                  className="flex items-center justify-between text-[12.5px] font-bold text-[#2A1B2C]"
                 >
-                  <span>Notas especiales para el restaurante</span>
-                  <span className="text-[10px] font-normal text-slate-400">Opcional</span>
+                  <span>Notas para el local</span>
+                  <span className="text-[11px] font-medium text-[#9A8C95]">Opcional</span>
                 </label>
                 <textarea
                   id="modalNotes"
                   name="modalNotes"
                   rows={2}
-                  placeholder="Ej: Sin cebolla, bien tostado, con harto llajwa..."
+                  placeholder="Ej: sin cebolla, bien tostado…"
                   value={modalNotes}
                   onChange={(e) => setModalNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#004D2E] focus:bg-white focus:outline-none resize-none"
+                  className="w-full resize-none rounded-xl border border-[#EDE4D7] bg-white px-3 py-2.5 text-[13px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
                 />
               </div>
 
-              {/* Selector de Cantidad */}
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <span className="text-xs font-bold text-slate-700">Cantidad</span>
-                <div className="flex items-center gap-3 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                  <button
-                    onClick={() => setModalQuantity((q) => Math.max(1, q - 1))}
-                    disabled={modalQuantity <= 1}
-                    className="text-slate-600 hover:text-slate-900 disabled:opacity-30"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <span className="font-black text-sm text-slate-900 min-w-5 text-center">
-                    {modalQuantity}
-                  </span>
-                  <button
-                    onClick={() => setModalQuantity((q) => q + 1)}
-                    className="text-slate-600 hover:text-slate-900"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
+              <div className="flex items-center justify-between border-t border-[#EDE4D7] pt-3">
+                <span className="text-[13.5px] font-bold text-[#2A1B2C]">Cantidad</span>
+                <QtyStepper
+                  quantity={modalQuantity}
+                  onDecrease={() => setModalQuantity((q) => Math.max(1, q - 1))}
+                  onIncrease={() => setModalQuantity((q) => q + 1)}
+                  min={1}
+                  size="md"
+                />
               </div>
             </div>
 
-            {/* Footer con Botón Verde Grande */}
-            <div className="p-4 bg-slate-50 border-t border-slate-100">
+            <div className="border-t border-[#EDE4D7] p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
               <button
                 onClick={handleAddFromModal}
-                className="w-full bg-[#C84B09] hover:bg-[#A83D05] text-white font-black text-xs sm:text-sm py-3.5 rounded-2xl shadow-md transition-all flex items-center justify-between px-5 active:scale-98"
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-[#004D2E] px-4 text-white"
               >
-                <span>Agregar al Pedido</span>
-                <span className="bg-black/15 px-2.5 py-1 rounded-lg text-xs font-black">
-                  {(selectedProductForModal.product.price * modalQuantity).toFixed(2)} Bs.
+                <span className="text-[14.5px] font-bold">Agregar al pedido</span>
+                <span className="text-[14.5px] font-black">
+                  {formatBs(selectedProductForModal.product.price * modalQuantity)}
                 </span>
               </button>
             </div>
@@ -4655,343 +4558,248 @@ export function PedirClient({
       {/* 4. BARRA DE PEDIDO FLOTANTE (STICKY CART BAR ESTILO PEDIDOSYA) */}
       {/* ============================================================== */}
       {cart.length > 0 &&
-        !isCartOpen &&
         !isCheckoutOpen &&
         !selectedProductForModal &&
         activeTab !== "carrito" &&
         activeTab !== "menu" && (
-        <div className="fixed bottom-[4.75rem] left-4 right-4 z-40 mx-auto max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-200 lg:bottom-6">
-          <div
+        <div className="fixed bottom-[4.75rem] left-4 right-4 z-40 mx-auto max-w-xl lg:bottom-6">
+          <button
+            type="button"
             onClick={() => goTab("carrito")}
-            className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#402B42] p-3.5 text-white shadow-2xl transition-transform hover:scale-[1.01] sm:p-4"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#004D2E] p-3.5 text-white shadow-lg sm:p-4"
           >
-            <div className="flex items-center gap-3">
-              <div className="relative rounded-xl bg-white/15 p-2">
-                <ShoppingBag className="h-5 w-5 text-[#F5C22B]" />
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#C84B09] text-[10px] font-black text-white shadow">
+            <span className="flex items-center gap-3">
+              <span className="relative rounded-xl bg-white/15 p-2">
+                <ShoppingBag className="h-5 w-5" />
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C84B09] px-1 text-[10px] font-black text-white">
                   {totalItemsCount}
                 </span>
-              </div>
-              <div>
-                <p className="text-xs font-black sm:text-sm">Ver tu carrito</p>
-                <p className="text-[11px] text-white/65">
-                  {cart.length} {cart.length === 1 ? "ítem seleccionado" : "productos en orden"}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-black text-[#F5C22B] sm:text-base">
-                {formatBs(subtotal)}
               </span>
-              <div className="rounded-lg bg-white/15 p-1.5">
-                <ArrowRight className="h-4 w-4 text-white" />
-              </div>
-            </div>
-          </div>
+              <span className="text-left">
+                <span className="block text-[13.5px] font-bold">Ver tu carrito</span>
+                <span className="block text-[11.5px] text-white/75">
+                  {cart.length} {cart.length === 1 ? "producto" : "productos"} ·{" "}
+                  {formatBs(subtotal)}
+                </span>
+              </span>
+            </span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </button>
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* 5. DRAWER / MODAL DEL CARRITO */}
-      {/* ============================================================== */}
-      {isCartOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex justify-end">
-          <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl p-5 space-y-4 overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-[#402B42]" />
-                <h3 className="font-black text-base text-[#1E1620]">Tu Pedido TropiGO</h3>
-              </div>
-              <button
-                onClick={() => setIsCartOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 rounded-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            {cart.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2 text-slate-400">
-                <ShoppingBag className="w-12 h-12 stroke-1" />
-                <p className="text-xs font-bold text-slate-600">Tu carrito está vacío</p>
-                <p className="text-[11px]">Agrega platos de los locales de Ivirgarzama para comenzar.</p>
-              </div>
-            ) : (
-              <div className="flex-1 space-y-3 overflow-y-auto pr-1">
-                {cart.map((item) => (
-                  <div
-                    key={item.product.id}
-                    className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-900 truncate">{item.product.name}</p>
-                      <p className="text-[10px] text-slate-500 truncate">{item.merchantName}</p>
-                      {item.notes && (
-                        <p className="text-[10px] text-purple-700 italic truncate">
-                          Nota: {item.notes}
-                        </p>
-                      )}
-                      <p className="font-black text-[#004D2E] mt-0.5">
-                        {(item.product.price * item.quantity).toFixed(2)} Bs.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1.5 bg-white border border-slate-200 px-2 py-0.5 rounded-lg">
-                        <button
-                          onClick={() => updateQuantity(item.product.id, -1)}
-                          className="text-slate-500 hover:text-slate-900"
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="font-bold text-xs">{item.quantity}</span>
-                        <button
-                          onClick={() => updateQuantity(item.product.id, 1)}
-                          className="text-slate-500 hover:text-slate-900"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-
-                      <button
-                        onClick={() => removeFromCart(item.product.id)}
-                        className="text-rose-500 hover:text-rose-700 p-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {cart.length > 0 && (
-              <div className="pt-3 border-t border-slate-100 space-y-3">
-                <div className="space-y-1.5 text-xs text-slate-600">
-                  <div className="flex justify-between">
-                    <span>Subtotal platos:</span>
-                    <span>{subtotal.toFixed(2)} Bs.</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Envío:</span>
-                    <span className="text-[#004D2E] font-bold">
-                      {selectedZone
-                        ? `${formatBs(deliveryFee)} • ${selectedZone.name}`
-                        : `Desde ${formatBs(defaultDeliveryFee)}`}
-                    </span>
-                  </div>
-                  <div className="flex justify-between font-black text-sm text-slate-900 pt-1 border-t border-slate-100">
-                    <span>Total estimado:</span>
-                    <span className="text-[#004D2E]">{formatBs(grandTotal)}</span>
-                  </div>
-                </div>
-                {!selectedZone && (
-                  <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                    Elige tu zona en el checkout para confirmar el costo de envío.
-                  </p>
-                )}
-
-                <button
-                  onClick={() => {
-                    setIsCartOpen(false);
-                    setIsCheckoutOpen(true);
-                    setOrderSubmitError(null);
-                  }}
-                  className="w-full bg-[#C84B09] hover:bg-[#A83D05] text-white font-black text-xs sm:text-sm py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-98"
-                >
-                  <span>Continuar al Checkout</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* ============================================================== */}
       {/* 6. MODAL DE CHECKOUT FINAL */}
       {/* ============================================================== */}
       {isCheckoutOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
-          <div className="max-h-[92vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-[#E6D9C8] bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#E6D9C8] pb-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+          <form
+            onSubmit={handleSubmitOrder}
+            className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-3xl"
+          >
+            <div className="flex justify-center pt-2.5">
+              <span className="h-1 w-10 rounded-full bg-[#E3D8CE]" />
+            </div>
+
+            <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-1.5">
               <div>
-                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#C84B09]">
-                  Checkout seguro
+                <h2 className="font-display text-[21px] font-bold leading-tight text-[#2A1B2C]">
+                  Confirmar pedido
+                </h2>
+                <p className="mt-0.5 text-[12.5px] text-[#7A6A75]">
+                  Revisa los datos y listo.
                 </p>
-                <h3 className="font-display text-lg font-bold text-[#402B42]">
-                  Finalizar pedido en TropiGO
-                </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsCheckoutOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4ECF5] text-[#402B42]"
+                aria-label="Cerrar"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#EDE4D7] bg-white text-[#402B42]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitOrder} className="space-y-3 text-xs">
-              <div className="space-y-1">
-                <label htmlFor="customerName" className="font-bold text-slate-700">
-                  Tu nombre completo
-                </label>
-                <input
-                  id="customerName"
-                  name="customerName"
-                  type="text"
-                  required
-                  placeholder="Ej: Jhosep Carrasco"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#004D2E] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="customerPhone" className="font-bold text-slate-700">
-                  Número de WhatsApp
-                </label>
-                <input
-                  id="customerPhone"
-                  name="customerPhone"
-                  type="tel"
-                  required
-                  placeholder="Ej: 57770679"
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#004D2E] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="deliveryAddressModal" className="font-bold text-slate-700">
-                  Dirección exacta de entrega
-                </label>
-                <input
-                  id="deliveryAddressModal"
-                  name="deliveryAddressModal"
-                  type="text"
-                  required
-                  placeholder="Ej: Av. Mortensen esq. Cochabamba"
-                  value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#004D2E] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="referencePoint" className="font-bold text-slate-700">
-                  Referencia de tu casa o local
-                </label>
-                <input
-                  id="referencePoint"
-                  name="referencePoint"
-                  type="text"
-                  placeholder="Ej: Portón verde, al lado de la tienda Don Juan"
-                  value={referencePoint}
-                  onChange={(e) => setReferencePoint(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#004D2E] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              {zones.length > 0 && (
-                <div className="space-y-1">
-                  <label htmlFor="deliveryZone" className="font-bold text-slate-700">
-                    Zona de entrega
+            <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-4">
+              <section className="space-y-2.5">
+                <h3 className="text-[12px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  Entrega
+                </h3>
+                <div className="space-y-1.5">
+                  <label htmlFor="deliveryAddressModal" className="text-[12.5px] font-bold text-[#2A1B2C]">
+                    Dirección
                   </label>
-                  <select
-                    id="deliveryZone"
-                    name="deliveryZone"
+                  <input
+                    id="deliveryAddressModal"
+                    name="deliveryAddressModal"
+                    type="text"
                     required
-                    value={selectedZoneId}
-                    onChange={(e) => setSelectedZoneId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#004D2E] focus:bg-white focus:outline-none"
-                  >
-                    <option value="">Selecciona tu zona</option>
-                    {zones.map((zone) => (
-                      <option key={zone.id} value={zone.id}>
-                        {zone.name} — {formatBs(zone.baseDeliveryCost)}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedZone && (
-                    <p className="text-[10px] text-slate-500">
-                      Tiempo estimado de entrega: {selectedZone.estimatedMinutes} min.
-                    </p>
-                  )}
+                    placeholder="Av. Mortensen esq. Cochabamba"
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
+                  />
                 </div>
-              )}
+                <div className="space-y-1.5">
+                  <label htmlFor="referencePoint" className="text-[12.5px] font-bold text-[#2A1B2C]">
+                    Referencia
+                  </label>
+                  <input
+                    id="referencePoint"
+                    name="referencePoint"
+                    type="text"
+                    placeholder="Portón verde, al lado de la tienda Don Juan"
+                    value={referencePoint}
+                    onChange={(e) => setReferencePoint(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
+                  />
+                </div>
+                {zones.length > 0 && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="deliveryZone" className="text-[12.5px] font-bold text-[#2A1B2C]">
+                      Zona
+                    </label>
+                    <select
+                      id="deliveryZone"
+                      name="deliveryZone"
+                      required
+                      value={selectedZoneId}
+                      onChange={(e) => setSelectedZoneId(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none focus:border-[#402B42]"
+                    >
+                      <option value="">Selecciona tu zona</option>
+                      {zones.map((zone) => (
+                        <option key={zone.id} value={zone.id}>
+                          {zone.name} — {formatBs(zone.baseDeliveryCost)}
+                        </option>
+                      ))}
+                    </select>
+                    {selectedZone && (
+                      <p className="text-[11.5px] text-[#7A6A75]">
+                        Llega en ~{selectedZone.estimatedMinutes} min.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
 
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Forma de pago</label>
+              <section className="space-y-2.5 border-t border-[#EDE4D7] pt-4">
+                <h3 className="text-[12px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  Contacto
+                </h3>
+                <div className="space-y-1.5">
+                  <label htmlFor="customerName" className="text-[12.5px] font-bold text-[#2A1B2C]">
+                    Nombre
+                  </label>
+                  <input
+                    id="customerName"
+                    name="customerName"
+                    type="text"
+                    required
+                    placeholder="Jhosep Carrasco"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="customerPhone" className="text-[12.5px] font-bold text-[#2A1B2C]">
+                    WhatsApp
+                  </label>
+                  <input
+                    id="customerPhone"
+                    name="customerPhone"
+                    type="tel"
+                    required
+                    placeholder="57770679"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
+                  />
+                </div>
+              </section>
+
+              <section className="space-y-2.5 border-t border-[#EDE4D7] pt-4">
+                <h3 className="text-[12px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  Pago
+                </h3>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("EFECTIVO")}
-                    className={`p-2.5 rounded-xl border text-center transition-all ${
+                    className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left ${
                       paymentMethod === "EFECTIVO"
-                        ? "border-[#004D2E] bg-emerald-50 font-bold text-[#004D2E]"
-                        : "border-slate-200 text-slate-600"
+                        ? "border-[#004D2E] bg-[#EAF3EC]"
+                        : "border-[#EDE4D7] bg-white"
                     }`}
                   >
-                    💵 Efectivo al recibir
+                    <Wallet className="h-5 w-5 shrink-0 text-[#004D2E]" />
+                    <span>
+                      <span className="block text-[13px] font-bold text-[#2A1B2C]">Efectivo</span>
+                      <span className="block text-[11px] text-[#7A6A75]">Al recibir</span>
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("QR_BANCO")}
-                    className={`p-2.5 rounded-xl border text-center transition-all ${
+                    className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left ${
                       paymentMethod === "QR_BANCO"
-                        ? "border-[#004D2E] bg-emerald-50 font-bold text-[#004D2E]"
-                        : "border-slate-200 text-slate-600"
+                        ? "border-[#004D2E] bg-[#EAF3EC]"
+                        : "border-[#EDE4D7] bg-white"
                     }`}
                   >
-                    📲 QR Simple Bancario
+                    <QrCode className="h-5 w-5 shrink-0 text-[#004D2E]" />
+                    <span>
+                      <span className="block text-[13px] font-bold text-[#2A1B2C]">QR Simple</span>
+                      <span className="block text-[11px] text-[#7A6A75]">Pago digital</span>
+                    </span>
                   </button>
                 </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 space-y-1 text-xs">
-                <div className="flex justify-between text-slate-600">
-                  <span>Subtotal platos:</span>
-                  <span>{formatBs(subtotal)}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Envío ({selectedZone?.name ?? "zona a confirmar"}):</span>
-                  <span>{formatBs(deliveryFee)}</span>
-                </div>
-                <div className="flex justify-between font-bold text-sm text-slate-900 pt-1">
-                  <span>Total estimado:</span>
-                  <span className="text-[#004D2E]">{formatBs(grandTotal)}</span>
-                </div>
-              </div>
+              </section>
 
               {orderSubmitError && (
-                <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+                <p className="rounded-xl border border-[#F3C6C6] bg-[#FDECEC] px-3 py-2 text-[12px] font-semibold text-[#A91D48]">
                   {orderSubmitError}
                 </p>
               )}
+            </div>
 
+            <div className="border-t border-[#EDE4D7] p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+              <div className="mb-2.5 space-y-1 text-[12.5px] text-[#52434E]">
+                <div className="flex justify-between">
+                  <span>Subtotal + envío</span>
+                  <span>
+                    {formatBs(subtotal)} + {formatBs(deliveryFee)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[15px] font-black text-[#2A1B2C]">
+                  <span>Total</span>
+                  <span>{formatBs(grandTotal)}</span>
+                </div>
+              </div>
               <button
                 type="submit"
                 disabled={submittingOrder}
-                className="w-full bg-[#C84B09] hover:bg-[#A83D05] disabled:opacity-60 text-white font-black text-xs sm:text-sm py-3.5 rounded-2xl shadow-md transition-all active:scale-98 inline-flex items-center justify-center gap-2"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 text-[14.5px] font-bold text-white disabled:opacity-60"
               >
                 {submittingOrder ? (
                   <>
-                    <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                    Registrando pedido...
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    Registrando pedido…
                   </>
                 ) : (
-                  "Confirmar pedido en la app"
+                  `Confirmar pedido · ${formatBs(grandTotal)}`
                 )}
               </button>
-              <p className="text-[10px] text-slate-500 text-center leading-snug">
-                TropiGO valida precios, envío y disponibilidad en el servidor. Si no hay
-                conexión, el pedido se puede enviar por WhatsApp sin perder tus datos.
+              <p className="mt-2 text-center text-[11px] leading-snug text-[#7A6A75]">
+                TropiGO valida precios y disponibilidad. Si no hay conexión, puedes enviarlo por
+                WhatsApp sin perder tus datos.
               </p>
-            </form>
-          </div>
+            </div>
+          </form>
         </div>
       )}
 
@@ -5156,117 +4964,133 @@ export function PedirClient({
       {/* 9. MODAL DE CAMBIO RÁPIDO DE DIRECCIÓN CON MAPA INTERACTIVO */}
       {/* ============================================================== */}
       {isAddressModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-black text-sm text-slate-900">Elige tu ubicación en el mapa</h3>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-3xl">
+            <div className="flex justify-center pt-2.5 sm:hidden">
+              <span className="h-1 w-10 rounded-full bg-[#E3D8CE]" />
+            </div>
+            <div className="flex items-center justify-between px-4 pb-3 pt-2">
+              <div>
+                <h3 className="font-display text-[19px] font-bold text-[#2A1B2C]">
+                  Elige tu ubicación
+                </h3>
+                <p className="text-[12px] text-[#7A6A75]">
+                  Toca el mapa o un punto frecuente.
+                </p>
+              </div>
               <button
                 onClick={() => setIsAddressModalOpen(false)}
-                className="text-slate-400 font-bold"
+                aria-label="Cerrar"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EDE4D7] bg-white text-[#402B42]"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <IvirgarzamaInteractiveMap
-              mode="single"
-              heightClass="h-56 sm:h-64"
-              zones={mapZones}
-              selectedPoint={deliveryCoord || IVIRGARZAMA_CENTER}
-              onSelectPoint={(coord) => {
-                setDeliveryCoord(coord);
-                if (coord.label) setDeliveryAddress(coord.label);
-              }}
-            />
+            <div className="flex-1 overflow-y-auto px-4">
+              <IvirgarzamaInteractiveMap
+                mode="single"
+                heightClass="h-56 sm:h-64"
+                zones={mapZones}
+                selectedPoint={deliveryCoord || IVIRGARZAMA_CENTER}
+                onSelectPoint={(coord) => {
+                  setDeliveryCoord(coord);
+                  if (coord.label) setDeliveryAddress(coord.label);
+                }}
+              />
 
-            <div className="space-y-2">
-              <p className="text-[11px] font-bold text-slate-500">O toca un punto frecuente de Ivirgarzama:</p>
-              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                {ivirgarzamaPOIs.map((poi) => (
-                  <button
-                    key={poi}
-                    type="button"
-                    onClick={() => {
-                      setDeliveryAddress(poi);
-                      const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
-                      if (!deliveryCoord) setDeliveryCoord(finalCoord);
-                      setHasConfirmedLocation(true);
-                      setLocationPopoverDismissed(true);
-                      try {
-                        const prev = JSON.parse(
-                          window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
-                        );
-                        window.localStorage.setItem(
-                          CUSTOMER_STORAGE_KEY,
-                          JSON.stringify({
-                            ...prev,
-                            address: poi,
-                            confirmedLocation: true,
-                            coord: finalCoord,
-                          })
-                        );
-                      } catch {}
-                      if (isAuthenticated) {
-                        void fetch("/api/public/customer-auth/me", {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            defaultAddress: poi,
-                            savedLatitude: finalCoord.lat,
-                            savedLongitude: finalCoord.lng,
-                          }),
-                        }).catch(() => {});
-                      }
-                      setIsAddressModalOpen(false);
-                    }}
-                    className="px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:text-[#004D2E] flex items-center gap-1 border border-slate-200 transition-colors"
-                  >
-                    <MapPin className="w-3 h-3 text-[#004D2E] shrink-0" />
-                    <span>{poi}</span>
-                  </button>
-                ))}
+              <div className="mt-3 space-y-2 pb-3">
+                <p className="text-[12.5px] font-bold text-[#2A1B2C]">Puntos frecuentes</p>
+                <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                  {ivirgarzamaPOIs.map((poi) => (
+                    <button
+                      key={poi}
+                      type="button"
+                      onClick={() => {
+                        setDeliveryAddress(poi);
+                        const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
+                        if (!deliveryCoord) setDeliveryCoord(finalCoord);
+                        setHasConfirmedLocation(true);
+                        setLocationPopoverDismissed(true);
+                        try {
+                          const prev = JSON.parse(
+                            window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
+                          );
+                          window.localStorage.setItem(
+                            CUSTOMER_STORAGE_KEY,
+                            JSON.stringify({
+                              ...prev,
+                              address: poi,
+                              confirmedLocation: true,
+                              coord: finalCoord,
+                            })
+                          );
+                        } catch {}
+                        if (isAuthenticated) {
+                          void fetch("/api/public/customer-auth/me", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              defaultAddress: poi,
+                              savedLatitude: finalCoord.lat,
+                              savedLongitude: finalCoord.lng,
+                            }),
+                          }).catch(() => {});
+                        }
+                        setIsAddressModalOpen(false);
+                      }}
+                      className="flex min-h-9 items-center gap-1 rounded-full border border-[#EDE4D7] bg-white px-2.5 text-[12px] font-semibold text-[#52434E]"
+                    >
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#004D2E]" />
+                      <span>{poi}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                const finalAddress =
-                  deliveryAddress.trim() || "Plaza Principal de Ivirgarzama";
-                const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
-                if (!deliveryAddress.trim()) setDeliveryAddress(finalAddress);
-                if (!deliveryCoord) setDeliveryCoord(finalCoord);
-                setHasConfirmedLocation(true);
-                setLocationPopoverDismissed(true);
-                try {
-                  const prev = JSON.parse(window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}");
-                  window.localStorage.setItem(
-                    CUSTOMER_STORAGE_KEY,
-                    JSON.stringify({
-                      ...prev,
-                      address: finalAddress,
-                      confirmedLocation: true,
-                      coord: finalCoord,
-                    })
-                  );
-                } catch {}
-                if (isAuthenticated) {
-                  void fetch("/api/public/customer-auth/me", {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      defaultAddress: finalAddress,
-                      savedLatitude: finalCoord.lat,
-                      savedLongitude: finalCoord.lng,
-                    }),
-                  }).catch(() => {});
-                }
-                setIsAddressModalOpen(false);
-              }}
-              className="w-full rounded-2xl bg-[#54801A] py-3.5 text-xs font-black text-white shadow-md hover:bg-[#466B15]"
-            >
-              Confirmar ubicación · Envío {formatBs(deliveryFee)}
-            </button>
+            <div className="border-t border-[#EDE4D7] p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={() => {
+                  const finalAddress =
+                    deliveryAddress.trim() || "Plaza Principal de Ivirgarzama";
+                  const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
+                  if (!deliveryAddress.trim()) setDeliveryAddress(finalAddress);
+                  if (!deliveryCoord) setDeliveryCoord(finalCoord);
+                  setHasConfirmedLocation(true);
+                  setLocationPopoverDismissed(true);
+                  try {
+                    const prev = JSON.parse(window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}");
+                    window.localStorage.setItem(
+                      CUSTOMER_STORAGE_KEY,
+                      JSON.stringify({
+                        ...prev,
+                        address: finalAddress,
+                        confirmedLocation: true,
+                        coord: finalCoord,
+                      })
+                    );
+                  } catch {}
+                  if (isAuthenticated) {
+                    void fetch("/api/public/customer-auth/me", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        defaultAddress: finalAddress,
+                        savedLatitude: finalCoord.lat,
+                        savedLongitude: finalCoord.lng,
+                      }),
+                    }).catch(() => {});
+                  }
+                  setIsAddressModalOpen(false);
+                }}
+                className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-[#004D2E] px-4 text-[14.5px] font-bold text-white"
+              >
+                <span>Confirmar ubicación</span>
+                <span className="font-black">{formatBs(deliveryFee)}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -5274,7 +5098,7 @@ export function PedirClient({
       {/* ============================================================== */}
       {/* 8. BARRA DE NAVEGACIÓN INFERIOR PREMIUM */}
       {/* ============================================================== */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E6D9C8] bg-[#FFFDF9]/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-10px_34px_-20px_rgba(30,22,32,0.35)] backdrop-blur-md lg:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#EDE4D7] bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-md items-center justify-around">
           {[
             { id: "inicio" as PortalTab, label: "Inicio", icon: Home },
@@ -5289,25 +5113,25 @@ export function PedirClient({
               <button
                 key={tab.id}
                 onClick={() => goTab(tab.id)}
-                className="relative flex flex-col items-center gap-0.5 px-3 py-1"
+                aria-label={tab.label}
+                aria-current={isActive ? "page" : undefined}
+                className="relative flex min-h-12 min-w-14 flex-col items-center justify-center gap-0.5 px-1 py-1"
               >
                 <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-2xl transition-all ${
-                    isActive
-                      ? "bg-[#402B42] text-[#F5C22B] shadow-md"
-                      : "text-[#786673] hover:bg-[#F4ECF5]"
+                  className={`relative flex h-8 w-12 items-center justify-center rounded-xl transition-colors ${
+                    isActive ? "bg-[#EAF3EC] text-[#004D2E]" : "text-[#7A6A75]"
                   }`}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.4 : 2} />
                   {tab.id === "carrito" && totalItemsCount > 0 && (
-                    <span className="absolute right-1 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C84B09] px-1 text-[9px] font-black text-white">
+                    <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#C84B09] px-1 text-[10px] font-bold text-white">
                       {totalItemsCount}
                     </span>
                   )}
                 </span>
                 <span
-                  className={`text-[10px] ${
-                    isActive ? "font-black text-[#402B42]" : "font-semibold text-[#786673]"
+                  className={`text-[10.5px] leading-none ${
+                    isActive ? "font-bold text-[#004D2E]" : "font-medium text-[#7A6A75]"
                   }`}
                 >
                   {tab.label}

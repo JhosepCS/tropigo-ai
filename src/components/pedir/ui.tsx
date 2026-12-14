@@ -158,7 +158,7 @@ export function MerchantRow({
     >
       <img
         src={image}
-        alt={name}
+        alt=""
         loading="lazy"
         className="h-[74px] w-[74px] shrink-0 rounded-xl object-cover"
       />
@@ -207,7 +207,7 @@ export function ProductCard({
       <span className="block h-[108px] w-full bg-[#FAF7F2]">
         <img
           src={image}
-          alt={name}
+          alt=""
           loading="lazy"
           className="h-full w-full object-contain p-2"
         />
@@ -279,7 +279,7 @@ export function ProductRow({
         <button type="button" onClick={onOpen} aria-label={`Ver ${name}`}>
           <img
             src={image}
-            alt={name}
+            alt=""
             loading="lazy"
             className="h-[84px] w-[84px] rounded-xl bg-[#FAF7F2] object-contain p-1.5"
           />
