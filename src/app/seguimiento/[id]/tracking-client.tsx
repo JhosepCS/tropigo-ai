@@ -6,8 +6,6 @@ import {
   Bike,
   Clock,
   ExternalLink,
-  MapPin,
-  Navigation,
   Package,
   Phone,
   RefreshCw,
@@ -73,15 +71,15 @@ function formatDateTime(value: string | null): string {
 
 function statusTone(status: string): string {
   if (status === "ENTREGADO" || status === "FINALIZADO") {
-    return "bg-emerald-100 text-emerald-800 border-emerald-200";
+    return "border-[#CBE3D4] bg-[#EAF3EC] text-[#004D2E]";
   }
   if (status === "CANCELADO") {
-    return "bg-red-100 text-red-800 border-red-200";
+    return "border-[#F2C8C2] bg-[#FBEBE8] text-[#A22A1A]";
   }
   if (status === "EN_CAMINO" || status === "EN_CURSO") {
-    return "bg-amber-100 text-amber-800 border-amber-200";
+    return "border-[#F3E2A8] bg-[#FDF2CC] text-[#7A5200]";
   }
-  return "bg-sky-100 text-sky-800 border-sky-200";
+  return "border-[#E4D3E6] bg-[#F2E9F3] text-[#402B42]";
 }
 
 export function TrackingClient({ initialData }: { initialData: TrackingData }) {
@@ -164,53 +162,55 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
   const whatsappShare = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   return (
-    <div className="min-h-screen bg-[#FDF6EC] px-4 py-6 sm:py-10">
-      <div className="mx-auto max-w-3xl space-y-4">
+    <div className="min-h-screen bg-[#FAF7F2] px-4 py-5 sm:py-8">
+      <div className="mx-auto max-w-2xl space-y-4">
         <header className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <Link
               href="/"
-              className="text-[11px] font-bold uppercase tracking-wider text-emerald-700"
+              className="text-[11px] font-bold uppercase tracking-wide text-[#004D2E]"
             >
               TropiGO Ivirgarzama
             </Link>
-            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#1E1620]">
+            <h1 className="mt-1 text-[22px] font-bold leading-tight text-[#2A1B2C]">
               Seguimiento en vivo
             </h1>
-            <p className="text-xs text-[#786673]">
-              El mapa se actualiza cada 10 segundos mientras{" "}
+            <p className="mt-0.5 text-[12px] leading-snug text-[#7A6A75]">
+              Se actualiza cada 10 segundos mientras{" "}
               {isRide ? "el conductor" : "el repartidor"} comparte su GPS.
             </p>
           </div>
           <button
             onClick={manualRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6D9C8] bg-white px-3 py-2 text-[11px] font-bold text-[#52434E] hover:bg-[#FDF6EC]"
+            aria-label="Actualizar seguimiento"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white text-[#402B42]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Actualizar
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           </button>
         </header>
 
-        <section className="overflow-hidden rounded-3xl border border-[#E6D9C8] bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-[#E6D9C8] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+        <section className="overflow-hidden rounded-2xl border border-[#EDE4D7] bg-white">
+          <div className="flex items-center justify-between gap-3 p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3EC] text-[#004D2E]">
                 {data.type === "MOTOTAXI" ? (
                   <Bike className="h-5 w-5" />
                 ) : (
                   <Package className="h-5 w-5" />
                 )}
-              </div>
-              <div>
-                <p className="font-mono text-sm font-black text-[#1E1620]">{data.code}</p>
-                <p className="text-[11px] text-[#786673]">
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-mono text-[14px] font-bold text-[#2A1B2C]">
+                  {data.code}
+                </p>
+                <p className="text-[11.5px] text-[#7A6A75]">
                   {data.type === "MOTOTAXI" ? "Mototaxi" : "Delivery"} ·{" "}
                   {data.totalAmount.toFixed(2)} Bs.
                 </p>
               </div>
             </div>
             <span
-              className={`inline-flex w-fit items-center rounded-full border px-3 py-1 text-[11px] font-black ${statusTone(
+              className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${statusTone(
                 data.status
               )}`}
             >
@@ -218,197 +218,217 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
             </span>
           </div>
 
-          <div className="border-b border-[#E6D9C8] bg-[#FFF8E1] px-4 py-3">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-black text-[#1E1620]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C84B09] opacity-70" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#C84B09]" />
+          <div className="border-y border-[#EDE4D7] bg-[#FAF7F2] px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2 text-[12.5px] font-bold leading-snug text-[#2A1B2C]">
+                <span className="relative flex h-2 w-2 shrink-0">
+                  {!FINAL_STATUSES.has(data.status) && (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C84B09] opacity-60" />
+                  )}
+                  <span
+                    className={`relative inline-flex h-2 w-2 rounded-full ${
+                      FINAL_STATUSES.has(data.status) ? "bg-[#004D2E]" : "bg-[#C84B09]"
+                    }`}
+                  />
                 </span>
-                {FINAL_STATUSES.has(data.status)
-                  ? data.statusLabel
-                  : isRide
-                  ? data.status === "EN_CURSO"
-                    ? "Viaje en curso · rumbo al destino"
-                    : data.status === "CONDUCTOR_ASIGNADO"
-                    ? "Tu conductor va en camino"
-                    : "Buscando un conductor cerca de ti"
-                  : data.status === "EN_CAMINO"
-                  ? "Tu repartidor va en camino"
-                  : "Tu pedido está en preparación"}
+                <span className="truncate">
+                  {FINAL_STATUSES.has(data.status)
+                    ? data.statusLabel
+                    : isRide
+                    ? data.status === "EN_CURSO"
+                      ? "Viaje en curso · rumbo al destino"
+                      : data.status === "CONDUCTOR_ASIGNADO"
+                      ? "Tu conductor va en camino"
+                      : "Buscando un conductor cerca de ti"
+                    : data.status === "EN_CAMINO"
+                    ? "Tu repartidor va en camino"
+                    : "Tu pedido está en preparación"}
+                </span>
               </span>
-              {data.etaMinutes != null && data.etaMinutes >= 0 && !FINAL_STATUSES.has(data.status) && (
-                <span className="shrink-0 rounded-full bg-[#C84B09] px-2.5 py-0.5 text-[10px] text-white">
-                  ~{data.etaMinutes} min
-                </span>
-              )}
+              {data.etaMinutes != null &&
+                data.etaMinutes >= 0 &&
+                !FINAL_STATUSES.has(data.status) && (
+                  <span className="shrink-0 rounded-full bg-[#004D2E] px-2.5 py-1 text-[11px] font-bold text-white">
+                    ~{data.etaMinutes} min
+                  </span>
+                )}
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#F1E2B8]">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#EDE4D7]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#F5C22B] to-[#C84B09] transition-all duration-1000"
+                className={`h-full rounded-full transition-all duration-1000 ${
+                  FINAL_STATUSES.has(data.status) ? "bg-[#004D2E]" : "bg-[#C84B09]"
+                }`}
                 style={{ width: `${statusProgress(data.status)}%` }}
               />
             </div>
             {!FINAL_STATUSES.has(data.status) && (
-              <p className="mt-1.5 text-[10px] font-semibold text-[#8A6A1F]">
+              <p className="mt-1.5 text-[11.5px] leading-snug text-[#7A6A75]">
                 {tips[tipIndex]}
               </p>
             )}
           </div>
 
-          <div className="p-3">
-            <IvirgarzamaInteractiveMap
-              mode="tracking"
-              heightClass="h-[300px] sm:h-[360px]"
-              origin={
-                data.originLat != null && data.originLng != null
-                  ? {
-                      lat: data.originLat,
-                      lng: data.originLng,
-                      label: data.originAddress || "Punto de salida",
-                    }
-                  : null
-              }
-              destination={
-                data.destinationLat != null && data.destinationLng != null
-                  ? {
-                      lat: data.destinationLat,
-                      lng: data.destinationLng,
-                      label: data.destinationAddress,
-                    }
-                  : null
-              }
-              riderLocation={
-                data.rider?.latitude != null && data.rider?.longitude != null
-                  ? {
-                      lat: data.rider.latitude,
-                      lng: data.rider.longitude,
-                      label: `${data.rider.name} (${data.rider.vehicleType})`,
-                    }
-                  : null
-              }
-              riderVehicleType={data.rider?.vehicleType ?? null}
-            />
+          <div className="p-2">
+            <div className="overflow-hidden rounded-xl">
+              <IvirgarzamaInteractiveMap
+                mode="tracking"
+                heightClass="h-[280px] sm:h-[340px]"
+                origin={
+                  data.originLat != null && data.originLng != null
+                    ? {
+                        lat: data.originLat,
+                        lng: data.originLng,
+                        label: data.originAddress || "Punto de salida",
+                      }
+                    : null
+                }
+                destination={
+                  data.destinationLat != null && data.destinationLng != null
+                    ? {
+                        lat: data.destinationLat,
+                        lng: data.destinationLng,
+                        label: data.destinationAddress,
+                      }
+                    : null
+                }
+                riderLocation={
+                  data.rider?.latitude != null && data.rider?.longitude != null
+                    ? {
+                        lat: data.rider.latitude,
+                        lng: data.rider.longitude,
+                        label: `${data.rider.name} (${data.rider.vehicleType})`,
+                      }
+                    : null
+                }
+                riderVehicleType={data.rider?.vehicleType ?? null}
+              />
+            </div>
             {data.rider &&
               (data.rider.latitude == null || data.rider.longitude == null) &&
               !FINAL_STATUSES.has(data.status) && (
-                <p className="mt-2 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[10px] font-semibold leading-snug text-amber-800">
+                <p className="mt-2 flex items-start gap-2 rounded-xl bg-[#FDF2CC] px-3 py-2 text-[11px] font-semibold leading-snug text-[#7A5200]">
                   <Bike className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {isRide
-                    ? "Ya hay un conductor asignado. El vehículo aparecerá en el mapa en cuanto active su GPS en el panel de conductor."
-                    : "Ya hay un repartidor asignado. La moto aparecerá en el mapa en cuanto active su GPS en el panel de repartidor."}
+                    ? "Ya hay un conductor asignado. El vehículo aparecerá en el mapa en cuanto active su GPS."
+                    : "Ya hay un repartidor asignado. La moto aparecerá en el mapa en cuanto active su GPS."}
                 </p>
               )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
-            <a
-              href={data.mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E1620] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#2A1A2C]"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Abrir en Google Maps
-            </a>
-            <a
-              href={whatsappShare}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
-            >
-              <Share2 className="h-4 w-4" />
-              Compartir por WhatsApp
-            </a>
-          </div>
-        </section>
-
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-3xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#786673]">
-              Repartidor / Conductor
-            </p>
-            {data.rider ? (
-              <div className="mt-2 space-y-1.5">
-                <p className="text-sm font-black text-[#1E1620]">{data.rider.name}</p>
-                <p className="text-[11px] text-[#786673]">
+          {data.rider && (
+            <div className="flex items-center gap-3 border-t border-[#EDE4D7] px-4 py-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2E9F3] text-[14px] font-bold text-[#402B42]">
+                {data.rider.name.trim().charAt(0).toUpperCase() || "T"}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-bold text-[#2A1B2C]">
+                  {data.rider.name}
+                </p>
+                <p className="text-[11.5px] text-[#7A6A75]">
                   {data.rider.vehicleType} · Placa {data.rider.plateNumber}
                 </p>
-                {data.rider.phone && (
-                  <a
-                    href={`tel:${data.rider.phone}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800"
-                  >
-                    <Phone className="h-3.5 w-3.5" />
-                    Llamar
-                  </a>
-                )}
-                <p className="text-[10px] text-[#786673]">
+                <p className="text-[10.5px] text-[#7A6A75]">
                   {data.rider.latitude != null && data.rider.longitude != null
                     ? `Última ubicación: ${formatDateTime(
                         data.rider.locationUpdatedAt
                       )}`
-                    : "GPS pendiente: el repartidor aún no comparte su ubicación."}
+                    : "GPS pendiente"}
                 </p>
               </div>
-            ) : (
-              <p className="mt-2 text-xs text-[#786673]">
-                Todavía no hay un repartidor asignado. Te avisaremos por WhatsApp.
-              </p>
-            )}
-          </div>
+              {data.rider.phone && (
+                <a
+                  href={`tel:${data.rider.phone}`}
+                  aria-label={`Llamar a ${data.rider.name}`}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#004D2E] text-white"
+                >
+                  <Phone className="h-4 w-4" />
+                </a>
+              )}
+            </div>
+          )}
+        </section>
 
-          <div className="rounded-3xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#786673]">
+        <section className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
+            <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#7A6A75]">
               Destino
             </p>
-            <div className="mt-2 flex items-start gap-2">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <div>
-                <p className="text-xs font-bold text-[#1E1620]">
-                  {data.destinationAddress}
-                </p>
-                {data.originAddress && (
-                  <p className="mt-1 flex items-center gap-1 text-[10px] text-[#786673]">
-                    <Store className="h-3 w-3" />
-                    Origen: {data.originAddress}
-                  </p>
-                )}
-                <p className="mt-1 flex items-center gap-1 text-[10px] text-[#786673]">
-                  <Clock className="h-3 w-3" />
-                  Actualizado: {formatDateTime(data.updatedAt)}
-                </p>
-              </div>
+            <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-[#2A1B2C]">
+              {data.destinationAddress}
+            </p>
+            {data.originAddress && (
+              <p className="mt-1.5 flex items-start gap-1.5 text-[11.5px] leading-snug text-[#7A6A75]">
+                <Store className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Origen: {data.originAddress}
+              </p>
+            )}
+            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#7A6A75]">
+              <Clock className="h-3.5 w-3.5" />
+              Actualizado: {formatDateTime(data.updatedAt)}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
+            <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#7A6A75]">
+              Acciones
+            </p>
+            <div className="mt-2 space-y-2">
+              <a
+                href={data.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-3 text-[12px] font-bold text-white"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Abrir en Google Maps
+              </a>
+              <a
+                href={whatsappShare}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#EDE4D7] bg-white px-3 text-[12px] font-bold text-[#402B42]"
+              >
+                <Share2 className="h-4 w-4" />
+                Compartir por WhatsApp
+              </a>
             </div>
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
+        <section className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#786673]">
+            <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#7A6A75]">
               Historial del servicio
             </p>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+            <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#004D2E]">
               <ShieldCheck className="h-3.5 w-3.5" />
               Datos protegidos
             </span>
           </div>
-          <div className="mt-3 space-y-2">
+          <div className="mt-3 space-y-2.5">
             {data.steps.length === 0 ? (
-              <p className="text-xs text-[#786673]">Sin movimientos registrados aún.</p>
+              <p className="text-[12px] text-[#7A6A75]">
+                Sin movimientos registrados aún.
+              </p>
             ) : (
               data.steps.map((step, index) => (
                 <div
                   key={`${step.at}-${index}`}
-                  className="flex items-start gap-2 rounded-xl bg-[#FDF6EC] px-3 py-2"
+                  className="flex items-start gap-2.5"
                 >
-                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-                  <div>
-                    <p className="text-[11px] font-bold text-[#52434E]">{step.status}</p>
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#004D2E]" />
+                  <div className="min-w-0">
+                    <p className="text-[12.5px] font-semibold text-[#2A1B2C]">
+                      {step.status}
+                    </p>
                     {step.comment && (
-                      <p className="text-[10px] text-[#786673]">{step.comment}</p>
+                      <p className="text-[11px] leading-snug text-[#7A6A75]">
+                        {step.comment}
+                      </p>
                     )}
-                    <p className="text-[9px] text-[#786673]">{formatDateTime(step.at)}</p>
+                    <p className="text-[10.5px] text-[#7A6A75]">
+                      {formatDateTime(step.at)}
+                    </p>
                   </div>
                 </div>
               ))
@@ -416,7 +436,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
           </div>
         </section>
 
-        <p className="pb-6 text-center text-[10px] text-[#786673]">
+        <p className="pb-6 text-center text-[10.5px] text-[#7A6A75]">
           {lastFetch
             ? `Última actualización: ${lastFetch.toLocaleTimeString(
                 "es-BO"

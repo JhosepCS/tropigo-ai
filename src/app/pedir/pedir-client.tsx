@@ -47,13 +47,13 @@ import {
   Flame,
   Award,
   Truck,
+  FileText,
   LocateFixed,
   Route,
   Ticket,
   Phone,
   Heart,
   TrendingUp,
-  BadgePercent,
   PartyPopper,
   LogOut,
   Store as StoreIcon,
@@ -606,6 +606,63 @@ export function PedirClient({
     if (rideVehicle === "GRUA_PLANCHA") return Math.max(80, baseMoto + 70);
     return baseMoto;
   }, [rideVehicle, rideRouteCalc.motoFare, motoFare, toritoFare]);
+
+  const rideVehicleOptions: Array<{
+    id: typeof rideVehicle;
+    ctaName: string;
+    name: string;
+    detail: string;
+    image: string;
+    price: number;
+  }> = [
+    {
+      id: "MOTO",
+      ctaName: "TropiMoto",
+      name: "TropiMoto",
+      detail: "Llega en 2 min · 1 pasajero",
+      image: "/images/categories/viajes.jpg",
+      price: Math.max(10, rideRouteCalc.motoFare),
+    },
+    {
+      id: "TORITO",
+      ctaName: "TropiTorito",
+      name: "TropiTorito",
+      detail: "Llega en 4 min · Hasta 3 personas",
+      image: "/images/vehicles/torito.svg",
+      price: Math.max(
+        12,
+        Math.round(rideRouteCalc.motoFare + Math.max(2, toritoFare - motoFare))
+      ),
+    },
+    {
+      id: "AUTO_TAXI",
+      ctaName: "TropiAuto",
+      name: "TropiAuto / Taxi",
+      detail: "Comodidad · Hasta 4 personas",
+      image: "/images/vehicles/auto.svg",
+      price: Math.max(15, rideRouteCalc.motoFare + 5),
+    },
+    {
+      id: "CARGA_LIVIANA",
+      ctaName: "Carga",
+      name: "Carga y mudanza",
+      detail: "Camioneta · 300–1000 kg",
+      image: "/images/vehicles/carga.svg",
+      price: Math.max(30, rideRouteCalc.motoFare + 20),
+    },
+    {
+      id: "GRUA_PLANCHA",
+      ctaName: "Grúa",
+      name: "Grúa y auxilio vial",
+      detail: "Plancha o pluma · En ruta o pueblo",
+      image: "/images/categories/grua.svg",
+      price: Math.max(80, rideRouteCalc.motoFare + 70),
+    },
+  ];
+
+  const selectedRideVehicle =
+    rideVehicleOptions.find((vehicle) => vehicle.id === rideVehicle) ??
+    rideVehicleOptions[0];
 
   const shipEstimatedFare = useMemo(() => {
     const baseSize =
@@ -1512,14 +1569,9 @@ export function PedirClient({
     }
   };
 
-  // Enviar Carrera de Mototaxi (requiere sesión y ubicación confirmada)
+  // Enviar Carrera de Mototaxi (no exige cuenta: nombre y WhatsApp se piden aquí)
   const handleRequestRide = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAuthenticated) {
-      setPreLoginMode("REGISTER");
-      setShowPreLoginScreen(true);
-      return;
-    }
     if (!hasConfirmedLocation && !rideDestCoord) {
       setIsAddressModalOpen(true);
       return;
@@ -1550,6 +1602,21 @@ export function PedirClient({
         setCreatedRideUrl(data.urlSeguimiento ?? null);
         setCreatedRideFare(typeof data.fareAmount === "number" ? data.fareAmount : null);
         setCreatedRideTracking(null);
+        setCustomerName((current) => current || ridePassengerName);
+        setCustomerPhone((current) => current || ridePassengerPhone);
+        try {
+          const prev = JSON.parse(
+            window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
+          );
+          window.localStorage.setItem(
+            CUSTOMER_STORAGE_KEY,
+            JSON.stringify({
+              ...prev,
+              name: prev.name || ridePassengerName,
+              phone: prev.phone || ridePassengerPhone,
+            })
+          );
+        } catch {}
       } else {
         const data = await res.json().catch(() => null);
         alert(data?.error || "Error al solicitar conductor.");
@@ -1716,8 +1783,18 @@ export function PedirClient({
     );
   }
 
+  const deliveryHeaderTabs: PortalTab[] = [
+    "inicio",
+    "buscar",
+    "menu",
+    "delivery",
+    "mercados",
+    "promos",
+  ];
+  const showDeliveryHeader = deliveryHeaderTabs.includes(activeTab);
+
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF7F2] pb-28 font-sans text-[#2A1B2C] sm:pb-12">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF7F2] pb-28 font-sans text-[#2A1B2C] lg:pb-12">
       {/* ============================================================== */}
       {/* 1. HEADER OFICIAL TROPIGO (PALETA MORADO / AGUACATE / MANGO) */}
       {/* ============================================================== */}
@@ -1764,14 +1841,16 @@ export function PedirClient({
             </nav>
 
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setIsAddressModalOpen(true)}
-                className="flex max-w-[230px] items-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-3 py-2 text-xs font-semibold text-[#2A1B2C]"
-              >
-                <MapPin className="h-4 w-4 text-[#004D2E]" />
-                <span className="truncate">{deliveryAddress.trim() || "Elegir ubicación"}</span>
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
-              </button>
+              {showDeliveryHeader && (
+                <button
+                  onClick={() => setIsAddressModalOpen(true)}
+                  className="flex max-w-[230px] items-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-3 py-2 text-xs font-semibold text-[#2A1B2C]"
+                >
+                  <MapPin className="h-4 w-4 text-[#004D2E]" />
+                  <span className="truncate">{deliveryAddress.trim() || "Elegir ubicación"}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
+                </button>
+              )}
               <button
                 onClick={() => goTab("carrito")}
                 className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white text-[#402B42]"
@@ -1801,21 +1880,23 @@ export function PedirClient({
             <button onClick={() => goTab("inicio")} className="shrink-0" aria-label="Inicio TropiGO">
               <TropiGOLogo size={36} />
             </button>
-            <button
-              onClick={() => setIsAddressModalOpen(true)}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#EDE4D7] bg-white px-2.5 py-1.5 text-left"
-            >
-              <MapPin className="h-4 w-4 shrink-0 text-[#004D2E]" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-bold uppercase tracking-wide text-[#7A6A75]">
-                  Entregar en
+            {showDeliveryHeader && (
+              <button
+                onClick={() => setIsAddressModalOpen(true)}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#EDE4D7] bg-white px-2.5 py-1.5 text-left"
+              >
+                <MapPin className="h-4 w-4 shrink-0 text-[#004D2E]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                    Entregar en
+                  </span>
+                  <span className="block truncate text-[12.5px] font-bold text-[#2A1B2C]">
+                    {deliveryAddress.trim() || "Elige tu ubicación"}
+                  </span>
                 </span>
-                <span className="block truncate text-[12.5px] font-bold text-[#2A1B2C]">
-                  {deliveryAddress.trim() || "Elige tu ubicación"}
-                </span>
-              </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
-            </button>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
+              </button>
+            )}
             <button
               onClick={() => goTab("carrito")}
               className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white text-[#402B42]"
@@ -1832,24 +1913,26 @@ export function PedirClient({
           </div>
 
           {/* Buscador principal */}
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#7A6A75]" />
-            <input
-              id="searchAppInput"
-              name="searchAppInput"
-              type="search"
-              placeholder="Buscar locales, platos o productos"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onFocus={() => {
-                if (activeTab === "inicio") goTab("buscar");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") goTab("buscar");
-              }}
-              className="h-12 w-full rounded-2xl border border-[#EDE4D7] bg-white pl-10 pr-4 text-[14px] font-medium text-[#2A1B2C] placeholder-[#9A8C95] outline-none focus:border-[#402B42]"
-            />
-          </div>
+          {showDeliveryHeader && (
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#7A6A75]" />
+              <input
+                id="searchAppInput"
+                name="searchAppInput"
+                type="search"
+                placeholder="Buscar locales, platos o productos"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => {
+                  if (activeTab === "inicio") goTab("buscar");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") goTab("buscar");
+                }}
+                className="h-12 w-full rounded-2xl border border-[#EDE4D7] bg-white pl-10 pr-4 text-[14px] font-medium text-[#2A1B2C] placeholder-[#9A8C95] outline-none focus:border-[#402B42]"
+              />
+            </div>
+          )}
 
         </div>
       </header>
@@ -2333,111 +2416,182 @@ export function PedirClient({
         {/* ========================================================== */}
         {activeTab === "envios" && (
           <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#C84B09] via-[#B84308] to-[#9A3A06] p-5 text-white shadow-xl">
-              <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[#F5C22B]/30 blur-2xl" />
-              <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">
-                TropiGO Envíos
-              </span>
-              <h2 className="mt-2 font-display text-2xl font-bold leading-tight">
-                Envía paquetes hoy
-              </h2>
-              <p className="mt-1 max-w-xs text-xs text-white/80">
-                Entregas punto a punto en todo Ivirgarzama en minutos.
-              </p>
-            </div>
+            <SectionHeader
+              title="Envía lo que necesites"
+              subtitle="Paquetes y mandados punto a punto en Ivirgarzama."
+            />
 
-            <div className="space-y-2">
-              <p className="text-xs font-black text-[#280119]">Tipo y tamaño del envío</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { id: "SOBRE" as const, label: "Sobre / Docs", price: 10, image: "/images/categories/envios.svg" },
-                  { id: "CAJA" as const, label: "Paquete / Caja", price: 12, image: "/images/categories/envios.svg" },
-                  { id: "REGALO" as const, label: "Regalo", price: 15, image: "/images/categories/tiendas.jpg" },
-                  { id: "CARGA" as const, label: "Carga", price: 30, image: "/images/vehicles/carga.svg" },
-                ].map((size) => (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                {
+                  id: "SOBRE" as const,
+                  label: "Sobre / docs",
+                  price: 10,
+                  icon: FileText,
+                },
+                {
+                  id: "CAJA" as const,
+                  label: "Paquete / caja",
+                  price: 12,
+                  icon: Package,
+                },
+                {
+                  id: "REGALO" as const,
+                  label: "Regalo",
+                  price: 15,
+                  icon: Gift,
+                },
+                {
+                  id: "CARGA" as const,
+                  label: "Carga",
+                  price: 30,
+                  icon: Truck,
+                },
+              ].map((size) => {
+                const Icon = size.icon;
+                const selected = shipSize === size.id;
+                return (
                   <button
                     key={size.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => setShipSize(size.id)}
-                    className={`rounded-2xl border p-2.5 text-center transition-all ${
-                      shipSize === size.id
-                        ? "border-[#54801A] bg-[#54801A]/8 ring-2 ring-[#54801A]/25"
-                        : "border-[#E6D9C8] bg-white"
+                    className={`flex min-h-[96px] flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition-colors ${
+                      selected
+                        ? "border-[#004D2E] bg-[#F2F8F3]"
+                        : "border-[#EDE4D7] bg-white"
                     }`}
                   >
-                    <div className="mx-auto h-11 w-11 overflow-hidden rounded-xl bg-[#F4F4F5] p-1">
-                      <img src={size.image} alt={size.label} className="h-full w-full rounded-lg object-cover" />
-                    </div>
-                    <p className="mt-1.5 text-xs font-black text-[#280119]">{size.label}</p>
-                    <p className="text-[10px] font-bold text-[#54801A]">Desde Bs. {size.price}</p>
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                        selected
+                          ? "bg-[#004D2E] text-white"
+                          : "bg-[#FAF7F2] text-[#402B42]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="mt-2 block">
+                      <span className="block text-[12.5px] font-bold leading-tight text-[#2A1B2C]">
+                        {size.label}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] font-semibold text-[#004D2E]">
+                        Desde {formatBs(size.price)}
+                      </span>
+                    </span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
 
-            <IvirgarzamaInteractiveMap
-              mode="route"
-              heightClass="h-52 sm:h-60"
-              zones={mapZones}
-              origin={shipOriginCoord}
-              destination={shipDestCoord}
-              onSelectOrigin={(coord) => {
-                setShipOriginCoord(coord);
-                if (coord.label) setShipOrigin(coord.label);
-              }}
-              onSelectDestination={(coord) => {
-                setShipDestCoord(coord);
-                if (coord.label) setShipDestination(coord.label);
-              }}
-            />
+            <div className="overflow-hidden rounded-2xl border border-[#EDE4D7] bg-white">
+              <IvirgarzamaInteractiveMap
+                mode="route"
+                heightClass="h-48 sm:h-56"
+                zones={mapZones}
+                origin={shipOriginCoord}
+                destination={shipDestCoord}
+                onSelectOrigin={(coord) => {
+                  setShipOriginCoord(coord);
+                  if (coord.label) setShipOrigin(coord.label);
+                }}
+                onSelectDestination={(coord) => {
+                  setShipDestCoord(coord);
+                  if (coord.label) setShipDestination(coord.label);
+                }}
+              />
+            </div>
 
-            <div className="space-y-3 rounded-2xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
-              <div className="flex items-start gap-3">
-                <span className="mt-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#F0FBF4] text-[#004D2E]">
-                  <LocateFixed className="h-3.5 w-3.5" />
+            <div className="rounded-2xl border border-[#EDE4D7] bg-white px-3 py-2">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF3EC] text-[#004D2E]">
+                  <LocateFixed className="h-4 w-4" />
                 </span>
-                <div className="flex-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[#786673]">
+                <div className="min-w-0 flex-1">
+                  <label
+                    htmlFor="shipOrigin"
+                    className="block text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]"
+                  >
                     Recoger en
                   </label>
                   <input
+                    id="shipOrigin"
                     value={shipOrigin}
                     onChange={(e) => setShipOrigin(e.target.value)}
-                    className="w-full border-0 border-b border-[#E6D9C8] bg-transparent px-0 py-1 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
+                    className="h-9 w-full bg-transparent text-[14px] font-semibold text-[#2A1B2C] outline-none placeholder:text-[#B8AAB3]"
                     placeholder="Dirección de recojo"
                   />
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <span className="mt-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF3E8] text-[#C84B09]">
-                  <MapPin className="h-3.5 w-3.5" />
+              <div className="ml-11 border-t border-[#EDE4D7]" />
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBEADF] text-[#C84B09]">
+                  <MapPin className="h-4 w-4" />
                 </span>
-                <div className="flex-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[#786673]">
+                <div className="min-w-0 flex-1">
+                  <label
+                    htmlFor="shipDestination"
+                    className="block text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]"
+                  >
                     Entregar en
                   </label>
                   <input
+                    id="shipDestination"
                     value={shipDestination}
                     onChange={(e) => setShipDestination(e.target.value)}
-                    className="w-full border-0 border-b border-[#E6D9C8] bg-transparent px-0 py-1 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
+                    className="h-9 w-full bg-transparent text-[14px] font-semibold text-[#2A1B2C] outline-none placeholder:text-[#B8AAB3]"
                     placeholder="Mercado Campesino, Puesto 14"
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3">
+              <p className="mb-2 text-[12px] font-semibold text-[#7A6A75]">
+                Destinatario
+              </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <input
                   value={shipRecipient}
                   onChange={(e) => setShipRecipient(e.target.value)}
-                  className="rounded-xl border border-[#E6D9C8] bg-[#FFFDF9] px-3 py-2 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
+                  aria-label="Nombre del destinatario"
+                  className="h-11 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
                   placeholder="Nombre del destinatario"
                 />
                 <input
                   value={shipRecipientPhone}
                   onChange={(e) => setShipRecipientPhone(e.target.value)}
-                  className="rounded-xl border border-[#E6D9C8] bg-[#FFFDF9] px-3 py-2 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
+                  aria-label="WhatsApp del destinatario"
+                  className="h-11 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
                   placeholder="WhatsApp del destinatario"
                 />
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3.5">
+              <div className="flex items-center justify-between gap-3 text-[12px]">
+                <span className="text-[#7A6A75]">Envío express</span>
+                <span className="font-semibold text-[#2A1B2C]">
+                  {shipSize === "SOBRE"
+                    ? "Sobre / documentos"
+                    : shipSize === "CAJA"
+                    ? "Paquete / caja"
+                    : shipSize === "REGALO"
+                    ? "Regalo"
+                    : "Carga"}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className="text-[13px] font-semibold text-[#2A1B2C]">
+                  Tarifa estimada
+                </span>
+                <span className="text-[20px] font-black text-[#004D2E]">
+                  {formatBs(shipEstimatedFare)}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] leading-snug text-[#7A6A75]">
+                El repartidor confirma la tarifa final por WhatsApp.
+              </p>
             </div>
 
             <a
@@ -2446,10 +2600,10 @@ export function PedirClient({
               )}`}
               target="_blank"
               rel="noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] py-4 text-sm font-black text-white shadow-lg"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 py-3.5 text-[14.5px] font-bold text-white"
             >
               <Package className="h-4 w-4" />
-              Solicitar envío · Bs. {shipEstimatedFare.toFixed(2)}
+              Solicitar envío · {formatBs(shipEstimatedFare)}
             </a>
           </div>
         )}
@@ -2819,63 +2973,61 @@ export function PedirClient({
         {/* ========================================================== */}
         {activeTab === "viajes" && (
           <div className="space-y-4">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#C84B09]">
-                  Movilidad
-                </p>
-                <h2 className="font-display text-2xl font-bold text-[#1E1620]">Viajes TropiGO</h2>
-              </div>
-              <span className="rounded-full bg-[#004D2E] px-3 py-1 text-[10px] font-black text-white">
-                Ivirgarzama
-              </span>
-            </div>
-
-            {/* Mapa interactivo real de Ivirgarzama (Google Maps / Satélite) */}
-            <IvirgarzamaInteractiveMap
-              mode="route"
-              heightClass="h-56 sm:h-64"
-              zones={mapZones}
-              origin={rideOriginCoord}
-              destination={rideDestCoord}
-              onSelectOrigin={(coord) => {
-                setRideOriginCoord(coord);
-                if (coord.label) setRideOrigin(coord.label);
-              }}
-              onSelectDestination={(coord) => {
-                setRideDestCoord(coord);
-                if (coord.label) setRideDestination(coord.label);
-              }}
+            <SectionHeader
+              title="¿A dónde vamos?"
+              subtitle="Mototaxi, carga y auxilio en Ivirgarzama."
+              actionLabel="Mis viajes"
+              onAction={() => setActiveTab("pedidos")}
             />
 
-            <div className="flex items-center justify-between rounded-2xl bg-[#C84B09] px-4 py-3 text-white shadow-sm">
-              <span className="flex items-center gap-2 text-xs font-black">
-                <BadgePercent className="h-4 w-4 text-[#F5C22B]" />
-                Ahorra 25% con TropiGO Plus
-              </span>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-[#1E1620]">
-                Activo
-              </span>
-            </div>
+            {!createdRideCode && (
+              <div className="overflow-hidden rounded-2xl border border-[#EDE4D7] bg-white">
+                <IvirgarzamaInteractiveMap
+                  mode="route"
+                  heightClass="h-52 sm:h-60"
+                  zones={mapZones}
+                  origin={rideOriginCoord}
+                  destination={rideDestCoord}
+                  onSelectOrigin={(coord) => {
+                    setRideOriginCoord(coord);
+                    if (coord.label) setRideOrigin(coord.label);
+                  }}
+                  onSelectDestination={(coord) => {
+                    setRideDestCoord(coord);
+                    if (coord.label) setRideDestination(coord.label);
+                  }}
+                />
+              </div>
+            )}
 
             {createdRideCode ? (
-              <div className="rounded-3xl border border-[#004D2E]/20 bg-[#F0FBF4] p-6 text-center shadow-sm">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#004D2E] text-white">
-                  <CheckCircle2 className="h-8 w-8" />
+              <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF3EC] text-[#004D2E]">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[16px] font-bold text-[#2A1B2C]">
+                      Conductor solicitado
+                    </h3>
+                    <p className="mt-0.5 text-[12.5px] text-[#7A6A75]">
+                      Código{" "}
+                      <strong className="font-mono text-[13px] text-[#004D2E]">
+                        {createdRideCode}
+                      </strong>
+                      {createdRideFare != null && (
+                        <>
+                          {" · "}
+                          <strong className="font-bold text-[#2A1B2C]">
+                            {formatBs(createdRideFare)}
+                          </strong>
+                        </>
+                      )}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="mt-3 text-base font-black text-[#1E1620]">¡Conductor solicitado!</h3>
-                <p className="mt-1 text-xs text-[#52434E]">
-                  Código de viaje:{" "}
-                  <strong className="font-mono text-sm text-[#004D2E]">{createdRideCode}</strong>
-                </p>
-                {createdRideFare != null && (
-                  <p className="text-xs text-[#52434E]">
-                    Tarifa calculada:{" "}
-                    <strong className="text-[#C84B09]">{formatBs(createdRideFare)}</strong>
-                  </p>
-                )}
 
-                <div className="mt-4 overflow-hidden rounded-2xl border border-[#004D2E]/15 bg-white text-left">
+                <div className="mt-3 overflow-hidden rounded-2xl border border-[#EDE4D7] bg-[#FAF7F2] text-left">
                   <IvirgarzamaInteractiveMap
                     mode="tracking"
                     heightClass="h-44 sm:h-52"
@@ -2915,7 +3067,7 @@ export function PedirClient({
                       createdRideTracking?.rider?.vehicleType ?? rideVehicle
                     }
                   />
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold text-[#52434E]">
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[11.5px] font-semibold text-[#52434E]">
                     <span>
                       {createdRideTracking?.rider
                         ? FINAL_TRACKING_STATUSES.has(createdRideTracking.status)
@@ -2934,52 +3086,57 @@ export function PedirClient({
                     {typeof createdRideTracking?.etaMinutes === "number" &&
                       createdRideTracking.etaMinutes >= 0 &&
                       !FINAL_TRACKING_STATUSES.has(createdRideTracking.status) && (
-                        <span className="shrink-0 font-black text-[#C84B09]">
+                        <span className="shrink-0 font-bold text-[#C84B09]">
                           ~{createdRideTracking.etaMinutes} min
                         </span>
                       )}
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                <div className="mt-3 space-y-2">
                   {createdRideUrl && (
                     <Link
                       href={createdRideUrl}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-[#402B42] px-4 py-2.5 text-xs font-black text-white"
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 text-[13px] font-bold text-white"
                     >
                       <Navigation className="h-4 w-4" /> Ver seguimiento
                     </Link>
                   )}
-                  <Link
-                    href={`https://wa.me/59157770679?text=Hola,%20acabo%20de%20pedir%20el%20viaje%20${createdRideCode}%20en%20TropiGO`}
-                    target="_blank"
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 py-2.5 text-xs font-black text-white"
-                  >
-                    <MessageCircle className="h-4 w-4" /> Estado por WhatsApp
-                  </Link>
-                  <button
-                    onClick={() => {
-                      setCreatedRideCode(null);
-                      setCreatedRideUrl(null);
-                      setCreatedRideFare(null);
-                      setCreatedRideTracking(null);
-                    }}
-                    className="rounded-xl border border-[#E6D9C8] bg-white px-4 py-2.5 text-xs font-bold text-[#52434E]"
-                  >
-                    Pedir otro viaje
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href={`https://wa.me/59157770679?text=Hola,%20acabo%20de%20pedir%20el%20viaje%20${createdRideCode}%20en%20TropiGO`}
+                      target="_blank"
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-3 text-[12px] font-bold text-[#402B42]"
+                    >
+                      <MessageCircle className="h-4 w-4" /> WhatsApp
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreatedRideCode(null);
+                        setCreatedRideUrl(null);
+                        setCreatedRideFare(null);
+                        setCreatedRideTracking(null);
+                      }}
+                      className="min-h-10 rounded-xl border border-[#EDE4D7] bg-white px-3 text-[12px] font-semibold text-[#7A6A75]"
+                    >
+                      Pedir otro viaje
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
               <form onSubmit={handleRequestRide} className="space-y-4">
-                {/* Origen y destino */}
-                <div className="space-y-2 rounded-2xl border border-[#E6D9C8] bg-white p-3.5 shadow-sm">
+                <div className="rounded-2xl border border-[#EDE4D7] bg-white px-3 py-2">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F0FBF4] text-[#004D2E]">
-                      <LocateFixed className="h-3.5 w-3.5" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF3EC] text-[#004D2E]">
+                      <LocateFixed className="h-4 w-4" />
                     </span>
-                    <div className="flex-1">
-                      <label className="text-[9px] font-bold uppercase tracking-wider text-[#786673]">
+                    <div className="min-w-0 flex-1">
+                      <label
+                        htmlFor="rideOrigin"
+                        className="block text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]"
+                      >
                         Recoger en
                       </label>
                       <input
@@ -2988,17 +3145,21 @@ export function PedirClient({
                         value={rideOrigin}
                         onChange={(e) => setRideOrigin(e.target.value)}
                         required
-                        className="w-full border-0 border-b border-[#E6D9C8] bg-transparent px-0 py-1 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
+                        className="h-9 w-full bg-transparent text-[14px] font-semibold text-[#2A1B2C] outline-none placeholder:text-[#B8AAB3]"
                         placeholder="Tu punto de partida"
                       />
                     </div>
                   </div>
+                  <div className="ml-11 border-t border-[#EDE4D7]" />
                   <div className="flex items-center gap-3">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF3E8] text-[#C84B09]">
-                      <MapPin className="h-3.5 w-3.5" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBEADF] text-[#C84B09]">
+                      <MapPin className="h-4 w-4" />
                     </span>
-                    <div className="flex-1">
-                      <label className="text-[9px] font-bold uppercase tracking-wider text-[#786673]">
+                    <div className="min-w-0 flex-1">
+                      <label
+                        htmlFor="rideDestination"
+                        className="block text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]"
+                      >
                         Destino
                       </label>
                       <input
@@ -3007,153 +3168,152 @@ export function PedirClient({
                         value={rideDestination}
                         onChange={(e) => setRideDestination(e.target.value)}
                         required
-                        className="w-full border-0 border-b border-[#E6D9C8] bg-transparent px-0 py-1 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
+                        className="h-9 w-full bg-transparent text-[14px] font-semibold text-[#2A1B2C] outline-none placeholder:text-[#B8AAB3]"
                         placeholder="¿A dónde vamos?"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Destinos frecuentes sin emojis */}
-                <div className="flex flex-wrap gap-1.5">
-                  {ivirgarzamaPOIs.slice(0, 6).map((poi) => (
-                    <button
-                      key={poi}
-                      type="button"
-                      onClick={() => setRideDestination(poi)}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                        rideDestination === poi
-                          ? "border-[#280119] bg-[#280119] text-white"
-                          : "border-[#E6D9C8] bg-white text-[#280119] hover:bg-[#F6F2E7]"
-                      }`}
-                    >
-                      <MapPin className="h-3 w-3 text-[#54801A]" />
-                      {poi}
-                    </button>
-                  ))}
+                <div>
+                  <p className="mb-2 text-[12px] font-semibold text-[#7A6A75]">
+                    Destinos frecuentes
+                  </p>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {ivirgarzamaPOIs.slice(0, 8).map((poi) => (
+                      <button
+                        key={poi}
+                        type="button"
+                        onClick={() => setRideDestination(poi)}
+                        className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[12px] font-semibold transition-colors ${
+                          rideDestination === poi
+                            ? "border-[#004D2E] bg-[#004D2E] text-white"
+                            : "border-[#EDE4D7] bg-white text-[#52434E]"
+                        }`}
+                      >
+                        <MapPin
+                          className={`h-3.5 w-3.5 ${
+                            rideDestination === poi ? "text-white" : "text-[#004D2E]"
+                          }`}
+                        />
+                        {poi}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                {/* Vehículos y servicios multifunción con íconos limpios */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-black text-[#280119]">Elige tu movilidad o auxilio</p>
-                    <span className="rounded-full bg-[#280119] px-2.5 py-0.5 text-[10px] font-black text-[#FFCB3D]">
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <p className="text-[14px] font-bold text-[#2A1B2C]">Elige tu viaje</p>
+                    <span className="text-[11.5px] font-semibold text-[#7A6A75]">
+                      {rideRouteCalc.roadKm.toFixed(1)} km
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {rideVehicleOptions.map((vehicle) => {
+                      const selected = rideVehicle === vehicle.id;
+                      return (
+                        <button
+                          key={vehicle.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setRideVehicle(vehicle.id)}
+                          className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors ${
+                            selected
+                              ? "border-[#004D2E] bg-[#F2F8F3]"
+                              : "border-[#EDE4D7] bg-white"
+                          }`}
+                        >
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#FAF7F2] p-1">
+                            <img
+                              src={vehicle.image}
+                              alt=""
+                              className="h-full w-full object-contain"
+                            />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5 text-[13.5px] font-bold text-[#2A1B2C]">
+                              {vehicle.name}
+                              {selected && (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#004D2E]" />
+                              )}
+                            </span>
+                            <span className="mt-0.5 block text-[11.5px] leading-snug text-[#7A6A75]">
+                              {vehicle.detail}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 text-[13.5px] font-black ${
+                              selected ? "text-[#004D2E]" : "text-[#2A1B2C]"
+                            }`}
+                          >
+                            {formatBs(vehicle.price)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3">
+                  <p className="mb-2 text-[12px] font-semibold text-[#7A6A75]">
+                    Pasajero
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      id="ridePassengerName"
+                      name="ridePassengerName"
+                      value={ridePassengerName}
+                      onChange={(e) => setRidePassengerName(e.target.value)}
+                      required
+                      placeholder="Tu nombre"
+                      aria-label="Nombre del pasajero"
+                      className="h-11 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
+                    />
+                    <input
+                      id="ridePassengerPhone"
+                      name="ridePassengerPhone"
+                      type="tel"
+                      value={ridePassengerPhone}
+                      onChange={(e) => setRidePassengerPhone(e.target.value)}
+                      required
+                      placeholder="Tu WhatsApp"
+                      aria-label="WhatsApp del pasajero"
+                      className="h-11 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3.5">
+                  <div className="flex items-center justify-between gap-3 text-[12px]">
+                    <span className="text-[#7A6A75]">{selectedRideVehicle.name}</span>
+                    <span className="font-semibold text-[#2A1B2C]">
                       {rideRouteCalc.label} · {rideRouteCalc.roadKm.toFixed(1)} km
                     </span>
                   </div>
-                  {[
-                    {
-                      id: "MOTO" as const,
-                      image: "/images/categories/viajes.jpg",
-                      name: "TropiMoto",
-                      detail: "Llega en 2 min · 1 pasajero",
-                      price: Math.max(10, rideRouteCalc.motoFare),
-                    },
-                    {
-                      id: "TORITO" as const,
-                      image: "/images/vehicles/torito.svg",
-                      name: "TropiTorito",
-                      detail: "Llega en 4 min · Hasta 3 personas",
-                      price: Math.max(12, Math.round(rideRouteCalc.motoFare + Math.max(2, toritoFare - motoFare))),
-                    },
-                    {
-                      id: "AUTO_TAXI" as const,
-                      image: "/images/vehicles/auto.svg",
-                      name: "TropiAuto / Taxi",
-                      detail: "Comodidad · Hasta 4 personas",
-                      price: Math.max(15, rideRouteCalc.motoFare + 5),
-                    },
-                    {
-                      id: "CARGA_LIVIANA" as const,
-                      image: "/images/vehicles/carga.svg",
-                      name: "Carga y Mudanza (300–1000kg)",
-                      detail: "Camioneta / Flete urbano",
-                      price: Math.max(30, rideRouteCalc.motoFare + 20),
-                    },
-                    {
-                      id: "GRUA_PLANCHA" as const,
-                      image: "/images/categories/grua.svg",
-                      name: "Grúa y Auxilio Vial",
-                      detail: "Plancha / Pluma en ruta o pueblo",
-                      price: Math.max(80, rideRouteCalc.motoFare + 70),
-                    },
-                  ].map((vehicle) => (
-                    <button
-                      key={vehicle.id}
-                      type="button"
-                      onClick={() => setRideVehicle(vehicle.id)}
-                      className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all ${
-                        rideVehicle === vehicle.id
-                          ? "border-[#54801A] bg-[#54801A]/8 ring-2 ring-[#54801A]/25"
-                          : "border-[#E6D9C8] bg-white hover:bg-[#F6F2E7]"
-                      }`}
-                    >
-                      <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#F4F4F5] p-1 shadow-xs">
-                        <img
-                          src={vehicle.image}
-                          alt={vehicle.name}
-                          className="h-full w-full rounded-lg object-cover"
-                        />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-sm font-black text-[#280119]">
-                          {vehicle.name}
-                          {rideVehicle === vehicle.id && (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-[#54801A]" />
-                          )}
-                        </span>
-                        <span className="block text-[10px] text-[#786673]">{vehicle.detail}</span>
-                      </span>
-                      <span className="text-sm font-black text-[#54801A]">
-                        Bs. {vehicle.price.toFixed(2)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Pasajero */}
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input
-                    id="ridePassengerName"
-                    name="ridePassengerName"
-                    value={ridePassengerName}
-                    onChange={(e) => setRidePassengerName(e.target.value)}
-                    required
-                    placeholder="Tu nombre"
-                    className="rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
-                  />
-                  <input
-                    id="ridePassengerPhone"
-                    name="ridePassengerPhone"
-                    type="tel"
-                    value={ridePassengerPhone}
-                    onChange={(e) => setRidePassengerPhone(e.target.value)}
-                    required
-                    placeholder="Tu WhatsApp"
-                    className="rounded-xl border border-[#E6D9C8] bg-white px-3 py-2.5 text-xs font-semibold text-[#1E1620] focus:border-[#C84B09] focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between rounded-2xl bg-[#F4ECF5] px-4 py-3">
-                  <span className="text-xs font-semibold text-[#573B59]">Tarifa estimada</span>
-                  <span className="text-base font-black text-[#C84B09]">
-                    {estimatedRideFare.toFixed(2)} {fareCurrency}
-                  </span>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <span className="text-[13px] font-semibold text-[#2A1B2C]">
+                      Tarifa estimada
+                    </span>
+                    <span className="text-[20px] font-black text-[#004D2E]">
+                      {formatBs(estimatedRideFare)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-[#7A6A75]">
+                    La tarifa final se calcula según la ruta real.
+                  </p>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmittingRide}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#402B42] py-4 text-sm font-black text-white shadow-lg transition-transform active:scale-[0.99] disabled:opacity-60"
+                  className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 py-3.5 text-[14.5px] font-bold text-white transition-transform active:scale-[0.99] disabled:opacity-60"
                 >
-                  <Navigation className="h-4 w-4 text-[#F5C22B]" />
+                  <Navigation className="h-4 w-4" />
                   {isSubmittingRide
-                    ? "Buscando unidad..."
-                    : `Solicitar servicio · ${estimatedRideFare.toFixed(2)} ${fareCurrency}`}
+                    ? "Buscando unidad…"
+                    : `Solicitar ${selectedRideVehicle.ctaName} · ${formatBs(estimatedRideFare)}`}
                 </button>
-                <p className="text-center text-[10px] text-[#786673]">
-                  La tarifa final la calcula TropiGO según la ruta real.
-                </p>
               </form>
             )}
           </div>

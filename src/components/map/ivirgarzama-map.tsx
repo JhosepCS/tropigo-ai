@@ -177,7 +177,7 @@ export function IvirgarzamaInteractiveMap({
   const riderHeadingRef = useRef<number | null>(null);
 
   const [satellite, setSatellite] = useState(false);
-  const [showPois, setShowPois] = useState(true);
+  const [showPois, setShowPois] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [activePinMode, setActivePinMode] = useState<"origin" | "destination">("destination");
   const [placeQuery, setPlaceQuery] = useState("");
@@ -412,7 +412,7 @@ export function IvirgarzamaInteractiveMap({
       for (const z of zones) {
         const icon = L.divIcon({
           className: "tropigo-poi-dot",
-          html: `<div title="${z.name}" style="width:18px;height:18px;border-radius:9999px;background:#FFFFFF;border:2.5px solid #54801A;box-shadow:0 2px 5px rgba(40,1,25,0.22);display:flex;align-items:center;justify-content:center;cursor:pointer;"><span style="width:6px;height:6px;border-radius:9999px;background:#280119;"></span></div>`,
+          html: `<div title="${z.name}" style="width:18px;height:18px;border-radius:9999px;background:#FFFFFF;border:2.5px solid #004D2E;box-shadow:0 2px 5px rgba(40,1,25,0.22);display:flex;align-items:center;justify-content:center;cursor:pointer;"><span style="width:6px;height:6px;border-radius:9999px;background:#2A1B2C;"></span></div>`,
           iconSize: [18, 18],
           iconAnchor: [9, 9],
         });
@@ -533,7 +533,7 @@ export function IvirgarzamaInteractiveMap({
 
       if (mode === "single" && selectedPoint) {
         const m = L.marker([selectedPoint.lat, selectedPoint.lng], {
-          icon: makeIcon("#54801A", PIN_ICON),
+          icon: makeIcon("#004D2E", PIN_ICON),
           draggable: true,
           zIndexOffset: 500,
         }).addTo(layer);
@@ -552,7 +552,7 @@ export function IvirgarzamaInteractiveMap({
       if (mode !== "single") {
         if (origin) {
           const m = L.marker([origin.lat, origin.lng], {
-            icon: makeIcon("#54801A", ORIGIN_ICON),
+            icon: makeIcon("#004D2E", ORIGIN_ICON),
             draggable: mode === "route",
             zIndexOffset: 500,
           }).addTo(layer);
@@ -572,7 +572,7 @@ export function IvirgarzamaInteractiveMap({
 
         if (destination) {
           const m = L.marker([destination.lat, destination.lng], {
-            icon: makeIcon("#280119", FLAG_ICON),
+            icon: makeIcon("#2A1B2C", FLAG_ICON),
             draggable: mode === "route",
             zIndexOffset: 500,
           }).addTo(layer);
@@ -764,14 +764,14 @@ export function IvirgarzamaInteractiveMap({
     <div
       className={
         isExpanded
-          ? "fixed inset-0 z-[9999] flex flex-col gap-2.5 bg-[#F6F2E7] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          ? "fixed inset-0 z-[9999] flex flex-col gap-2.5 bg-[#FAF7F2] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           : "space-y-2"
       }
     >
       {isExpanded && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#280119] px-3.5 py-2.5 text-white shadow-sm">
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#2A1B2C] px-3.5 py-2.5 text-white shadow-sm">
           <div className="flex items-center gap-2 min-w-0">
-            <MapPin className="h-4 w-4 text-[#FFCB3D] shrink-0" />
+            <MapPin className="h-4 w-4 text-[#F5C22B] shrink-0" />
             <span className="truncate text-xs font-extrabold">
               Mapa de Ivirgarzama · Toca para fijar ubicación
             </span>
@@ -779,7 +779,7 @@ export function IvirgarzamaInteractiveMap({
           <button
             type="button"
             onClick={toggleExpand}
-            className="inline-flex items-center gap-1 rounded-full bg-[#54801A] px-3 py-1.5 text-[11px] font-black text-white shrink-0"
+            className="inline-flex items-center gap-1 rounded-full bg-[#004D2E] px-3 py-1.5 text-[11px] font-black text-white shrink-0"
           >
             <Minimize2 className="h-3.5 w-3.5" />
             Confirmar
@@ -790,14 +790,14 @@ export function IvirgarzamaInteractiveMap({
       {mode !== "tracking" && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {mode === "route" && (
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white p-1 border border-[#E6D9C8]">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white p-1 border border-[#EDE4D7]">
               <button
                 type="button"
                 onClick={() => setActivePinMode("origin")}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-extrabold transition-all ${
                   activePinMode === "origin"
-                    ? "bg-[#54801A] text-white shadow-xs"
-                    : "text-[#280119]"
+                    ? "bg-[#004D2E] text-white shadow-xs"
+                    : "text-[#2A1B2C]"
                 }`}
               >
                 <span className="h-2 w-2 rounded-full bg-current" />
@@ -808,8 +808,8 @@ export function IvirgarzamaInteractiveMap({
                 onClick={() => setActivePinMode("destination")}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-extrabold transition-all ${
                   activePinMode === "destination"
-                    ? "bg-[#280119] text-white shadow-xs"
-                    : "text-[#280119]"
+                    ? "bg-[#C84B09] text-white shadow-xs"
+                    : "text-[#2A1B2C]"
                 }`}
               >
                 <MapPin className="h-3 w-3" />
@@ -820,7 +820,7 @@ export function IvirgarzamaInteractiveMap({
 
           {zones.length > 0 && (
             <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-[#786673] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#7A6A75] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={placeQuery}
@@ -832,22 +832,22 @@ export function IvirgarzamaInteractiveMap({
                     ? "Buscar lugar de partida en Ivirgarzama..."
                     : "Buscar destino, restaurante o tienda..."
                 }
-                className="w-full rounded-xl border border-[#E6D9C8] bg-white pl-8 pr-3 py-2 text-xs font-medium text-[#280119] outline-none focus:border-[#54801A]"
+                className="w-full rounded-xl border border-[#EDE4D7] bg-white pl-8 pr-3 py-2 text-xs font-medium text-[#2A1B2C] outline-none focus:border-[#004D2E]"
               />
               {filteredZones.length > 0 && (
-                <div className="absolute left-0 right-0 top-full z-[1000] mt-1 max-h-48 overflow-y-auto rounded-xl border border-[#E6D9C8] bg-white shadow-lg">
+                <div className="absolute left-0 right-0 top-full z-[1000] mt-1 max-h-48 overflow-y-auto rounded-xl border border-[#EDE4D7] bg-white shadow-lg">
                   {filteredZones.map((z) => (
                     <button
                       key={z.id}
                       type="button"
                       onClick={() => handlePickZone(z)}
-                      className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs hover:bg-[#F6F2E7]"
+                      className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs hover:bg-[#FAF7F2]"
                     >
-                      <span className="flex items-center gap-1.5 truncate font-bold text-[#280119]">
-                        <MapPin className="h-3.5 w-3.5 text-[#54801A] shrink-0" />
+                      <span className="flex items-center gap-1.5 truncate font-bold text-[#2A1B2C]">
+                        <MapPin className="h-3.5 w-3.5 text-[#004D2E] shrink-0" />
                         <span className="truncate">{z.name}</span>
                       </span>
-                      <span className="shrink-0 text-[10px] font-semibold text-[#786673]">
+                      <span className="shrink-0 text-[10px] font-semibold text-[#7A6A75]">
                         {z.streets || "Ivirgarzama"}
                       </span>
                     </button>
@@ -860,7 +860,7 @@ export function IvirgarzamaInteractiveMap({
           <button
             type="button"
             onClick={handleUseGps}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#54801A] px-3.5 py-2 text-[11px] font-extrabold text-white shadow-xs hover:bg-[#466B15] shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#004D2E] px-3.5 py-2 text-[11px] font-extrabold text-white shadow-xs hover:bg-[#003B23] shrink-0"
           >
             <LocateFixed className="w-3.5 h-3.5" />
             Mi GPS
@@ -873,7 +873,7 @@ export function IvirgarzamaInteractiveMap({
       )}
 
       <div
-        className={`relative w-full overflow-hidden rounded-2xl border border-[#E6D9C8] bg-[#F6F2E7] shadow-sm ${
+        className={`relative w-full overflow-hidden rounded-2xl border border-[#EDE4D7] bg-[#FAF7F2] shadow-sm ${
           isExpanded ? "flex-1 min-h-0" : heightClass
         }`}
       >
@@ -885,16 +885,16 @@ export function IvirgarzamaInteractiveMap({
             <button
               type="button"
               onClick={toggleExpand}
-              className="inline-flex items-center gap-1 rounded-full bg-[#280119] px-3 py-1.5 text-[10px] font-extrabold text-white shadow"
+              className="inline-flex items-center gap-1 rounded-full bg-[#2A1B2C] px-3 py-1.5 text-[10px] font-extrabold text-white shadow"
             >
               {isExpanded ? (
                 <>
-                  <Minimize2 className="w-3 h-3 text-[#FFCB3D]" />
+                  <Minimize2 className="w-3 h-3 text-[#F5C22B]" />
                   Reducir
                 </>
               ) : (
                 <>
-                  <Maximize2 className="w-3 h-3 text-[#FFCB3D]" />
+                  <Maximize2 className="w-3 h-3 text-[#F5C22B]" />
                   Ampliar mapa
                 </>
               )}
@@ -902,9 +902,9 @@ export function IvirgarzamaInteractiveMap({
             <button
               type="button"
               onClick={() => setSatellite((s) => !s)}
-              className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-[10px] font-extrabold text-[#280119] shadow border border-[#E6D9C8]"
+              className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-[10px] font-extrabold text-[#2A1B2C] shadow border border-[#EDE4D7]"
             >
-              <Layers className="w-3 h-3 text-[#54801A]" />
+              <Layers className="w-3 h-3 text-[#004D2E]" />
               {satellite ? "Calles" : "Satélite"}
             </button>
           </div>
@@ -914,12 +914,12 @@ export function IvirgarzamaInteractiveMap({
               <button
                 type="button"
                 onClick={() => setShowPois((s) => !s)}
-                className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-[#280119] shadow border border-[#E6D9C8]"
+                className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-[#2A1B2C] shadow border border-[#EDE4D7]"
               >
                 {showPois ? (
-                  <Eye className="w-3 h-3 text-[#54801A]" />
+                  <Eye className="w-3 h-3 text-[#004D2E]" />
                 ) : (
-                  <EyeOff className="w-3 h-3 text-[#786673]" />
+                  <EyeOff className="w-3 h-3 text-[#7A6A75]" />
                 )}
                 Lugares ({zones.length})
               </button>
@@ -928,20 +928,20 @@ export function IvirgarzamaInteractiveMap({
               type="button"
               onClick={handleRecenter}
               title="Centrar en Plaza Principal"
-              className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#280119] shadow border border-[#E6D9C8]"
+              className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#2A1B2C] shadow border border-[#EDE4D7]"
             >
-              <Crosshair className="w-3 h-3 text-[#54801A]" />
+              <Crosshair className="w-3 h-3 text-[#004D2E]" />
               Centro
             </button>
           </div>
 
           {/* Botones táctiles grandes de Zoom para móvil */}
-          <div className="mt-1 flex flex-col overflow-hidden rounded-xl border border-[#E6D9C8] bg-white/95 shadow-md">
+          <div className="mt-1 flex flex-col overflow-hidden rounded-xl border border-[#EDE4D7] bg-white/95 shadow-md">
             <button
               type="button"
               onClick={handleZoomIn}
               aria-label="Acercar mapa"
-              className="flex h-10 w-10 items-center justify-center border-b border-[#E6D9C8] text-[#280119] active:bg-[#F6F2E7]"
+              className="flex h-10 w-10 items-center justify-center border-b border-[#EDE4D7] text-[#2A1B2C] active:bg-[#FAF7F2]"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -949,7 +949,7 @@ export function IvirgarzamaInteractiveMap({
               type="button"
               onClick={handleZoomOut}
               aria-label="Alejar mapa"
-              className="flex h-10 w-10 items-center justify-center text-[#280119] active:bg-[#F6F2E7]"
+              className="flex h-10 w-10 items-center justify-center text-[#2A1B2C] active:bg-[#FAF7F2]"
             >
               <Minus className="h-4 w-4" />
             </button>
@@ -958,9 +958,9 @@ export function IvirgarzamaInteractiveMap({
 
         {/* Tarjeta flotante de distancia real y tipo de carrera */}
         {routeMetrics && (
-          <div className="absolute bottom-2.5 left-2.5 right-2.5 z-[400] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6D9C8] bg-white/95 px-3 py-2 shadow-md backdrop-blur-sm">
+          <div className="absolute bottom-2.5 left-2.5 right-2.5 z-[400] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EDE4D7] bg-white/95 px-3 py-2 shadow-md backdrop-blur-sm">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F6F2E7] text-[#54801A]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FAF7F2] text-[#004D2E]">
                 {mode === "single" ? (
                   <MapPin className="w-3.5 h-3.5" />
                 ) : (
@@ -968,27 +968,21 @@ export function IvirgarzamaInteractiveMap({
                 )}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[10px] font-black uppercase tracking-wider text-[#280119]">
+                <p className="truncate text-[10px] font-black uppercase tracking-wider text-[#2A1B2C]">
                   {routeMetrics.label} · {routeMetrics.roadKm.toFixed(2)} km
                   {routeMetrics.isExactRoute ? " (por calles)" : ""}
                 </p>
-                <p className="truncate text-[10px] font-semibold text-[#786673]">
+                <p className="truncate text-[10px] font-semibold text-[#7A6A75]">
                   Tiempo est.: ~{routeMetrics.etaMinutes} min · Mínimo 10.00 Bs.
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-[#54801A] px-2.5 py-1 text-[11px] font-black text-white shrink-0">
+            <span className="rounded-full bg-[#004D2E] px-2.5 py-1 text-[11px] font-black text-white shrink-0">
               ~{routeMetrics.motoFare.toFixed(2)} Bs.
             </span>
           </div>
         )}
       </div>
-
-      {mode !== "tracking" && !isExpanded && (
-        <p className="text-[10px] text-[#786673]">
-          Usa <strong className="text-[#280119]">Ampliar mapa</strong> o los botones <strong className="text-[#280119]">+ / -</strong> en pantalla pequeña para acercar y tocar cualquier punto exacto.
-        </p>
-      )}
     </div>
   );
 }
