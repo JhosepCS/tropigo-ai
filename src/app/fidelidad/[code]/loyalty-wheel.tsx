@@ -151,30 +151,29 @@ function WheelPanel({
 
   return (
     <div
-      className={`overflow-hidden rounded-3xl border p-4 shadow-sm ${
-        isFirst
-          ? "border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-orange-50"
-          : "border-emerald-200/80 bg-gradient-to-br from-[#FDF6EC] via-white to-[#F4ECF5]"
+      className={`overflow-hidden rounded-2xl border border-[#EDE4D7] p-4 ${
+        isFirst ? "bg-[#FDF2CC]/40" : "bg-[#EAF3EC]/50"
       }`}
     >
       <div className="flex items-center justify-between gap-3">
         <div>
           <p
-            className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] ${
-              isFirst ? "text-amber-700" : "text-emerald-700"
+            className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] ${
+              isFirst ? "text-[#7A5200]" : "text-[#004D2E]"
             }`}
           >
-            <Trophy className="h-3.5 w-3.5" />
+            <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
             Ruleta {isFirst ? firstWheelLabel(thresholdLabel) : "final"}
           </p>
-          <h2 className="mt-1 text-lg font-black tracking-tight text-[#1E1620]">
+          <h2 className="mt-1 font-display text-[18px] font-bold tracking-tight text-[#2A1B2C]">
             {title}
           </h2>
-          <p className="mt-0.5 text-[10px] text-[#52434E]">{subtitle}</p>
+          <p className="mt-0.5 text-[12px] text-[#7A6A75]">{subtitle}</p>
         </div>
-        <div className="rounded-2xl bg-white p-2 shadow-sm">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white">
           <Gift
-            className={`h-6 w-6 ${isFirst ? "text-amber-500" : "text-emerald-600"}`}
+            className={`h-5 w-5 ${isFirst ? "text-[#7A5200]" : "text-[#004D2E]"}`}
+            aria-hidden="true"
           />
         </div>
       </div>
@@ -182,11 +181,11 @@ function WheelPanel({
       {showWheel ? (
         <div className="mt-4 flex flex-col items-center">
           <div className={isFirst ? "relative h-52 w-52" : "relative h-64 w-64"}>
-            <div className="absolute -top-2 left-1/2 z-20 -translate-x-1/2">
-              <div className="h-0 w-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-rose-600 drop-shadow" />
+            <div className="absolute -top-2 left-1/2 z-20 -translate-x-1/2" aria-hidden="true">
+              <div className="h-0 w-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-[#C84B09]" />
             </div>
             <div
-              className="absolute inset-0 rounded-full border-[6px] border-white shadow-[0_18px_45px_rgba(64,43,66,0.28)] transition-transform duration-[4000ms] ease-[cubic-bezier(0.15,0.9,0.2,1)]"
+              className="absolute inset-0 rounded-full border-[6px] border-white transition-transform duration-[4000ms] ease-[cubic-bezier(0.15,0.9,0.2,1)]"
               style={{
                 background: gradient,
                 transform: `rotate(${rotation}deg)`,
@@ -206,7 +205,7 @@ function WheelPanel({
                   >
                     <span
                       title={prize.title}
-                      className={`flex items-center justify-center rounded-full bg-white/95 shadow-md ${
+                      className={`flex items-center justify-center rounded-full bg-white ${
                         isFirst ? "h-8 w-8 text-base" : "h-9 w-9 text-lg"
                       }`}
                     >
@@ -216,7 +215,7 @@ function WheelPanel({
                 );
               })}
               <div
-                className={`absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-[#402B42] text-[10px] font-black uppercase tracking-wider text-white shadow-lg ${
+                className={`absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-[#402B42] text-[11px] font-bold uppercase tracking-wide text-white ${
                   isFirst ? "h-14 w-14" : "h-16 w-16"
                 }`}
               >
@@ -229,25 +228,25 @@ function WheelPanel({
             type="button"
             onClick={handleSpin}
             disabled={spinning}
-            className={`mt-5 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white shadow-lg transition disabled:cursor-wait disabled:opacity-80 ${
+            className={`mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 ${
               isFirst
-                ? "bg-gradient-to-r from-amber-500 to-orange-500 shadow-amber-500/25 hover:from-amber-600 hover:to-orange-600"
-                : "bg-gradient-to-r from-[#C84B09] to-[#A91D48] shadow-[#C84B09]/25 hover:from-[#A83D05] hover:to-[#8E173C]"
+                ? "bg-[#F5C22B] text-[#402B42] hover:bg-[#F0B914]"
+                : "bg-[#004D2E] text-white hover:bg-[#003B23]"
             }`}
           >
             {spinning ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Girando la ruleta...
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
                 Girar ruleta {isFirst ? firstWheelLabel(thresholdLabel) : "final"}
               </>
             )}
           </button>
-          <p className="mt-2 text-center text-[10px] text-[#52434E]">
+          <p className="mt-2 text-center text-[12px] leading-snug text-[#7A6A75]">
             {isFirst
               ? "Un giro por tarjeta. No reinicia tus sellos: sigues avanzando a la ruleta final."
               : "Un giro por tarjeta completa. Al girar, la tarjeta vuelve a cero."}
@@ -256,22 +255,27 @@ function WheelPanel({
       ) : (
         <div className="mt-4 space-y-3">
           {result && (
-            <div className="rounded-2xl border-2 border-amber-300 bg-white p-4 text-center shadow-md">
-              <p className="text-4xl">{result.emoji}</p>
-              <p className="mt-1 text-[10px] font-black uppercase tracking-[0.18em] text-amber-600">
+            <div
+              role="status"
+              className="rounded-xl border border-[#F3E2A8] bg-white p-4 text-center"
+            >
+              <p className="text-4xl" aria-hidden="true">
+                {result.emoji}
+              </p>
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A5200]">
                 ¡Ganaste!
               </p>
-              <p className="mt-1 text-base font-black text-[#1E1620]">
+              <p className="mt-1 font-display text-[17px] font-bold text-[#2A1B2C]">
                 {result.title}
               </p>
-              <p className="mt-1 text-[11px] text-[#52434E]">
+              <p className="mt-1 text-[12.5px] text-[#7A6A75]">
                 {result.description}
               </p>
-              <div className="mt-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-2">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">
+              <div className="mt-3 rounded-xl border border-dashed border-[#E8D69A] bg-[#FDF2CC] px-3 py-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7A5200]">
                   Código del premio
                 </p>
-                <p className="font-mono text-sm font-black tracking-wider text-amber-900">
+                <p className="font-mono text-[15px] font-bold tracking-wider text-[#402B42]">
                   {result.claimCode}
                 </p>
               </div>
@@ -279,11 +283,11 @@ function WheelPanel({
           )}
 
           {!result && claimed && (
-            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-3 text-center">
-              <p className="text-sm font-black text-[#003824]">
+            <div className="rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] px-4 py-3 text-center">
+              <p className="text-[14px] font-bold text-[#004D2E]">
                 Ya giraste esta ruleta
               </p>
-              <p className="mt-1 text-[11px] text-emerald-700">
+              <p className="mt-1 text-[12px] leading-snug text-[#3B5B4B]">
                 Tu premio quedó guardado. Sigue sumando sellos para la ruleta
                 final.
               </p>
@@ -291,11 +295,11 @@ function WheelPanel({
           )}
 
           {!result && lockedByFirst && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-center">
-              <p className="text-sm font-black text-amber-900">
+            <div className="rounded-xl border border-[#F3E2A8] bg-[#FDF2CC] px-4 py-4 text-center">
+              <p className="text-[14px] font-bold text-[#7A5200]">
                 Primero gira tu primera ruleta
               </p>
-              <p className="mt-1 text-[11px] text-amber-700">
+              <p className="mt-1 text-[12px] leading-snug text-[#7A5200]">
                 Tu tarjeta ya está completa. Gira la primera ruleta de arriba
                 para no perder ese premio; después se activa la ruleta final.
               </p>
@@ -303,11 +307,11 @@ function WheelPanel({
           )}
 
           {!result && !claimed && !lockedByFirst && (
-            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-4 text-center">
-              <p className="text-sm font-black text-[#003824]">
+            <div className="rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] px-4 py-4 text-center">
+              <p className="text-[14px] font-bold text-[#004D2E]">
                 {hasSpun ? "¡Premio guardado!" : `Te faltan ${missing} sello(s)`}
               </p>
-              <p className="mt-1 text-[11px] text-emerald-700">
+              <p className="mt-1 text-[12px] leading-snug text-[#3B5B4B]">
                 {hasSpun
                   ? "Revisa tus premios pendientes aquí abajo."
                   : `Cuando llegues al servicio ${thresholdLabel}, esta ruleta se activa.`}
@@ -317,14 +321,14 @@ function WheelPanel({
                   {Array.from({ length: stampsNeeded }).map((_, index) => (
                     <span
                       key={index}
-                      className={`flex h-6 w-6 items-center justify-center rounded-full border text-[9px] font-black ${
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-bold ${
                         index < stamps
-                          ? "border-emerald-600 bg-emerald-600 text-white"
-                          : "border-dashed border-emerald-300 bg-white text-emerald-300"
+                          ? "border-[#004D2E] bg-[#004D2E] text-white"
+                          : "border-dashed border-[#D8CEC4] bg-white text-[#7A6A75]"
                       }`}
                     >
                       {index < stamps ? (
-                        <BadgeCheck className="h-3 w-3" />
+                        <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                       ) : (
                         index + 1
                       )}
@@ -337,31 +341,28 @@ function WheelPanel({
         </div>
       )}
 
-      <div
-        className={`mt-4 border-t pt-3 ${
-          isFirst ? "border-amber-200/70" : "border-emerald-200/70"
-        }`}
-      >
-        <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#52434E]">
-          🎁 Premios de esta ruleta
+      <div className="mt-4 border-t border-[#EDE4D7] pt-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A6A75]">
+          Premios de esta ruleta
         </p>
         <ul className="mt-2 grid gap-1.5">
           {prizes.map((prize) => (
             <li
               key={prize.id}
-              className="flex items-start gap-2 rounded-xl border border-white bg-white/85 px-2.5 py-2 shadow-sm"
+              className="flex items-start gap-2 rounded-xl border border-[#EDE4D7] bg-white px-2.5 py-2"
             >
               <span
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm"
                 style={{ backgroundColor: `${prize.color}1A` }}
+                aria-hidden="true"
               >
                 {prize.emoji}
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-black leading-tight text-[#1E1620]">
+                <p className="text-[12.5px] font-bold leading-tight text-[#2A1B2C]">
                   {prize.title}
                 </p>
-                <p className="mt-0.5 text-[9px] leading-snug text-[#52434E]">
+                <p className="mt-0.5 text-[11.5px] leading-snug text-[#7A6A75]">
                   {prize.description}
                 </p>
               </div>
@@ -371,7 +372,10 @@ function WheelPanel({
       </div>
 
       {error && (
-        <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
+        <p
+          role="alert"
+          className="mt-3 rounded-xl border border-[#F3C9BF] bg-[#FDF0EC] px-3 py-2 text-[12px] font-semibold text-[#A22A1A]"
+        >
           {error}
         </p>
       )}
@@ -452,31 +456,31 @@ export default function LoyaltyWheel({
       />
 
       {claims.length > 0 && (
-        <div className="rounded-2xl border border-[#E6D9C8] bg-white p-4 shadow-sm">
-          <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-[#52434E]">
-            <Ticket className="h-3.5 w-3.5 text-emerald-600" />
+        <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A6A75]">
+            <Ticket className="h-3.5 w-3.5 text-[#004D2E]" aria-hidden="true" />
             Premios pendientes
           </p>
           <div className="mt-3 space-y-2">
             {claims.map((claim) => (
               <div
                 key={claim.id}
-                className="flex items-start gap-3 rounded-xl border border-[#E6D9C8] bg-[#FDF6EC] p-3"
+                className="flex items-start gap-3 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] p-3"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xl shadow-sm">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xl">
                   {claim.emoji}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-black text-[#1E1620]">{claim.title}</p>
-                  <p className="mt-0.5 text-[10px] text-[#52434E]">
+                  <p className="text-[13px] font-bold text-[#2A1B2C]">{claim.title}</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-[#7A6A75]">
                     {claim.description}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 font-mono text-[9px] font-black text-emerald-800">
+                    <span className="rounded-md bg-[#EAF3EC] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#004D2E]">
                       {claim.claimCode}
                     </span>
-                    <span className="flex items-center gap-1 text-[9px] text-[#786673]">
-                      <CalendarClock className="h-2.5 w-2.5" />
+                    <span className="flex items-center gap-1 text-[11px] text-[#7A6A75]">
+                      <CalendarClock className="h-3 w-3" aria-hidden="true" />
                       Vence {new Date(claim.expiresAt).toLocaleDateString("es-BO")}
                     </span>
                   </div>
@@ -484,7 +488,7 @@ export default function LoyaltyWheel({
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-[#52434E]">
+          <p className="mt-3 text-[11.5px] leading-relaxed text-[#7A6A75]">
             Los premios de pedido se aplican automáticamente en tu próximo
             pedido compatible. Los de carrera, en tu próxima mototaxi. También
             puedes mostrar el código en caja.
