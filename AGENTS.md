@@ -307,6 +307,8 @@ src/app/api/repartidor/acceso/[token]/action/   Acciones de 1 toque del pedido
 src/app/api/repartidor/acceso/[token]/ride-action/ Acciones de la carrera (aceptar/iniciar/finalizar)
 src/app/api/comercio/acceso/[token]/action/     Acciones de 1 toque del comercio
 src/lib/app-url.ts                              URL pública para enlaces
+src/app/layout.tsx + src/app/fonts/             Fuentes autoalojadas (next/font/local):
+                                                el build de Docker no descarga Google Fonts
 src/lib/ai/config-manager.ts                    System prompt
 src/lib/ai/response-format.ts                   Respuestas breves, sin repeticiones, URLs intactas
 src/lib/whatsapp/worker-url.ts                  URL del worker (local / Render)

@@ -60,14 +60,14 @@ export default async function RiderAccessPage({
   if (!rider) {
     return (
       <AccessShell title="Enlace no válido">
-        <div className="rounded-3xl border border-[#E0CBE2] bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-            <AlertTriangle className="h-7 w-7" />
+        <div className="rounded-2xl border border-[#EDE4D7] bg-white p-8 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FDF2CC] text-[#7A5200]">
+            <AlertTriangle className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-xl font-black text-[#1E1620]">
+          <h1 className="mt-4 font-display text-[22px] font-bold leading-tight text-[#2A1B2C]">
             Este enlace ya no está activo
           </h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#52434E]">
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#7A6A75]">
             Puede que TropiGO haya regenerado tu acceso por seguridad. Pide tu
             enlace nuevo por WhatsApp y lo recibirás al instante.
           </p>
@@ -75,7 +75,7 @@ export default async function RiderAccessPage({
             href={supportUrl()}
             target="_blank"
             rel="noreferrer"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#402B42] px-5 py-3 text-sm font-bold text-white"
+            className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#004D2E] px-5 text-[13px] font-bold text-white"
           >
             <MessageCircle className="h-4 w-4" />
             Pedir mi enlace
@@ -90,32 +90,32 @@ export default async function RiderAccessPage({
     const rejected = rider.status === "RECHAZADO" || rider.status === "SUSPENDIDO";
     return (
       <AccessShell title={paused ? "Cuenta en pausa" : "Registro en revisión"}>
-        <div className="rounded-3xl border border-[#E0CBE2] bg-white p-8 text-center shadow-sm">
+        <div className="rounded-2xl border border-[#EDE4D7] bg-white p-8 text-center">
           <div
             className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
               paused
-                ? "bg-slate-100 text-slate-600"
+                ? "bg-[#FAF7F2] text-[#7A6A75]"
                 : rejected
-                ? "bg-red-50 text-red-600"
-                : "bg-amber-50 text-amber-600"
+                ? "bg-[#FDF0EC] text-[#A22A1A]"
+                : "bg-[#FDF2CC] text-[#7A5200]"
             }`}
           >
             {paused ? (
-              <Power className="h-7 w-7" />
+              <Power className="h-7 w-7" aria-hidden="true" />
             ) : rejected ? (
-              <AlertTriangle className="h-7 w-7" />
+              <AlertTriangle className="h-7 w-7" aria-hidden="true" />
             ) : (
-              <Clock3 className="h-7 w-7" />
+              <Clock3 className="h-7 w-7" aria-hidden="true" />
             )}
           </div>
-          <h1 className="mt-4 text-xl font-black text-[#1E1620]">
+          <h1 className="mt-4 font-display text-[22px] font-bold leading-tight text-[#2A1B2C]">
             {paused
               ? `Hola ${rider.name.split(" ")[0]}, tu cuenta está en pausa`
               : rejected
               ? "Tu registro no está activo"
               : `Hola ${rider.name.split(" ")[0]}, estamos revisando tu registro`}
           </h1>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#52434E]">
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#7A6A75]">
             {paused
               ? "La central de TropiGO te desconectó por ahora. Cuando te vuelvan a encender, este mismo enlace funcionará y recibirás carreras por WhatsApp."
               : rejected
@@ -126,7 +126,7 @@ export default async function RiderAccessPage({
             href={supportUrl()}
             target="_blank"
             rel="noreferrer"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#402B42] px-5 py-3 text-sm font-bold text-white"
+            className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#004D2E] px-5 text-[13px] font-bold text-white"
           >
             <MessageCircle className="h-4 w-4" />
             Hablar con TropiGO
@@ -335,23 +335,28 @@ function AccessShell({
   children: React.ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-[#FBF7F1] pb-10 text-[#1E1620]">
-      <header className="bg-[#402B42] text-white">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-sm font-black">
+    <main className="min-h-screen bg-[#FAF7F2] pb-10 text-[#2A1B2C]">
+      <header className="border-b border-[#EDE4D7] bg-white">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3.5">
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E]"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F5C22B] text-[12px] font-bold text-[#402B42]">
               TG
             </span>
-            <span className="text-sm font-black tracking-tight">TropiGO</span>
+            <span className="font-display text-[15px] font-bold tracking-tight text-[#2A1B2C]">
+              TropiGO
+            </span>
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#F2E6F3]">
-            <ShieldCheck className="h-3 w-3" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF3EC] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#004D2E]">
+            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
             Acceso seguro
           </span>
         </div>
       </header>
       <div className="mx-auto max-w-2xl px-4 pt-5">
-        <h1 className="sr-only">{title}</h1>
+        <p className="sr-only">{title}</p>
         {children}
       </div>
     </main>

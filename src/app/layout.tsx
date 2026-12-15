@@ -1,26 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Fira_Code, Plus_Jakarta_Sans, Rubik } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+// Fuentes autoalojadas: el build no depende de Google Fonts (Docker/GHCR).
+const jakarta = localFont({
+  src: "./fonts/PlusJakartaSans-Variable.woff2",
+  weight: "200 800",
   variable: "--font-jakarta",
   display: "swap",
+  fallback: ["system-ui", "sans-serif"],
 });
 
-const rubik = Rubik({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+const rubik = localFont({
+  src: "./fonts/Rubik-Variable.woff2",
+  weight: "300 900",
   variable: "--font-rubik",
   display: "swap",
+  fallback: ["system-ui", "sans-serif"],
 });
 
-const fira = Fira_Code({
-  subsets: ["latin"],
-  weight: ["500", "600"],
+const fira = localFont({
+  src: "./fonts/FiraCode-Variable.woff2",
+  weight: "300 700",
   variable: "--font-fira",
   display: "swap",
+  fallback: ["ui-monospace", "monospace"],
 });
 
 export const metadata: Metadata = {
