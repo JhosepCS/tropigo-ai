@@ -808,7 +808,9 @@ export function RiderAccessClient({
   const weekTotal = week.reduce((sum, day) => sum + day.amount, 0);
   const weekCount = week.reduce((sum, day) => sum + day.count, 0);
   const maxWeekAmount = Math.max(...week.map((day) => day.amount), 1);
-  const firstName = rider.name.split(" ")[0] || rider.name;
+  const displayName =
+    rider.name.replace(/^\[DEMO\]\s*/i, "").trim() || rider.name;
+  const firstName = displayName.split(" ")[0] || displayName;
   const supportUrl =
     "https://wa.me/59157770679?text=Hola%20TropiGO%2C%20necesito%20ayuda%20con%20mi%20panel%20de%20repartidor.";
   const feed = [
@@ -841,7 +843,7 @@ export function RiderAccessClient({
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FDF2CC] text-[15px] font-bold text-[#402B42]"
             aria-hidden="true"
           >
-            {initials(rider.name)}
+            {initials(displayName)}
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7A6A75]">
