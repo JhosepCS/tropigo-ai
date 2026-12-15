@@ -11,50 +11,48 @@ export const metadata: Metadata = {
 
 export default function TrabajadoresPage() {
   return (
-    <div className="min-h-screen bg-[#FDF6EC] px-4 py-6 sm:py-10">
-      <div className="mx-auto max-w-3xl space-y-5">
+    <main className="min-h-screen bg-[#FAF7F2] px-4 py-6 text-[#2A1B2C] sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-4">
         <Link
           href="/pedir"
-          className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#004D2E]"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg text-[12px] font-semibold text-[#004D2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Volver a la tienda
         </Link>
 
-        <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#402B42] via-[#573B59] to-[#2A1B2C] p-5 text-white shadow-xl sm:p-7">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#F5C22B]/20 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-12 -left-8 h-32 w-32 rounded-full bg-[#C84B09]/20 blur-2xl" />
-          <div className="relative z-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5C22B] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#1E1620]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Acceso de trabajadores
-            </span>
-            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              Tu panel para tomar pedidos
-            </h1>
-            <p className="mt-1.5 max-w-xl text-[12px] leading-relaxed text-white/75 sm:text-sm">
-              Repartidores y comercios trabajan desde el celular, sin instalar otra
-              app: entra con el enlace que TropiGO te envía por WhatsApp.
-            </p>
-          </div>
+        <header className="rounded-2xl border border-[#EDE4D7] bg-white p-5 sm:p-7">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF3EC] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#004D2E]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Acceso de trabajadores
+          </span>
+          <h1 className="mt-3 font-display text-[24px] font-bold leading-tight tracking-tight sm:text-[30px]">
+            Tu panel para tomar pedidos
+          </h1>
+          <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-[#7A6A75] sm:text-[14px]">
+            Repartidores y comercios trabajan desde el celular, sin instalar otra
+            app: entra con el enlace que TropiGO te envía por WhatsApp.
+          </p>
         </header>
 
         <WorkerAccessClient />
 
-        <div className="rounded-2xl border border-[#E6D9C8] bg-white/70 p-4 text-[11px] leading-relaxed text-[#786673]">
-          <p className="font-black text-[#1E1620]">¿Cómo se toman los pedidos?</p>
-          <p className="mt-1">
+        <section className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
+          <h2 className="text-[14px] font-bold text-[#2A1B2C]">
+            ¿Cómo se toman los pedidos?
+          </h2>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-[#7A6A75]">
             En el panel del comercio aceptas el pedido, lo marcas en cocina y luego
             listo para recojo. En el panel del repartidor ves la carrera asignada,
             confirmas que llegaste al local, recoges el pedido y marcas entregado.
             El cliente sigue el estado en vivo desde su app.
           </p>
-        </div>
+        </section>
 
-        <p className="pb-2 text-center text-[10px] text-[#786673]">
-          TropiGO · Delivery, viajes y envíos en Ivirgarzama 🌴
+        <p className="pb-2 text-center text-[11px] text-[#7A6A75]">
+          TropiGO · Delivery, viajes y envíos en Ivirgarzama
         </p>
       </div>
-    </div>
+    </main>
   );
 }

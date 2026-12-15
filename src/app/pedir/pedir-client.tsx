@@ -1887,7 +1887,7 @@ export function PedirClient({
               >
                 <MapPin className="h-4 w-4 shrink-0 text-[#004D2E]" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[10px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  <span className="block text-[11px] font-bold uppercase tracking-wide text-[#7A6A75]">
                     Entregar en
                   </span>
                   <span className="block truncate text-[12.5px] font-bold text-[#2A1B2C]">
@@ -2872,7 +2872,7 @@ export function PedirClient({
                   />
                   <span className="absolute inset-0 bg-gradient-to-t from-[#2A1B2C]/85 via-[#2A1B2C]/25 to-transparent" />
                   <span className="absolute inset-x-4 bottom-3 block text-white">
-                    <span className="inline-block rounded-md bg-[#F5C22B] px-2 py-0.5 text-[10.5px] font-bold text-[#2A1B2C]">
+                    <span className="inline-block rounded-md bg-[#F5C22B] px-2 py-0.5 text-[11px] font-bold text-[#2A1B2C]">
                       {promoBanners[0].tag}
                     </span>
                     <span className="mt-1 block text-[15px] font-bold leading-snug">
@@ -5275,7 +5275,7 @@ export function PedirClient({
                   )}
                 </span>
                 <span
-                  className={`text-[10.5px] leading-none ${
+                  className={`text-[11px] leading-none ${
                     isActive ? "font-bold text-[#004D2E]" : "font-medium text-[#7A6A75]"
                   }`}
                 >
