@@ -333,13 +333,10 @@ export function CustomerAuthGate({
     <div className="flex min-h-screen flex-col bg-[#FAF7F2] font-sans text-[#2A1B2C]">
       {/* Hero superior de bienvenida TropiGO */}
       <div className="relative overflow-hidden bg-[#402B42] px-5 pb-12 pt-[max(1.5rem,env(safe-area-inset-top))] text-white">
-        <div className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-[#004D2E]/50 blur-3xl" />
-        <div className="pointer-events-none absolute -left-12 bottom-0 h-44 w-44 rounded-full bg-[#F5C22B]/20 blur-3xl" />
-
         <div className="relative mx-auto flex max-w-md flex-col gap-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[24%] bg-[#004D2E] shadow-lg ring-2 ring-white/20">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[24%] bg-[#004D2E]">
                 <img
                   src="/images/tropigo-logo.png"
                   alt="TropiGO"
@@ -380,7 +377,7 @@ export function CustomerAuthGate({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-0.5 text-[10.5px] font-bold">
+          <div className="flex flex-wrap gap-2 pt-0.5 text-[11px] font-bold">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[#F5C22B]">
               <ShieldCheck className="h-3.5 w-3.5" />
               Cuenta verificada
@@ -399,10 +396,10 @@ export function CustomerAuthGate({
 
       {/* Tarjeta principal de Login / Registro y Verificación */}
       <div className="relative z-10 mx-auto -mt-7 w-full max-w-md flex-1 px-4 pb-10">
-        <div className="rounded-3xl border border-[#EDE4D7] bg-white p-5 shadow-xl sm:p-6">
+        <div className="rounded-2xl border border-[#EDE4D7] bg-white p-5 sm:p-6">
           {/* Selector tipo pestañas: Ingresar vs Registrarme y Verificar */}
           {step === "FORM" && initialMode !== "VERIFY_ONLY" && (
-            <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[#FAF7F2] p-1 border border-[#EDE4D7]">
+            <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#FAF7F2] p-1 border border-[#EDE4D7]">
               <button
                 type="button"
                 onClick={() => {
@@ -410,9 +407,10 @@ export function CustomerAuthGate({
                   setError(null);
                   setInfoNotice(null);
                 }}
-                className={`rounded-xl py-2.5 text-xs font-black transition-all ${
+                aria-pressed={tab === "LOGIN"}
+                className={`min-h-11 rounded-lg py-2.5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2 ${
                   tab === "LOGIN"
-                    ? "bg-[#402B42] text-white shadow-sm"
+                    ? "bg-[#402B42] text-white"
                     : "text-[#7A6A75] hover:text-[#2A1B2C]"
                 }`}
               >
@@ -425,9 +423,10 @@ export function CustomerAuthGate({
                   setError(null);
                   setInfoNotice(null);
                 }}
-                className={`rounded-xl py-2.5 text-xs font-black transition-all ${
+                aria-pressed={tab === "REGISTER"}
+                className={`min-h-11 rounded-lg py-2.5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2 ${
                   tab === "REGISTER"
-                    ? "bg-[#004D2E] text-white shadow-sm"
+                    ? "bg-[#004D2E] text-white"
                     : "text-[#7A6A75] hover:text-[#2A1B2C]"
                 }`}
               >
@@ -437,15 +436,21 @@ export function CustomerAuthGate({
           )}
 
           {error && (
-            <div className="mb-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div
+              role="alert"
+              className="mb-4 flex items-start gap-2 rounded-xl border border-[#F3C9BF] bg-[#FDF0EC] p-3 text-[12px] font-semibold text-[#A22A1A]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           {infoNotice && (
-            <div className="mb-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-[#F0FBF4] p-3 text-xs font-semibold text-[#004D2E]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <div
+              role="status"
+              className="mb-4 flex items-start gap-2 rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] p-3 text-[12px] font-semibold text-[#004D2E]"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{infoNotice}</span>
             </div>
           )}
@@ -459,13 +464,13 @@ export function CustomerAuthGate({
                     setStep("FORM");
                     setError(null);
                   }}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FAF7F2] text-[#2A1B2C]"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FAF7F2] text-[#2A1B2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2"
                   aria-label="Volver al formulario"
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <div>
-                  <h2 className="text-sm font-black text-[#2A1B2C]">
+                  <h2 className="text-[15px] font-bold text-[#2A1B2C]">
                     Confirmar código de verificación
                   </h2>
                   <p className="text-[11px] text-[#7A6A75]">
@@ -479,7 +484,7 @@ export function CustomerAuthGate({
                   <p className="font-bold text-[#2A1B2C]">
                     Pasos para verificar desde tu correo:
                   </p>
-                  <ol className="list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-[#52434E]">
+                  <ol className="list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-[#7A6A75]">
                     <li>Abre el correo de Supabase Auth en tu bandeja y toca <strong>Confirm email address</strong> (o <strong>Log In</strong>).</li>
                     <li>Si tu navegador intenta abrir <code>localhost:3000</code> y no carga, solo vuelve a esta pestaña o app.</li>
                     <li>Presiona el botón verde de abajo para validar al instante.</li>
@@ -488,7 +493,7 @@ export function CustomerAuthGate({
                     type="button"
                     disabled={loading}
                     onClick={() => void handleVerifyEmailLink()}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] text-sm font-black text-white shadow-md transition-colors hover:bg-[#0A5A37] disabled:opacity-60"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] text-sm font-bold text-white transition-colors hover:bg-[#003B23] disabled:opacity-60"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -517,17 +522,17 @@ export function CustomerAuthGate({
                     setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   placeholder="123456"
-                  className="h-14 w-full rounded-2xl border-2 border-[#EDE4D7] bg-[#FAF7F2] text-center font-mono text-2xl font-black tracking-[0.45em] text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
+                  className="h-14 w-full rounded-2xl border-2 border-[#EDE4D7] bg-[#FAF7F2] text-center font-mono text-2xl font-bold tracking-[0.45em] text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading || otpCode.length !== 6}
-                className={`flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-black shadow-md transition-colors disabled:opacity-60 ${
+                className={`flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold transition-colors disabled:opacity-60 ${
                   verifyChannel === "EMAIL"
-                    ? "border border-[#004D2E] bg-white text-[#004D2E] hover:bg-[#F0FBF4]"
-                    : "bg-[#004D2E] text-white hover:bg-[#0A5A37]"
+                    ? "border border-[#004D2E] bg-white text-[#004D2E] hover:bg-[#EAF3EC]"
+                    : "bg-[#004D2E] text-white hover:bg-[#003B23]"
                 }`}
               >
                 {loading ? (
@@ -621,7 +626,7 @@ export function CustomerAuthGate({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#402B42] text-sm font-black text-white shadow-md transition-colors hover:bg-[#2A1B2C] disabled:opacity-60"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#402B42] text-sm font-bold text-white transition-colors hover:bg-[#2A1B2C] disabled:opacity-60"
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -634,7 +639,7 @@ export function CustomerAuthGate({
 
               <div className="relative flex items-center py-1">
                 <div className="flex-1 border-t border-[#EDE4D7]" />
-                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#9A8C95]">
+                <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#9A8C95]">
                   O ingresa / verifícate con
                 </span>
                 <div className="flex-1 border-t border-[#EDE4D7]" />
@@ -647,7 +652,7 @@ export function CustomerAuthGate({
                     setTab("REGISTER");
                     setVerifyChannel("WHATSAPP");
                   }}
-                  className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#EDE4D7] bg-[#F0FBF4] text-xs font-black text-[#004D2E]"
+                  className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#EDE4D7] bg-[#EAF3EC] text-xs font-bold text-[#004D2E]"
                 >
                   <MessageCircle className="h-4 w-4" />
                   WhatsApp
@@ -658,7 +663,7 @@ export function CustomerAuthGate({
                     setTab("REGISTER");
                     setVerifyChannel("EMAIL");
                   }}
-                  className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#EDE4D7] bg-white text-xs font-black text-[#2A1B2C]"
+                  className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#EDE4D7] bg-white text-xs font-bold text-[#2A1B2C]"
                 >
                   <Mail className="h-4 w-4 text-[#C84B09]" />
                   E-mail
@@ -696,7 +701,7 @@ export function CustomerAuthGate({
                   onClick={() => handleOAuth("facebook")}
                   className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#1877F2] text-xs font-bold text-white hover:bg-[#166FE5]"
                 >
-                  <span className="text-sm font-black">f</span>
+                  <span className="text-sm font-bold">f</span>
                   Facebook
                 </button>
               </div>
@@ -795,14 +800,14 @@ export function CustomerAuthGate({
                     onClick={() => setVerifyChannel("WHATSAPP")}
                     className={`rounded-2xl border p-2.5 text-left transition-all ${
                       verifyChannel === "WHATSAPP"
-                        ? "border-[#004D2E] bg-[#F0FBF4]"
+                        ? "border-[#004D2E] bg-[#EAF3EC]"
                         : "border-[#EDE4D7] bg-[#FAF7F2]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <MessageCircle className="h-4 w-4 text-[#004D2E]" />
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[9px] font-black ${
+                        className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
                           channels.whatsappConnected
                             ? "bg-emerald-100 text-emerald-800"
                             : "bg-amber-100 text-amber-800"
@@ -811,8 +816,8 @@ export function CustomerAuthGate({
                         {channels.whatsappConnected ? "En línea" : "QR pend."}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs font-black text-[#2A1B2C]">WhatsApp</p>
-                    <p className="text-[10px] text-[#7A6A75]">Código de 6 dígitos</p>
+                    <p className="mt-1 text-xs font-bold text-[#2A1B2C]">WhatsApp</p>
+                    <p className="text-[11px] text-[#7A6A75]">Código de 6 dígitos</p>
                   </button>
 
                   <button
@@ -820,18 +825,18 @@ export function CustomerAuthGate({
                     onClick={() => setVerifyChannel("EMAIL")}
                     className={`rounded-2xl border p-2.5 text-left transition-all ${
                       verifyChannel === "EMAIL"
-                        ? "border-[#004D2E] bg-[#F0FBF4]"
+                        ? "border-[#004D2E] bg-[#EAF3EC]"
                         : "border-[#EDE4D7] bg-[#FAF7F2]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <Mail className="h-4 w-4 text-[#C84B09]" />
-                      <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-black text-emerald-800">
+                      <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">
                         {channels.emailEnabled ? "Activo" : "Correo"}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs font-black text-[#2A1B2C]">Correo E-mail</p>
-                    <p className="text-[10px] text-[#7A6A75]">Código o enlace</p>
+                    <p className="mt-1 text-xs font-bold text-[#2A1B2C]">Correo E-mail</p>
+                    <p className="text-[11px] text-[#7A6A75]">Código o enlace</p>
                   </button>
                 </div>
               </div>
@@ -839,7 +844,7 @@ export function CustomerAuthGate({
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] text-sm font-black text-white shadow-md transition-colors hover:bg-[#0A5A37] disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#004D2E] text-sm font-bold text-white transition-colors hover:bg-[#003B23] disabled:opacity-60"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -854,7 +859,7 @@ export function CustomerAuthGate({
                   type="button"
                   disabled={loading}
                   onClick={() => void handleSavePendingAccount()}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[#402B42]/25 bg-[#F2E9F3] text-xs font-black text-[#402B42]"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[#402B42]/25 bg-[#F2E9F3] text-xs font-bold text-[#402B42]"
                 >
                   Guardar cuenta y verificar más tarde
                 </button>

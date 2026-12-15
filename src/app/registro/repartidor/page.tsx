@@ -31,17 +31,18 @@ export default async function RegistroRepartidorPage() {
     : "https://wa.me/59157770679";
 
   return (
-    <main className="min-h-screen bg-[#FBF7F1] text-[#1E1620]">
-      <header className="border-b border-[#E6D9C8] bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4">
+    <main className="min-h-screen bg-[#FAF7F2] text-[#2A1B2C]">
+      <header className="border-b border-[#EDE4D7] bg-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold text-[#52434E] transition hover:text-[#402B42]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-[13px] font-bold text-[#2A1B2C] transition-colors hover:text-[#402B42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Volver al inicio
           </Link>
-          <span className="rounded-full bg-[#402B42] px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#F2E6F3]">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F5C22B] px-2.5 py-1 text-[12px] font-bold text-[#402B42]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             TropiGO
           </span>
         </div>
@@ -49,14 +50,14 @@ export default async function RegistroRepartidorPage() {
 
       <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
         <div className="mb-6 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E0CBE2] bg-white px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#573B59]">
-            <ShieldCheck className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A6A75]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Registro gratuito
           </span>
-          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
+          <h1 className="mt-3 font-display text-[28px] font-bold leading-tight tracking-tight sm:text-[34px]">
             Gana con TropiGO en {cityName}
           </h1>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#52434E]">
+          <p className="mx-auto mt-2 max-w-xl text-[13.5px] leading-relaxed text-[#7A6A75]">
             Regístrate como repartidor o mototaxista. Recibirás cada carrera por
             WhatsApp con un botón para aceptar, marcar en camino y entregar.
             Sin correo, sin contraseña, sin comisiones por registro.

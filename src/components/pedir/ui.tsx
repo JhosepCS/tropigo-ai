@@ -222,7 +222,7 @@ export function ProductCard({
           {name}
         </span>
         <span className="mt-2 flex items-center justify-between">
-          <span className="text-[14.5px] font-black text-[#004D2E]">{price}</span>
+          <span className="text-[14.5px] font-bold text-[#004D2E]">{price}</span>
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#004D2E] text-white">
             <Plus className="h-4 w-4" />
           </span>
@@ -270,7 +270,7 @@ export function ProductRow({
             {description}
           </span>
         )}
-        <span className="mt-1.5 block text-[15px] font-black text-[#004D2E]">
+        <span className="mt-1.5 block text-[15px] font-bold text-[#004D2E]">
           {price}
         </span>
       </button>

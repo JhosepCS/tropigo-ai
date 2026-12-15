@@ -32,10 +32,10 @@ interface PaymentData {
 }
 
 function typeIcon(type: PublicPaymentMethod["type"]) {
-  if (type === "CASH") return <Wallet className="h-4 w-4" />;
-  if (type === "QR") return <QrCode className="h-4 w-4" />;
-  if (type === "BANK") return <ShieldCheck className="h-4 w-4" />;
-  return <Smartphone className="h-4 w-4" />;
+  if (type === "CASH") return <Wallet className="h-3.5 w-3.5" aria-hidden="true" />;
+  if (type === "QR") return <QrCode className="h-3.5 w-3.5" aria-hidden="true" />;
+  if (type === "BANK") return <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />;
+  return <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />;
 }
 
 export function PaymentClient({
@@ -110,82 +110,106 @@ export function PaymentClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9FB] px-4 py-6 sm:py-10">
+    <main className="min-h-screen bg-[#FAF7F2] px-4 py-6 text-[#2A1B2C] sm:py-10">
       <div className="mx-auto max-w-2xl space-y-4">
-        <header>
+        <header className="flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="text-[11px] font-bold uppercase tracking-wider text-emerald-700"
+            className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2"
           >
-            TropiGO Ivirgarzama
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F5C22B] text-[12px] font-bold text-[#402B42]">
+              TG
+            </span>
+            <span className="font-display text-[15px] font-bold tracking-tight text-[#2A1B2C]">
+              TropiGO
+            </span>
           </Link>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-[#101828]">
-            Pago de tu {payment.kind === "ORDER" ? "pedido" : "carrera"}
-          </h1>
-          <p className="text-xs text-[#667085]">
-            Elige el método, escanea el QR y reporta el pago. Un operador lo verificará.
-          </p>
+          <span className="shrink-0 rounded-full border border-[#EDE4D7] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#7A6A75]">
+            Pago seguro
+          </span>
         </header>
 
-        <section className="rounded-3xl border border-[#EAECF0] bg-white p-5 shadow-sm">
+        <div>
+          <h1 className="font-display text-[24px] font-bold leading-tight tracking-tight text-[#2A1B2C]">
+            Pago de tu {payment.kind === "ORDER" ? "pedido" : "carrera"}
+          </h1>
+          <p className="mt-1 text-[13px] leading-snug text-[#7A6A75]">
+            Elige el método, escanea el QR y reporta el pago. Un operador lo verificará.
+          </p>
+        </div>
+
+        <section className="rounded-2xl border border-[#EDE4D7] bg-white p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-mono text-sm font-black text-[#101828]">{payment.code}</p>
-              <p className="mt-0.5 text-[11px] text-[#667085]">{payment.subtitle}</p>
+            <div className="min-w-0">
+              <p className="font-mono text-[15px] font-bold text-[#2A1B2C]">{payment.code}</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-[#7A6A75]">{payment.subtitle}</p>
             </div>
-            <div className="text-right">
-              <p className="text-[10px] font-bold uppercase text-[#667085]">Total</p>
-              <p className="text-2xl font-black text-emerald-700">
+            <div className="shrink-0 text-right">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A6A75]">
+                Total
+              </p>
+              <p className="font-display text-[24px] font-bold tabular-nums leading-tight text-[#004D2E]">
                 {payment.amount.toFixed(2)} Bs.
               </p>
             </div>
           </div>
 
           {isPaid ? (
-            <div className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-xs text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <div
+              role="status"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] px-3 py-3 text-[12.5px] font-semibold text-[#004D2E]"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Este pago ya fue verificado por TropiGO. ¡Gracias!</span>
             </div>
           ) : isCancelled ? (
-            <div className="mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-3 text-xs text-red-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div
+              role="alert"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-[#F3C9BF] bg-[#FDF0EC] px-3 py-3 text-[12.5px] font-semibold text-[#A22A1A]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Este servicio fue cancelado. No realices ningún pago.</span>
             </div>
           ) : (
-            <p className="mt-4 text-[11px] text-[#667085]">
-              Estado actual del pago: <b>{payment.paymentStatus}</b>. Si ya pagaste,
-              reporta el número de transacción para acelerar la verificación.
+            <p className="mt-4 text-[12px] leading-relaxed text-[#7A6A75]">
+              Estado actual del pago:{" "}
+              <strong className="font-semibold text-[#2A1B2C]">{payment.paymentStatus}</strong>. Si
+              ya pagaste, reporta el número de transacción para acelerar la verificación.
             </p>
           )}
         </section>
 
         {!isPaid && !isCancelled && (
           <>
-            <section className="rounded-3xl border border-[#EAECF0] bg-white p-4 shadow-sm">
-              <p className="text-[10px] font-black uppercase tracking-wider text-[#667085]">
+            <section className="rounded-2xl border border-[#EDE4D7] bg-white p-4 sm:p-5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A6A75]">
                 1. Elige cómo pagar
-              </p>
+              </h2>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {methods.map((method) => {
                   const active = method.id === selectedId;
                   return (
                     <button
                       key={method.id}
+                      type="button"
                       onClick={() => {
                         setSelectedId(method.id);
                         setMessage(null);
                       }}
-                      className={`flex flex-col items-start gap-1 rounded-2xl border px-3 py-2.5 text-left transition ${
+                      aria-pressed={active}
+                      className={`flex min-h-[76px] flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2 ${
                         active
-                          ? "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-200"
-                          : "border-[#EAECF0] bg-[#F9FAFB] hover:border-emerald-200"
+                          ? "border-[#004D2E] bg-[#EAF3EC]"
+                          : "border-[#EDE4D7] bg-[#FAF7F2] hover:border-[#D8CEC4]"
                       }`}
                     >
-                      <span className="text-base">{method.emoji}</span>
-                      <span className="text-[11px] font-black text-[#344054]">
+                      <span className="text-base" aria-hidden="true">
+                        {method.emoji}
+                      </span>
+                      <span className="text-[12.5px] font-bold leading-tight text-[#2A1B2C]">
                         {method.label}
                       </span>
-                      <span className="flex items-center gap-1 text-[9px] font-bold uppercase text-[#667085]">
+                      <span className="flex items-center gap-1 text-[11px] font-semibold text-[#7A6A75]">
                         {typeIcon(method.type)}
                         {method.type === "CASH"
                           ? "Efectivo"
@@ -202,42 +226,42 @@ export function PaymentClient({
             </section>
 
             {selected && (
-              <section className="rounded-3xl border border-[#EAECF0] bg-white p-5 shadow-sm">
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#667085]">
+              <section className="rounded-2xl border border-[#EDE4D7] bg-white p-4 sm:p-5">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A6A75]">
                   2. Paga con {selected.label}
-                </p>
+                </h2>
 
                 {isCash ? (
-                  <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-xs text-emerald-800">
-                    <p className="font-black">Paga en efectivo al recibir</p>
-                    <p className="mt-1">{selected.instructions}</p>
-                    <p className="mt-2 text-lg font-black">
+                  <div className="mt-3 rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] px-4 py-4 text-[12.5px] text-[#004D2E]">
+                    <p className="text-[14px] font-bold">Paga en efectivo al recibir</p>
+                    <p className="mt-1 leading-relaxed text-[#3B5B4B]">{selected.instructions}</p>
+                    <p className="mt-2 font-display text-[21px] font-bold tabular-nums">
                       {payment.amount.toFixed(2)} Bs.
                     </p>
                   </div>
                 ) : (
                   <div className="mt-3 space-y-4">
                     {selected.qrUrl ? (
-                      <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#EAECF0] bg-[#F9FAFB] p-4">
+                      <div className="flex flex-col items-center gap-2 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] p-4">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={selected.qrUrl}
                           alt={`QR de pago ${selected.label}`}
-                          className="h-56 w-56 rounded-xl bg-white object-contain p-2 shadow-sm"
+                          className="h-56 w-56 rounded-xl border border-[#EDE4D7] bg-white object-contain p-2"
                         />
                         <a
                           href={selected.qrUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[12px] font-bold text-[#004D2E] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2"
                         >
                           Abrir QR en tamaño completo
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
                       </div>
                     ) : (
-                      <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-[11px] text-amber-800">
-                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <div className="flex items-start gap-2 rounded-xl border border-[#F3E2A8] bg-[#FDF2CC] px-3 py-3 text-[12px] text-[#7A5200]">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>
                           El QR de {selected.label} aún no fue cargado por el negocio.
                           Usa los datos de cuenta o paga en efectivo.
@@ -246,39 +270,38 @@ export function PaymentClient({
                     )}
 
                     {(selected.accountName || selected.accountNumber) && (
-                      <div className="space-y-2 rounded-2xl border border-[#EAECF0] px-3 py-3">
+                      <div className="space-y-3 rounded-xl border border-[#EDE4D7] px-3 py-3">
                         {selected.accountName && (
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <p className="text-[9px] font-bold uppercase text-[#667085]">
-                                Titular
-                              </p>
-                              <p className="text-xs font-bold text-[#101828]">
-                                {selected.accountName}
-                              </p>
-                            </div>
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]">
+                              Titular
+                            </p>
+                            <p className="mt-0.5 text-[13px] font-bold text-[#2A1B2C]">
+                              {selected.accountName}
+                            </p>
                           </div>
                         )}
                         {selected.accountNumber && (
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <p className="text-[9px] font-bold uppercase text-[#667085]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]">
                                 Cuenta / celular
                               </p>
-                              <p className="font-mono text-xs font-bold text-[#101828]">
+                              <p className="mt-0.5 break-all font-mono text-[13px] font-bold text-[#2A1B2C]">
                                 {selected.accountNumber}
                               </p>
                             </div>
                             <button
+                              type="button"
                               onClick={() =>
                                 copy(selected.accountNumber, selected.id)
                               }
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#D0D5DD] px-2 py-1 text-[10px] font-bold text-[#344054]"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-3 text-[12px] font-bold text-[#2A1B2C] transition-colors hover:bg-[#FAF7F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2"
                             >
                               {copied === selected.id ? (
-                                <Check className="h-3 w-3 text-emerald-600" />
+                                <Check className="h-3.5 w-3.5 text-[#004D2E]" aria-hidden="true" />
                               ) : (
-                                <ClipboardCopy className="h-3 w-3" />
+                                <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
                               {copied === selected.id ? "Copiado" : "Copiar"}
                             </button>
@@ -287,32 +310,37 @@ export function PaymentClient({
                       </div>
                     )}
 
-                    <p className="text-[11px] leading-relaxed text-[#667085]">
+                    <p className="text-[12px] leading-relaxed text-[#7A6A75]">
                       {selected.instructions}
                     </p>
 
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold uppercase text-[#667085]">
+                      <label
+                        htmlFor="payment-reference"
+                        className="block text-[11.5px] font-semibold text-[#2A1B2C]"
+                      >
                         3. Número de transacción o comprobante (opcional)
                       </label>
                       <input
+                        id="payment-reference"
                         value={reference}
                         onChange={(event) => setReference(event.target.value)}
                         placeholder="Ej: 123456789"
                         maxLength={160}
-                        className="w-full rounded-xl border border-[#D0D5DD] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="min-h-11 w-full rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 py-2.5 text-[13px] text-[#2A1B2C] placeholder:text-[#9A8C95] focus:border-[#004D2E] focus:outline-none focus:ring-2 focus:ring-[#004D2E]/25"
                       />
                     </div>
 
                     <button
+                      type="button"
                       onClick={reportPayment}
                       disabled={reporting}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-black text-white hover:bg-emerald-700 disabled:opacity-60"
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#003B23] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004D2E] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
                     >
                       {reporting ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       ) : (
-                        <CheckCircle2 className="h-4 w-4" />
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       )}
                       {reporting ? "Reportando..." : "Ya pagué, reportar pago"}
                     </button>
@@ -323,16 +351,17 @@ export function PaymentClient({
 
             {message && (
               <div
-                className={`flex items-start gap-2 rounded-2xl border px-3 py-3 text-xs ${
+                role={message.type === "ok" ? "status" : "alert"}
+                className={`flex items-start gap-2 rounded-xl border px-3 py-3 text-[12.5px] font-semibold ${
                   message.type === "ok"
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border-red-200 bg-red-50 text-red-700"
+                    ? "border-[#CBE3D4] bg-[#EAF3EC] text-[#004D2E]"
+                    : "border-[#F3C9BF] bg-[#FDF0EC] text-[#A22A1A]"
                 }`}
               >
                 {message.type === "ok" ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 ) : (
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
                 <span>{message.text}</span>
               </div>
@@ -340,18 +369,18 @@ export function PaymentClient({
           </>
         )}
 
-        <div className="flex items-start gap-2 rounded-2xl border border-[#EAECF0] bg-white px-3 py-3 text-[10px] text-[#667085]">
-          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+        <div className="flex items-start gap-2 rounded-2xl border border-[#EDE4D7] bg-white px-3 py-3 text-[11.5px] leading-relaxed text-[#7A6A75]">
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#004D2E]" aria-hidden="true" />
           <span>
             TropiGO nunca te pedirá contraseñas, datos de tarjeta ni códigos de
             seguridad. Solo muestra el QR o los datos de cuenta del negocio.
           </span>
         </div>
 
-        <p className="pb-6 text-center text-[10px] text-slate-400">
+        <p className="pb-6 text-center text-[11px] text-[#7A6A75]">
           TropiGO Ivirgarzama · Trópico de Cochabamba, Bolivia
         </p>
       </div>
-    </div>
+    </main>
   );
 }
