@@ -327,7 +327,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                 <p className="text-[11.5px] text-[#7A6A75]">
                   {data.rider.vehicleType} · Placa {data.rider.plateNumber}
                 </p>
-                <p className="text-[10.5px] text-[#7A6A75]">
+                <p className="text-[11px] text-[#7A6A75]">
                   {data.rider.latitude != null && data.rider.longitude != null
                     ? `Última ubicación: ${formatDateTime(
                         data.rider.locationUpdatedAt
@@ -350,7 +350,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
 
         <section className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
-            <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#7A6A75]">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[#7A6A75]">
               Destino
             </p>
             <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-[#2A1B2C]">
@@ -369,7 +369,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
           </div>
 
           <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
-            <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#7A6A75]">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[#7A6A75]">
               Acciones
             </p>
             <div className="mt-2 space-y-2">
@@ -397,10 +397,10 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
 
         <section className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#7A6A75]">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[#7A6A75]">
               Historial del servicio
             </p>
-            <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#004D2E]">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#004D2E]">
               <ShieldCheck className="h-3.5 w-3.5" />
               Datos protegidos
             </span>
@@ -426,7 +426,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
                         {step.comment}
                       </p>
                     )}
-                    <p className="text-[10.5px] text-[#7A6A75]">
+                    <p className="text-[11px] text-[#7A6A75]">
                       {formatDateTime(step.at)}
                     </p>
                   </div>
@@ -436,7 +436,7 @@ export function TrackingClient({ initialData }: { initialData: TrackingData }) {
           </div>
         </section>
 
-        <p className="pb-6 text-center text-[10.5px] text-[#7A6A75]">
+        <p className="pb-6 text-center text-[11px] text-[#7A6A75]">
           {lastFetch
             ? `Última actualización: ${lastFetch.toLocaleTimeString(
                 "es-BO"
