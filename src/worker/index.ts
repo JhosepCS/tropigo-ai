@@ -1620,6 +1620,84 @@ function extractJidFromPayload(raw: string | null): string | null {
   }
 }
 
+function normalizeLidJid(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.endsWith("@lid")) return trimmed;
+  if (trimmed.includes("@")) return null;
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length < 12) return null;
+  return `${digits}@lid`;
+}
+
+/**
+ * Resuelve el JID correcto para un envío en frío (verificación, avisos, etc.).
+ *
+ * WhatsApp migró muchas cuentas a LID (...@lid). Baileys 6.7 responde
+ * "bad-request" al enviar a `@s.whatsapp.net` cuando la cuenta usa LID, aunque
+ * el número exista. Primero se reutiliza el LID guardado de un chat entrante;
+ * si no hay, se consulta WhatsApp por USync; y como último recurso se intenta
+ * el JID telefónico clásico.
+ */
+async function resolveOutboundJid(sock: any, rawPhone: unknown): Promise<string> {
+  const raw = String(rawPhone || "").trim();
+  if (!raw) return "";
+  if (/@(lid|s\.whatsapp\.net|g\.us)$/i.test(raw)) return raw;
+
+  let digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 8 && digits.startsWith("7")) digits = `591${digits}`;
+
+  // 1) LID ya guardado desde un chat entrante del cliente.
+  try {
+    const customer = await prisma.customer.findUnique({
+      where: { phone: `+${digits}` },
+      select: { whatsappLid: true },
+    });
+    const savedLid = normalizeLidJid(customer?.whatsappLid);
+    if (savedLid) return savedLid;
+  } catch (error: any) {
+    console.warn(
+      "[Worker] No se pudo consultar el LID guardado:",
+      error?.message || error
+    );
+  }
+
+  // 2) Resolver el LID directamente con WhatsApp (USync), con timeout corto
+  // para no agotar el tiempo de espera de quien llama al worker.
+  if (typeof sock?.onWhatsApp === "function") {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      const lookup = sock.onWhatsApp(digits) as Promise<
+        Array<{ jid?: unknown; exists?: unknown; lid?: unknown }> | undefined
+      >;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("timeout resolviendo LID")),
+          5000
+        );
+      });
+      const result = await Promise.race([lookup, timeout]);
+      const info = Array.isArray(result) ? result[0] : null;
+      const lid = normalizeLidJid(info?.lid);
+      if (lid) return lid;
+      if (typeof info?.jid === "string" && info.jid.endsWith("@lid")) {
+        return info.jid;
+      }
+    } catch (error: any) {
+      console.warn(
+        "[Worker] No se pudo resolver el LID por USync:",
+        error?.message || error
+      );
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  return `${digits}@s.whatsapp.net`;
+}
+
 async function processBatch(
   sock: any,
   jid: string,
@@ -2738,8 +2816,12 @@ function startHealthServer() {
             );
             return;
           }
-          const clean = (phone || "").replace(/\D/g, "");
-          const jid = clean.includes("@s.whatsapp.net") ? clean : `${clean}@s.whatsapp.net`;
+          const jid = await resolveOutboundJid(activeSock, phone);
+          if (!jid) {
+            res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ success: false, error: "Teléfono inválido." }));
+            return;
+          }
           let sent: any;
           if (buttons && Array.isArray(buttons) && buttons.length > 0) {
             await sendButtonsOrText(
@@ -2755,6 +2837,7 @@ function startHealthServer() {
           } else {
             sent = await activeSock.sendMessage(jid, { text: text || "" });
           }
+          lastOutboundAt = new Date().toISOString();
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
           res.end(
             JSON.stringify({
