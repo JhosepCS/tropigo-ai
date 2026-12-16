@@ -54,6 +54,7 @@ npm run build
 | WhatsApp, worker y LID | [`docs/operaciones/whatsapp.md`](docs/operaciones/whatsapp.md) |
 | Variables de entorno y backups | [`docs/operaciones/entorno-y-datos.md`](docs/operaciones/entorno-y-datos.md) |
 | Montar el proyecto en otra PC | [`docs/operaciones/primeros-pasos.md`](docs/operaciones/primeros-pasos.md) |
+| Segundo cerebro (Obsidian) y skills de OpenCode | [`docs/segundo-cerebro.md`](docs/segundo-cerebro.md) |
 
 ## Despliegue rápido
 

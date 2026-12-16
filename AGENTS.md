@@ -96,6 +96,7 @@ npm run build
 | Montar el proyecto en otra PC | `docs/operaciones/primeros-pasos.md` |
 | Ver planes de trabajo o el refactor pendiente | `docs/planes/` |
 | Contexto histórico (noviembre 2026) | `docs/archivo/` |
+| Segundo cerebro (bóveda Obsidian y skills de OpenCode) | `docs/segundo-cerebro.md` |
 
 ## Convenciones de código
 

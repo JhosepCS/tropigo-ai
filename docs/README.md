@@ -33,6 +33,7 @@ Esta carpeta concentra el contexto que **no** debe cargarse en cada sesión.
 | [`planes/mejoras-opencode.md`](planes/mejoras-opencode.md) | Plan histórico de 8 mejoras del asistente (Fase A/B). | Solo si vas a implementar una de esas mejoras. |
 | [`planes/refactor-modular.md`](planes/refactor-modular.md) | Plan para dividir los archivos gigantes sin romper lógica. | Antes de un refactor estructural. |
 | [`archivo/`](archivo/) | Documentos de noviembre 2026. | Contexto histórico; **no** es la fuente vigente. |
+| [`segundo-cerebro.md`](segundo-cerebro.md) | Bóveda Obsidian, skills de OpenCode y protocolo de ahorro de tokens. | Al iniciar en el proyecto o configurar OpenCode. |
 
 ## Convenciones de esta documentación
 
