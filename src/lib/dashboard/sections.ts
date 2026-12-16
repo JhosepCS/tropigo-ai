@@ -15,6 +15,7 @@ import {
   Settings2,
   ShoppingBag,
   Store,
+  TriangleAlert,
   UtensilsCrossed,
   Users,
   Wallet,
@@ -88,6 +89,21 @@ export const CRM_SECTIONS: CrmSection[] = [
     icon: ShoppingBag,
     group: "Operación diaria",
     badge: "orders",
+  },
+  {
+    href: "/dashboard/excepciones",
+    name: "Excepciones",
+    title: "Cola de Excepciones",
+    description:
+      "Pedidos que necesitan atención humana: sin repartidor disponible, sin aceptación o con comercio que no confirmó a tiempo.",
+    steps: [
+      "Revisa primero los pedidos con más tiempo esperando.",
+      "Asigna un repartidor manualmente o contacta al comercio.",
+      "El pedido sale de la cola cuando avanza de estado o se cancela.",
+    ],
+    tip: "El despacho automático reintenta hasta 3 repartidores antes de escalar un pedido.",
+    icon: TriangleAlert,
+    group: "Operación diaria",
   },
   {
     href: "/dashboard/clientes",

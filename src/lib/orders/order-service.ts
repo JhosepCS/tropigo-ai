@@ -26,6 +26,7 @@ import {
   notifyRiderNewOrder,
   sendOrderStatusNotification,
 } from "../whatsapp/notifications";
+import { offerOrderToNextRider } from "./dispatch";
 
 // =================================================================
 // TIPOS PÚBLICOS
@@ -1589,6 +1590,12 @@ export async function transitionOrderStatus(input: {
       where: { id: order.id, status: order.status },
       data: {
         status: input.nextStatus,
+        // Al avanzar o cancelar, el pedido sale de la cola de excepciones.
+        ...(input.nextStatus !== "RECIBIDO" &&
+        input.nextStatus !== "EN_PREPARACION" &&
+        input.nextStatus !== "LISTO_RECOJO"
+          ? { dispatchEscalatedAt: null, dispatchException: null }
+          : {}),
         ...(input.nextStatus === "CANCELADO"
           ? {
               cancellationReason: input.cancellationReason || input.comment || "Cancelado por operador",
@@ -1620,6 +1627,15 @@ export async function transitionOrderStatus(input: {
         comment: input.comment || `Estado actualizado a ${input.nextStatus}`,
       },
     });
+
+    // Si el pedido se cancela, las ofertas vigentes dejan de existir para
+    // que ningún repartidor pueda aceptar algo que ya no está disponible.
+    if (input.nextStatus === "CANCELADO") {
+      await tx.orderOffer.updateMany({
+        where: { orderId: order.id, status: "PENDING" },
+        data: { status: "EXPIRED", respondedAt: new Date() },
+      });
+    }
 
     if (input.nextStatus === "ENTREGADO") {
       await awardLoyaltyOnDelivery(tx, {
@@ -1696,9 +1712,9 @@ export async function transitionOrderStatus(input: {
   // Es best-effort: si no hay rider disponible, el pedido permanece en
   // LISTO_RECOJO y el operador puede asignarlo manualmente.
   if (input.nextStatus === "LISTO_RECOJO") {
-    await tryAutoAssignRider(order.id).catch((error) => {
+    await tryOfferOrderToRider(order.id).catch((error) => {
       console.warn(
-        `[OrderService] No se pudo auto-asignar rider al pedido ${order.orderNumber}:`,
+        `[OrderService] No se pudo ofrecer el pedido ${order.orderNumber} a un rider:`,
         error?.message || error
       );
     });
@@ -1708,43 +1724,34 @@ export async function transitionOrderStatus(input: {
 }
 
 /**
- * Asigna el repartidor disponible con menos entregas al pedido LISTO_RECOJO.
+ * Ofrece el pedido LISTO_RECOJO al repartidor disponible con menos entregas.
+ * No lo asigna: el repartidor debe aceptar antes de que venza la oferta.
  * Solo actúa si BusinessProfile.autoAssignRiders está activo.
  */
-async function tryAutoAssignRider(orderId: string): Promise<void> {
+async function tryOfferOrderToRider(orderId: string): Promise<void> {
   const business = await prisma.businessProfile.findFirst({
     select: { autoAssignRiders: true },
   });
   if (business && business.autoAssignRiders === false) return;
 
-  const order = await prisma.order.findUnique({
-    where: { id: orderId },
-    select: { id: true, status: true, assignedRiderId: true },
-  });
-  if (!order || order.status !== "LISTO_RECOJO" || order.assignedRiderId) return;
+  const result = await offerOrderToNextRider(orderId);
 
-  const rider = await prisma.rider.findFirst({
-    where: { isActive: true, isAvailable: true, status: "ACTIVO" },
-    orderBy: [{ totalDeliveries: "asc" }, { createdAt: "asc" }],
-    select: { id: true },
-  });
-  if (!rider) return;
-
-  const actor = await prisma.user.findFirst({
-    where: {
-      role: { in: ["SUPERADMIN", "ADMIN", "OPERATOR"] },
-      status: "ACTIVE",
-    },
-    orderBy: { createdAt: "asc" },
-    select: { id: true },
-  });
-  if (!actor) return;
-
-  await assignRiderToOrder({
-    orderId,
-    riderId: rider.id,
-    actorUserId: actor.id,
-  });
+  // Si ya se agotaron los intentos, entra de inmediato a la cola de
+  // excepciones en lugar de esperar al siguiente tick.
+  if (!result.offered && result.reason === "max_offers") {
+    await prisma.order.updateMany({
+      where: {
+        id: orderId,
+        status: "LISTO_RECOJO",
+        assignedRiderId: null,
+        dispatchEscalatedAt: null,
+      },
+      data: {
+        dispatchEscalatedAt: new Date(),
+        dispatchException: "SIN_ACEPTACION",
+      },
+    });
+  }
 }
 
 export async function assignRiderToOrder(input: {
@@ -1797,6 +1804,8 @@ export async function assignRiderToOrder(input: {
       data: {
         assignedRiderId: rider.id,
         status: "ASIGNADO",
+        dispatchEscalatedAt: null,
+        dispatchException: null,
       },
     });
 
@@ -1805,6 +1814,12 @@ export async function assignRiderToOrder(input: {
         "El pedido ya fue tomado por otro repartidor o cambió de estado. Recarga la lista."
       );
     }
+
+    // Una asignación manual invalida las ofertas automáticas pendientes.
+    await tx.orderOffer.updateMany({
+      where: { orderId: order.id, status: "PENDING" },
+      data: { status: "EXPIRED", respondedAt: new Date() },
+    });
 
     // CAS del rider: solo si sigue libre. Si ya estaba asignado a este mismo
     // pedido, no se vuelve a tocar su disponibilidad.
@@ -1906,9 +1921,126 @@ async function getRiderOrderForAccess(riderId: string, orderId: string) {
   return order;
 }
 
-/** El repartidor confirma que acepta la carrera desde su enlace de WhatsApp. */
+/** El repartidor acepta una oferta automática o una asignación manual. */
 export async function acceptOrderAsRider(riderId: string, orderId: string) {
   const rider = await getActiveRiderForAccess(riderId);
+  const now = new Date();
+
+  const offer = await prisma.orderOffer.findFirst({
+    where: { orderId, riderId, status: "PENDING" },
+    select: { id: true, expiresAt: true },
+  });
+
+  if (offer) {
+    if (offer.expiresAt.getTime() <= now.getTime()) {
+      await prisma.orderOffer.updateMany({
+        where: { id: offer.id, status: "PENDING" },
+        data: { status: "EXPIRED", respondedAt: now },
+      });
+      throw new OrderTransitionError(
+        "La oferta venció. Espera la próxima carrera disponible."
+      );
+    }
+
+    const updated = await prisma.$transaction(
+      async (tx) => {
+        // 1. Solo un repartidor puede quedarse con la oferta.
+        const claimedOffer = await tx.orderOffer.updateMany({
+          where: {
+            id: offer.id,
+            status: "PENDING",
+            expiresAt: { gt: now },
+          },
+          data: { status: "ACCEPTED", respondedAt: now },
+        });
+        if (claimedOffer.count !== 1) {
+          throw new OrderTransitionError(
+            "Otro repartidor tomó esta carrera. Recarga la lista."
+          );
+        }
+
+        // 2. El pedido debe seguir libre (LISTO_RECOJO y sin rider).
+        const claimedOrder = await tx.order.updateMany({
+          where: {
+            id: orderId,
+            status: "LISTO_RECOJO",
+            assignedRiderId: null,
+          },
+          data: {
+            assignedRiderId: riderId,
+            status: "ASIGNADO",
+            riderAcceptedAt: now,
+            dispatchEscalatedAt: null,
+            dispatchException: null,
+          },
+        });
+        if (claimedOrder.count !== 1) {
+          throw new OrderTransitionError(
+            "El pedido ya no está disponible. Recarga la lista."
+          );
+        }
+
+        // 3. El repartidor debe seguir libre.
+        const claimedRider = await tx.rider.updateMany({
+          where: {
+            id: riderId,
+            isAvailable: true,
+            isActive: true,
+            status: "ACTIVO",
+          },
+          data: { isAvailable: false },
+        });
+        if (claimedRider.count !== 1) {
+          throw new OrderTransitionError(
+            "Acabas de tomar otro servicio. Libera esta carrera e intenta de nuevo."
+          );
+        }
+
+        // 4. Las demás ofertas del pedido dejan de existir.
+        await tx.orderOffer.updateMany({
+          where: { orderId, status: "PENDING", id: { not: offer.id } },
+          data: { status: "EXPIRED", respondedAt: now },
+        });
+
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId,
+            fromStatus: "LISTO_RECOJO",
+            toStatus: "ASIGNADO",
+            comment: `Repartidor ${rider.name.replace(
+              /^\[DEMO\]\s*/i,
+              ""
+            )} aceptó la oferta`,
+          },
+        });
+
+        await tx.activityLog.create({
+          data: {
+            action: "RIDER_ACCEPTED_ORDER_OFFER",
+            entityName: "Order",
+            entityId: orderId,
+            provider: "dispatch",
+            channel: "system",
+            status: "success",
+            detailsJson: JSON.stringify({
+              riderId: rider.id,
+              riderName: rider.name,
+              offerId: offer.id,
+            }),
+          },
+        });
+
+        return tx.order.findUniqueOrThrow({ where: { id: orderId } });
+      },
+      { timeout: 20000, maxWait: 10000 }
+    );
+
+    // El cliente recibe el nombre del repartidor y su seguimiento.
+    sendOrderStatusNotification(updated, "ASIGNADO").catch(() => {});
+    return updated;
+  }
+
+  // Camino legacy: el operador ya asignó el pedido directamente.
   const order = await getRiderOrderForAccess(riderId, orderId);
 
   if (!["ASIGNADO", "EN_CAMINO"].includes(order.status)) {

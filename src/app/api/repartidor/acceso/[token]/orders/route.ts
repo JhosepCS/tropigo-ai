@@ -8,9 +8,10 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/repartidor/acceso/[token]/orders
  *
- * Servicios activos del trabajador: pedidos de delivery asignados y carreras
- * de mototaxi (las suyas y las ofertas libres que su vehículo puede tomar).
- * El panel consulta cada pocos segundos para recibir avisos sin recargar.
+ * Servicios activos del trabajador: pedidos de delivery asignados, ofertas
+ * automáticas con vencimiento y carreras de mototaxi (las suyas y las ofertas
+ * libres que su vehículo puede tomar). El panel consulta cada pocos segundos
+ * para recibir avisos sin recargar.
  */
 export async function GET(
   _req: NextRequest,
@@ -30,7 +31,9 @@ export async function GET(
     );
   }
 
-  const [orders, myRides, offerRides] = await Promise.all([
+  const now = new Date();
+
+  const [assignedOrders, offeredOrders, myRides, offerRides] = await Promise.all([
     prisma.order.findMany({
       where: {
         assignedRiderId: rider.id,
@@ -51,6 +54,42 @@ export async function GET(
       },
       orderBy: { createdAt: "asc" },
     }),
+    // Ofertas automáticas vigentes para este repartidor. Solo se muestran si
+    // sigue libre: si tomó otro servicio, la oferta se descarta.
+    rider.isAvailable
+      ? prisma.order.findMany({
+          where: {
+            status: "LISTO_RECOJO",
+            assignedRiderId: null,
+            offers: {
+              some: {
+                riderId: rider.id,
+                status: "PENDING",
+                expiresAt: { gt: now },
+              },
+            },
+          },
+          include: {
+            customer: { select: { name: true, phone: true } },
+            merchant: {
+              select: {
+                name: true,
+                address: true,
+                phone: true,
+                latitude: true,
+                longitude: true,
+              },
+            },
+            items: true,
+            offers: {
+              where: { riderId: rider.id, status: "PENDING" },
+              select: { expiresAt: true },
+              take: 1,
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        })
+      : [],
     // Las carreras ya asignadas nunca se pierden, aunque haya muchas ofertas.
     prisma.rideTrip.findMany({
       where: {
@@ -78,34 +117,51 @@ export async function GET(
         rideMatchesRiderVehicle(rider.vehicleType, ride.vehicleType))
   );
 
+  const serializeOrder = (
+    order: (typeof assignedOrders)[number],
+    isOffer: boolean,
+    offerExpiresAt: string | null
+  ) => ({
+    id: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    isOffer,
+    offerExpiresAt,
+    deliveryAddressText: order.deliveryAddressText,
+    referencePoint: order.referencePoint,
+    totalAmount: order.totalAmount,
+    deliveryFee: order.deliveryFee,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    riderAcceptedAt: order.riderAcceptedAt?.toISOString() || null,
+    riderArrivedAt: order.riderArrivedAt?.toISOString() || null,
+    customerName: order.customer?.name || "Cliente",
+    customerPhone: order.customer?.phone || null,
+    merchantName: order.merchant?.name || "Comercio",
+    merchantAddress: order.merchant?.address || null,
+    merchantPhone: order.merchant?.phone || null,
+    merchantLatitude: order.merchant?.latitude ?? null,
+    merchantLongitude: order.merchant?.longitude ?? null,
+    customerLatitude: order.latitude ?? null,
+    customerLongitude: order.longitude ?? null,
+    items: order.items.map((item) => ({
+      name: item.productName,
+      quantity: item.quantity,
+    })),
+  });
+
   return NextResponse.json(
     {
-      orders: orders.map((order) => ({
-        id: order.id,
-        orderNumber: order.orderNumber,
-        status: order.status,
-        deliveryAddressText: order.deliveryAddressText,
-        referencePoint: order.referencePoint,
-        totalAmount: order.totalAmount,
-        deliveryFee: order.deliveryFee,
-        paymentMethod: order.paymentMethod,
-        paymentStatus: order.paymentStatus,
-        riderAcceptedAt: order.riderAcceptedAt?.toISOString() || null,
-        riderArrivedAt: order.riderArrivedAt?.toISOString() || null,
-        customerName: order.customer?.name || "Cliente",
-        customerPhone: order.customer?.phone || null,
-        merchantName: order.merchant?.name || "Comercio",
-        merchantAddress: order.merchant?.address || null,
-        merchantPhone: order.merchant?.phone || null,
-        merchantLatitude: order.merchant?.latitude ?? null,
-        merchantLongitude: order.merchant?.longitude ?? null,
-        customerLatitude: order.latitude ?? null,
-        customerLongitude: order.longitude ?? null,
-        items: order.items.map((item) => ({
-          name: item.productName,
-          quantity: item.quantity,
-        })),
-      })),
+      orders: [
+        ...assignedOrders.map((order) => serializeOrder(order, false, null)),
+        ...offeredOrders.map((order) =>
+          serializeOrder(
+            order,
+            true,
+            order.offers[0]?.expiresAt?.toISOString() || null
+          )
+        ),
+      ],
       rides: rides.map(serializeAccessRide),
     },
     { headers: { "Cache-Control": "no-store" } }

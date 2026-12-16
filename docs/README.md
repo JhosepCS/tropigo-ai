@@ -17,6 +17,7 @@ Esta carpeta concentra el contexto que **no** debe cargarse en cada sesión.
 | Vas a desplegar | `operaciones/despliegue.md` |
 | Hay un problema de WhatsApp | `operaciones/whatsapp.md` |
 | Hay un problema de datos o entorno | `operaciones/entorno-y-datos.md` |
+| Un pedido no encuentra repartidor | `operaciones/despacho-automatico.md` |
 
 ## Mapa de documentos
 
@@ -28,6 +29,7 @@ Esta carpeta concentra el contexto que **no** debe cargarse en cada sesión.
 | [`ux.md`](ux.md) | Paleta, tipografía, componentes, accesibilidad, checkout y aprendizajes de PedidosYa. | Antes de tocar UI o conversión. |
 | [`operaciones/despliegue.md`](operaciones/despliegue.md) | Vercel, Render, Docker, GHCR, APK, migraciones y rollback. | Antes de desplegar o compilar. |
 | [`operaciones/whatsapp.md`](operaciones/whatsapp.md) | Baileys, Meta Cloud API, worker, LID, keep-alive y diagnósticos. | Antes de tocar mensajería. |
+| [`operaciones/despacho-automatico.md`](operaciones/despacho-automatico.md) | Ofertas con vencimiento, tick cada minuto y cola de excepciones. | Antes de tocar asignación de pedidos. |
 | [`operaciones/entorno-y-datos.md`](operaciones/entorno-y-datos.md) | Variables de entorno, Supabase, migraciones, backups y seguridad. | Al configurar una máquina o rotar claves. |
 | [`operaciones/primeros-pasos.md`](operaciones/primeros-pasos.md) | Onboarding en una PC nueva. | Al clonar el proyecto por primera vez. |
 | [`planes/mejoras-opencode.md`](planes/mejoras-opencode.md) | Plan histórico de 8 mejoras del asistente (Fase A/B). | Solo si vas a implementar una de esas mejoras. |

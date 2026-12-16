@@ -437,6 +437,11 @@ model Order {
   riderNotifiedAt      DateTime?
   cancellationReason   String?
   cancelledBy          String?
+  // Despacho automático: versión optimista para evitar ofertas duplicadas
+  // cuando dos ticks corren a la vez, y marcas para la cola de excepciones.
+  dispatchVersion      Int           @default(0)
+  dispatchEscalatedAt  DateTime?
+  dispatchException    String?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -447,12 +452,33 @@ model Order {
   paymentRecords PaymentRecord[]
   loyaltyEvents  LoyaltyEvent[]
   rating         OrderRating?
+  offers         OrderOffer[]
 
   @@index([cityId, status])
   @@index([customerId])
   @@index([assignedRiderId])
   @@index([merchantId])
   @@index([createdAt])
+  @@index([status, dispatchEscalatedAt])
+}
+
+// Oferta de una carrera de delivery a un repartidor concreto. El pedido sigue
+// en LISTO_RECOJO y sin rider hasta que uno la acepta; si vence, el tick la
+// pasa al siguiente. @@unique evita ofrecer dos veces al mismo rider.
+model OrderOffer {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  riderId     String
+  rider       Rider     @relation(fields: [riderId], references: [id], onDelete: Cascade)
+  status      String    @default("PENDING") // PENDING, ACCEPTED, EXPIRED, DECLINED
+  expiresAt   DateTime
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([orderId, riderId])
+  @@index([orderId, status])
+  @@index([riderId, status, expiresAt])
 }
 
 // =================================================================
@@ -605,6 +631,7 @@ model Rider {
   orders      Order[]
   rideTrips   RideTrip[]
   settlements RiderSettlement[]
+  offers      OrderOffer[]
 
   @@index([cityId, isActive, isAvailable])
   @@index([vehicleType])

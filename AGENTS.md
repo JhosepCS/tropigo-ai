@@ -92,6 +92,7 @@ npm run build
 | Diseñar o ajustar una pantalla | `docs/ux.md` |
 | Desplegar, migrar o compilar la APK | `docs/operaciones/despliegue.md` |
 | WhatsApp, worker, LID o keep-alive | `docs/operaciones/whatsapp.md` |
+| Despacho automático, ofertas y excepciones | `docs/operaciones/despacho-automatico.md` |
 | Variables de entorno, Supabase o backups | `docs/operaciones/entorno-y-datos.md` |
 | Montar el proyecto en otra PC | `docs/operaciones/primeros-pasos.md` |
 | Ver planes de trabajo o el refactor pendiente | `docs/planes/` |

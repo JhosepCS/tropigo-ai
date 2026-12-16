@@ -44,9 +44,12 @@ código.
 - Cotización y confirmación con `createOrderQuote` + `confirmAndCreateOrder`.
 - Estados: `RECIBIDO → EN_PREPARACION → LISTO_RECOJO → ASIGNADO → EN_CAMINO →
   ENTREGADO`; `CANCELADO` en cualquier punto permitido.
-- Asignación automática de rider al pasar a `LISTO_RECOJO` si
-  `BusinessProfile.autoAssignRiders` está activo; se elige el rider activo y
-  disponible con menos entregas.
+- Despacho automático al pasar a `LISTO_RECOJO` si
+  `BusinessProfile.autoAssignRiders` está activo: se crea una oferta con
+  vencimiento de 90 s al rider activo y disponible con menos entregas. Si no
+  acepta, el tick la pasa al siguiente; tras 3 intentos el pedido entra a la
+  cola de excepciones visible en `/dashboard/excepciones`
+  (`docs/operaciones/despacho-automatico.md`).
 - Notificaciones por WhatsApp al comercio, rider y cliente según el cambio de
   estado.
 - Historial de estados, descuentos, rating y auditoría.

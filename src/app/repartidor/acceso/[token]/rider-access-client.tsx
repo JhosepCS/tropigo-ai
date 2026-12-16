@@ -54,6 +54,8 @@ type AccessOrder = {
   id: string;
   orderNumber: string;
   status: string;
+  isOffer?: boolean;
+  offerExpiresAt?: string | null;
   deliveryAddressText: string;
   referencePoint: string | null;
   totalAmount: number;
@@ -438,7 +440,7 @@ export function RiderAccessClient({
           if (incomingOrders.length > 0) {
             setFlash(
               incomingOrders.length === 1
-                ? `🛵 Nuevo pedido ${incomingOrders[0].orderNumber}. Toca "Aceptar pedido" para tomarlo.`
+                ? `🛵 Nuevo pedido ${incomingOrders[0].orderNumber}. Toca Aceptar para tomarlo.`
                 : `🛵 ${incomingOrders.length} pedidos nuevos asignados.`
             );
           } else if (incomingAssignedRides.length > 0) {
@@ -1245,6 +1247,7 @@ export function RiderAccessClient({
                 const accepted = Boolean(order.riderAcceptedAt);
                 const arrived = Boolean(order.riderArrivedAt);
                 const enCamino = order.status === "EN_CAMINO";
+                const isOffer = Boolean(order.isOffer);
                 const paid = order.paymentStatus === "PAGADO_VERIFICADO";
                 const busyKey = (action: string) =>
                   busy === `${order.id}:${action}`;
@@ -1259,7 +1262,9 @@ export function RiderAccessClient({
                   "Entregado",
                 ];
                 const step = enCamino ? 3 : arrived ? 2 : accepted ? 1 : 0;
-                const statusLabel = enCamino
+                const statusLabel = isOffer
+                  ? "Oferta"
+                  : enCamino
                   ? "En camino"
                   : accepted
                   ? "En recojo"
@@ -1281,7 +1286,9 @@ export function RiderAccessClient({
                       </div>
                       <span
                         className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                          enCamino
+                          isOffer
+                            ? "bg-[#FDF2CC] text-[#7A5200]"
+                            : enCamino
                             ? "bg-[#FBEADF] text-[#C84B09]"
                             : accepted
                             ? "bg-[#FDF2CC] text-[#7A5200]"
@@ -1293,6 +1300,19 @@ export function RiderAccessClient({
                     </div>
 
                     <div className="space-y-3 p-4 text-[13px]">
+                      {isOffer && (
+                        <div className="flex items-start gap-2 rounded-xl border border-[#F3E2A8] bg-[#FDF2CC] px-3 py-2.5 text-[12px] font-semibold leading-snug text-[#7A5200]">
+                          <Clock3
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Oferta con tiempo limitado. Acepta ahora o pasa al
+                            siguiente repartidor.
+                          </span>
+                        </div>
+                      )}
+
                       <div className="rounded-xl bg-[#FAF7F2] p-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]">
@@ -1550,7 +1570,7 @@ export function RiderAccessClient({
                               aria-hidden="true"
                             />
                           )}
-                          Aceptar pedido
+                          {isOffer ? "Aceptar oferta" : "Aceptar pedido"}
                         </button>
                       )}
 

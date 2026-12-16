@@ -43,10 +43,14 @@ UI, notificaciones y métricas.
 ### Asignación de rider
 
 - Al pasar a `LISTO_RECOJO`, si `BusinessProfile.autoAssignRiders` está activo,
-  se asigna el rider activo y disponible con menos entregas.
-- Si no hay rider, el pedido queda para asignación manual.
-- La asignación manual sigue disponible y no debe romper la automática.
-- Al asignar se avisa al rider y al cliente.
+  se crea una **oferta con vencimiento de 90 s** al rider activo y disponible
+  con menos entregas. El pedido no se asigna hasta que el rider la acepta.
+- Si la oferta vence, el tick la pasa al siguiente rider. Tras 3 intentos el
+  pedido entra a la cola de excepciones (`SIN_ACEPTACION`).
+- Si no hay rider disponible, el pedido queda para asignación manual y, tras
+  5 minutos, se marca `SIN_RIDER`.
+- La asignación manual sigue disponible y expira las ofertas pendientes.
+- Al aceptar la oferta se avisa al cliente.
 
 ### Cancelación
 
