@@ -779,6 +779,9 @@ export function PedirClient({
     try {
       await fetch("/api/public/customer-auth/logout", { method: "POST" });
     } catch {}
+    try {
+      window.sessionStorage.removeItem("tropigo.guest_explored");
+    } catch {}
     setIsAuthenticated(false);
     setAccountVerified(false);
     setVerifiedChannel(null);
@@ -892,7 +895,14 @@ export function PedirClient({
             }
           } else {
             setIsAuthenticated(false);
-            setShowPreLoginScreen(false);
+            let guestExplored = false;
+            try {
+              guestExplored = window.sessionStorage.getItem("tropigo.guest_explored") === "1";
+            } catch {}
+            const hasDeepLink =
+              Boolean(initialTrackingCode.trim()) ||
+              (Boolean(initialTab) && initialTab !== "inicio");
+            setShowPreLoginScreen(!guestExplored && !hasDeepLink);
           }
         }
       } catch {
@@ -1775,7 +1785,14 @@ export function PedirClient({
         channels={authChannels}
         onAuthenticated={applyAuthenticatedUser}
         onContinueGuest={
-          isAuthenticated ? undefined : () => setShowPreLoginScreen(false)
+          isAuthenticated
+            ? undefined
+            : () => {
+                try {
+                  window.sessionStorage.setItem("tropigo.guest_explored", "1");
+                } catch {}
+                setShowPreLoginScreen(false);
+              }
         }
         canClose={isAuthenticated || preLoginMode === "VERIFY_ONLY"}
         onClose={() => setShowPreLoginScreen(false)}
