@@ -106,6 +106,10 @@ Verificar que quedó programado:
 select jobid, jobname, schedule, active from cron.job;
 ```
 
+> En la instalación actual el job se llama `tropigo-dispatch`, corre cada minuto
+> y usa el token derivado de `ENCRYPTION_KEY`. El comando del job queda guardado
+> en Supabase (`cron.job`), no en este repositorio.
+
 Ver las últimas ejecuciones:
 
 ```sql

@@ -47,11 +47,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function waitingLabel(minutes: number): string {
-  if (minutes < 60) return `hace ${minutes} min`;
+  if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 24) return `${hours} h`;
   const days = Math.floor(hours / 24);
-  return `hace ${days} d`;
+  return `${days} d`;
 }
 
 export default async function ExcepcionesPage() {
@@ -134,8 +134,8 @@ export default async function ExcepcionesPage() {
       ) : (
         <>
           <p className="text-[11px] font-semibold text-[#786673]">
-            El más antiguo espera {waitingLabel(oldestMinutes)}. Se actualiza
-            cada 15 segundos.
+            El más antiguo lleva {waitingLabel(oldestMinutes)} en cola. Se
+            actualiza cada 15 segundos.
           </p>
 
           <ul className="space-y-3">
@@ -148,6 +148,10 @@ export default async function ExcepcionesPage() {
               const minutes = Math.max(
                 1,
                 Math.floor((now.getTime() - escalatedAt.getTime()) / 60000)
+              );
+              const createdMinutes = Math.max(
+                1,
+                Math.floor((now.getTime() - order.createdAt.getTime()) / 60000)
               );
 
               return (
@@ -169,10 +173,15 @@ export default async function ExcepcionesPage() {
                         {STATUS_LABELS[order.status] || order.status}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#786673]">
-                      <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                      {waitingLabel(minutes)}
-                    </span>
+                    <div className="text-right text-[11px] font-semibold leading-snug text-[#786673]">
+                      <span className="flex items-center justify-end gap-1">
+                        <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        En cola hace {waitingLabel(minutes)}
+                      </span>
+                      <span className="block">
+                        Creado hace {waitingLabel(createdMinutes)}
+                      </span>
+                    </div>
                   </div>
 
                   <p className="mt-2 text-xs leading-relaxed text-[#5F4B66]">
