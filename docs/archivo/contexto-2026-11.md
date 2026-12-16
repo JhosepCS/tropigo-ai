@@ -1,5 +1,9 @@
 # Contexto del proyecto TropiGO AI
 
+> **Documento histórico (noviembre 2026).** Puede estar desactualizado. La fuente
+> vigente es `AGENTS.md`, `docs/estado-actual.md` y `docs/arquitectura.md`. Se
+> conserva solo como contexto.
+
 Documento de continuidad para retomar el proyecto en otra PC con OpenCode,
 Antigravity u otro agente. No contiene contraseñas ni tokens.
 

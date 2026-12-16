@@ -1,0 +1,176 @@
+# Estado actual
+
+**Corte:** diciembre 2026. Este documento describe lo que ya existe. Antes de
+construir algo, verifica aquí y en el código; si hay contradicción, gana el
+código.
+
+## Superficies del producto
+
+| Superficie | Ruta | Usuario |
+|---|---|---|
+| App cliente (APK/PWA) | `/pedir`, `/seguimiento/[id]`, `/fidelidad/[code]`, `/pagar/[id]` | Cliente final |
+| Portal de trabajadores | `/trabajadores` | Rider y comercio |
+| Panel del rider | `/repartidor/acceso/[token]` | Rider |
+| Panel de cocina | `/comercio/acceso/[token]` | Comercio |
+| CRM | `/dashboard/*` | Admin y operadores |
+| Chat web | `/demo`, `/api/webchat/chat` | Visitante |
+| Worker WhatsApp | Render | Sistema |
+
+## Lo que está implementado
+
+### App y checkout
+
+- `/pedir` mobile-first con catálogo, búsqueda sin acentos, filtros por
+  categoría, carrito y checkout sin login obligatorio en la primera visita.
+- Pide nombre y WhatsApp solo al confirmar el pedido o desde **Perfil → Mis
+  datos de contacto**.
+- `POST /api/app/orders` crea el pedido con `source: "APP"`, recalcula precios
+  en el servidor y es idempotente por `clientRequestId`.
+- Si el servidor falla o el carrito mezcla comercios, cae al respaldo por
+  WhatsApp.
+- **Mis pedidos** consulta el estado real cada 12 s en
+  `/api/public/tracking/[id]` y guarda `orderId` en `localStorage`
+  (`tropigo.orders`).
+- Pantalla de verificación de WhatsApp antes de operar, con código de 6 dígitos.
+- Perfil con datos de contacto, dirección, referencia y accesos de trabajador.
+- Tarjeta de fidelidad pública con sellos, niveles, historial y dos ruletas.
+- Página de pago `/pagar/[id]` con métodos configurados, QR del negocio o del
+  rider, y reporte de comprobante.
+- Seguimiento `/seguimiento/[id]` con mapa, ETA, estados y textos adaptados a
+  delivery o mototaxi.
+
+### Pedidos
+
+- Cotización y confirmación con `createOrderQuote` + `confirmAndCreateOrder`.
+- Estados: `RECIBIDO → EN_PREPARACION → LISTO_RECOJO → ASIGNADO → EN_CAMINO →
+  ENTREGADO`; `CANCELADO` en cualquier punto permitido.
+- Asignación automática de rider al pasar a `LISTO_RECOJO` si
+  `BusinessProfile.autoAssignRiders` está activo; se elige el rider activo y
+  disponible con menos entregas.
+- Notificaciones por WhatsApp al comercio, rider y cliente según el cambio de
+  estado.
+- Historial de estados, descuentos, rating y auditoría.
+- Los pedidos resuelven `comercioId` y `productoId` cuando están disponibles;
+  `matchUnique` ignora el prefijo `[DEMO]`.
+
+### Mototaxi
+
+- Solicitud de carrera con origen, destino, distancia y tarifa configurable.
+- Ofertas `SOLICITADO` visibles solo para riders libres con vehículo compatible.
+- Primera aceptación gana con CAS en la base.
+- Estados: `SOLICITADO → CONDUCTOR_ASIGNADO → EN_CURSO → FINALIZADO` (o
+  `CANCELADO`).
+- Panel del rider con 4 pestañas (Carreras, En curso, Ganancias y Perfil),
+  radar, sonido, pantalla encendida, meta diaria y resumen semanal en hora de
+  Bolivia.
+- Tarifas de mototaxi y torito configurables desde **Ajustes** (mínimo 10 Bs.).
+- Descuento por premio de fidelidad aplicado a la carrera.
+
+### Fidelidad
+
+- Tarjeta con dos ruletas: primera en el servicio 7 (no reinicia sellos) y
+  final en el servicio 11 (reinicia la tarjeta).
+- Un sello por pedido `ENTREGADO`; opcional por carrera `FINALIZADO`
+  (`loyaltyCountRides`).
+- Sellos dobles temporales, niveles Bronce/Plata/Oro e historial reciente.
+- QR personal `TGO-XXXXXXXX` y canje manual desde el CRM.
+- Premios `FIRST` y `FULL`; se aplican al cotizar y se consumen al confirmar.
+- Si el pedido se cancela, el premio vuelve a `PENDIENTE`.
+
+### Pagos y liquidaciones
+
+- Métodos configurables: efectivo, QR Simple, Tigo Money, Altoke, Yape, ZAS y
+  transferencia.
+- Comprobantes por foto con Gemini Vision: monto, billetera, referencia y
+  titular. Verificación automática solo con coincidencia; si no, revisión manual.
+- QR personal de cobro del rider (`Rider.paymentQrJson`) visible en
+  `/pagar/[id]`.
+- Cierre de caja y liquidaciones en `/dashboard/liquidaciones`: auditoría de
+  entregas y carreras, cruce efectivo/digital, conciliación con comercios,
+  balances y registro en `RiderSettlement`.
+
+### WhatsApp e IA
+
+- Worker Baileys en Render, con sesión persistida en Supabase
+  (`WHATSAPP_SESSION_PERSIST=true`).
+- Meta Cloud API opcional; el webhook ya está verificado.
+- Agente único (`runAgentChat`) con herramientas de catálogo, pedidos,
+  fidelidad, pagos, ubicación, memoria y handoff.
+- Respuestas breves (~320 caracteres), formato WhatsApp y emojis controlados.
+- Menú de bienvenida con botones nativos, encuesta táctil y menú numerado como
+  fallbacks.
+- Resolución de LID: `Customer.whatsappLid` → `sock.onWhatsApp()` → JID
+  telefónico. Corregido en `b26b1ab`.
+- Envío de fotos de catálogo, ubicación, QR de fidelidad y QR de pago; todo se
+  guarda como `Message` con `mediaUrl`.
+- Diagnóstico táctil `#botones` y `#fotos`.
+- Auto-reanudación de la IA tras `AI_AUTO_RESUME_SECONDS` (17 s) y barrido de
+  chats abandonados.
+- Keep-alive del worker cada 5 minutos
+  (`.github/workflows/keep-worker-awake.yml`).
+
+### Cuentas y accesos
+
+- Registro público de repartidores (`/registro/repartidor`) y comercios
+  (`/registro/comercio`).
+- Verificación de WhatsApp con código de 6 dígitos, 10 minutos, 5 intentos y
+  reenvío cada 45 s; solo se guarda el hash (`PhoneVerification`).
+- Paneles por token sin correo ni contraseña; el enlace se envía por WhatsApp.
+- Rider: aprobación desde el CRM y apagado/encendido sin suspender.
+- Comercio: `PENDIENTE → EN_REVISION → VERIFICADO` al verificar WhatsApp y
+  generar su enlace de cocina.
+
+### APK Android
+
+- Una sola APK cliente (`bo.tropigo.app`, WebView a `/pedir`).
+- Los trabajadores usan la misma app con sus enlaces por token.
+- GPS en segundo plano con `RiderLocationService` (servicio en primer plano,
+  notificación con botón **Detener**).
+- Puente `window.TropiGOLocation` (`start(token)`, `stop()`, `isRunning()`).
+- App Links para `/repartidor/acceso`, `/comercio/acceso`, `/trabajadores` y
+  `/seguimiento` (`public/.well-known/assetlinks.json`).
+- Build: `scripts/build-apk.ps1` (zipalign + firma debug + copia a
+  `public/tropigo.apk`).
+
+### Rediseño UX/UI
+
+- Rediseñadas: portada, `/pedir`, seguimiento, pago, registros, fidelidad,
+  portal de trabajadores, paneles rider/comercio, perfil, verificación y CRM
+  principal.
+- Sistema visual aplicado: fondo `#FAF7F2`, tarjetas blancas, bordes
+  `#EDE4D7`, texto `#2A1B2C`, secundario `#7A6A75`, morado `#402B42`, amarillo
+  `#F5C22B`, naranja `#C84B09`, verde `#004D2E`.
+- `src/app/design-system` es referencia visual: **no se modifica** sin pedido
+  explícito.
+
+## Hitos recientes
+
+| Commit | Cambio |
+|---|---|
+| `05c00e2` | Pantalla de pre-login y verificación al entrar a la app. |
+| `b26b1ab` | Resolución de LID antes de envíos en frío (fix `bad-request`). |
+| `51f3fea` | Portada, pago, registros y accesos con el sistema visual. |
+| `f68168a` | Tarjeta de fidelidad y ruletas con el sistema visual. |
+| `d97dca3` | Rediseño de `/pedir`, seguimiento, trabajadores y paneles. |
+
+## Pendientes operativos
+
+| Pendiente | Estado | Qué falta |
+|---|---|---|
+| GPS real del rider | Bloqueado por dispositivo | Un teléfono con la APK, permisos y “Entrar en línea y compartir GPS”. El rider demo sigue con coordenadas `null`. |
+| Auto-Deploy de Render | Por confirmar | Activar en el dashboard; varios commits se desplegaron manualmente. |
+| Credenciales Meta | Pendiente | Cargar Phone Number ID, WABA ID, token y App Secret en **Canales**. |
+| APK de producción | Pendiente | Firmar con keystore definitivo y actualizar `assetlinks.json`. |
+| Rotación de `ADMIN_PASSWORD` | Recomendado | Las credenciales viejas estuvieron en archivos del repo (ver seguridad). |
+| Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
+
+## Qué no tocar sin pedido explícito
+
+- `src/app/design-system`.
+- La paleta y los tokens visuales.
+- `prisma/migrations/` existentes (solo agregar migraciones nuevas).
+- Los estados y transiciones de `Order` y `RideTrip`.
+- Las reglas de las dos ruletas de fidelidad.
+- El flujo de pedidos de la app (`/api/app/orders`) y su idempotencia.
+- La resolución de LID del worker.
+- La configuración de una sola APK y los App Links.

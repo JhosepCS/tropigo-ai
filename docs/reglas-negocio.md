@@ -1,0 +1,214 @@
+# Reglas de negocio
+
+Este documento resume las invariantes que **no** se deben romper al tocar
+pedidos, fidelidad, tarifas, pagos o liquidaciones. El código manda; si algo
+cambia, actualiza este archivo en el mismo commit.
+
+## Pedidos
+
+### Estados y transiciones
+
+```
+RECIBIDO ──► EN_PREPARACION ──► LISTO_RECOJO ──► ASIGNADO ──► EN_CAMINO ──► ENTREGADO
+    │              │                  │              │             │
+    └──────────────┴──────────────────┴──────────────┴─────────────┴──► CANCELADO
+```
+
+| Estado | Siguiente permitido |
+|---|---|
+| `RECIBIDO` | `EN_PREPARACION`, `CANCELADO` |
+| `EN_PREPARACION` | `LISTO_RECOJO`, `CANCELADO` |
+| `LISTO_RECOJO` | `ASIGNADO`, `CANCELADO` |
+| `ASIGNADO` | `EN_CAMINO`, `CANCELADO` |
+| `EN_CAMINO` | `ENTREGADO`, `CANCELADO` |
+| `ENTREGADO` | — |
+| `CANCELADO` | — |
+
+La tabla vive en `ORDER_STATUS_TRANSITIONS`
+(`src/lib/orders/order-service.ts`). No inventes estados nuevos sin migración,
+UI, notificaciones y métricas.
+
+### Creación y precios
+
+- El pedido se crea con `createOrderQuote` + `confirmAndCreateOrder`.
+- **El servidor recalcula todo:** subtotal, envío, descuentos, premio y total.
+  Los montos del cliente son solo una referencia.
+- `Order.clientRequestId` es único. Un reintento con el mismo ID devuelve el
+  mismo pedido; no dupliques.
+- `source`: `APP`, `WHATSAPP`, `CRM` o `WEB`. La app usa `APP`.
+- `orderType`: `DELIVERY`, `MANDADO_EXPRESS` o `TAKEAWAY`.
+- El pedido real solo se confirma con una confirmación explícita del cliente
+  (`isSafeExplicitConfirmation`). La cotización por sí sola no crea el pedido.
+
+### Asignación de rider
+
+- Al pasar a `LISTO_RECOJO`, si `BusinessProfile.autoAssignRiders` está activo,
+  se asigna el rider activo y disponible con menos entregas.
+- Si no hay rider, el pedido queda para asignación manual.
+- La asignación manual sigue disponible y no debe romper la automática.
+- Al asignar se avisa al rider y al cliente.
+
+### Cancelación
+
+- Cancelar un pedido devuelve el premio de fidelidad a `PENDIENTE`
+  (`restoreLoyaltyOnCancellation`) para que el cliente no lo pierda.
+- No se puede apagar a un rider con carreras `ASIGNADO` o `EN_CAMINO`.
+
+## Delivery y tarifas
+
+- El delivery se cobra por **zona** más un **recargo por distancia** desde la
+  Plaza Principal de Ivirgarzama.
+- Por defecto: 2 km incluidos y 2 Bs/km adicional. Es configurable.
+- Si el cliente comparte GPS (normal o en tiempo real), se estima ruta, ETA y
+  recargo con `src/lib/geo/`.
+- La última ubicación del cliente se guarda en
+  `Customer.savedLatitude/savedLongitude` y `lastLocationLabel`; la IA la
+  reutiliza para no volver a pedirla.
+- Si no hay coordenadas del comercio, el seguimiento traza la ruta punteada
+  desde el vehículo hasta el destino.
+- Los comercios sin productos disponibles no pueden cotizar; se sugiere
+  Mercado TropiGO.
+
+## Fidelidad
+
+### Tarjeta y sellos
+
+- Una tarjeta por cliente, código público `TGO-XXXXXXXX`.
+- Un sello por pedido `ENTREGADO`.
+- Un sello por carrera `FINALIZADO` **solo** si
+  `BusinessProfile.loyaltyCountRides` está activo.
+- `Customer.loyaltyStamps` guarda los sellos actuales.
+- `stampsNeeded = loyaltyStampsRequired` (11 por defecto).
+- `firstStampsNeeded = loyaltyFirstPrizeAt` (7 por defecto).
+- Si `loyaltyDoubleStampsUntil` está vigente, cada evento suma 2 sellos, con
+  tope en `stampsNeeded`.
+
+### Dos ruletas
+
+| Ruleta | Se habilita | ¿Reinicia sellos? | Flag |
+|---|---|---|---|
+| Primera | Sello 7 (`loyaltyFirstPrizeAt`) | **No** | `Customer.loyaltyFirstWheelClaimed` |
+| Final | Sello 11 (`loyaltyStampsRequired`) | **Sí**, vuelve a 0 y rehabilita la primera | — |
+
+- El cliente gira en `/fidelidad/TGO-XXXXXXXX` con
+  `spinLoyaltyPrize(code, tier)`, `tier = FIRST | FULL`.
+- El giro es idempotente por nivel: no se puede girar dos veces la misma ruleta
+  en la misma tarjeta.
+- Cada giro crea un `LoyaltyPrizeClaim` con código `TGO-P-XXXXXX`, estado
+  `PENDIENTE` y vencimiento a 30 días.
+- Catálogos de premios: `FIRST` (premios pequeños) y `FULL` (catálogo completo)
+  en `src/lib/loyalty/prizes.ts`.
+
+### Consumo y restauración de premios
+
+- Pedido: el premio se aplica al cotizar (`getLoyaltyDiscountForQuote`) y se
+  consume al confirmar (`consumeOrderPrizeClaim`).
+- Carrera: se consume al solicitar la mototaxi (`consumeRidePrizeClaim`) y se
+  refleja en `RideTrip.discountAmount`.
+- Si el pedido se cancela, el premio vuelve a `PENDIENTE`.
+- El CRM puede asignar manualmente el premio de la primera ruleta (`FIRST`,
+  conserva sellos) o de la final (`FULL`, reinicia).
+
+### Niveles
+
+| Nivel | Servicios |
+|---|---|
+| Bronce | 0–9 |
+| Plata | 10–29 |
+| Oro | 30+ |
+
+- El nombre en la tarjeta pública y en la consulta por código va enmascarado.
+- El QR enviado por WhatsApp abre la tarjeta digital; `getAppUrl()` descarta
+  `localhost` en producción.
+
+## Mototaxi
+
+- Tarifa mínima absoluta: **10 Bs.** Configurable desde **Ajustes**.
+- Vehículos: `MOTO` y `TORITO_TRIMOVIL`; el torito puede tener recargo.
+- Estados: `SOLICITADO → CONDUCTOR_ASIGNADO → EN_CURSO → FINALIZADO` o
+  `CANCELADO`.
+- Las ofertas `SOLICITADO` solo se muestran a riders libres con vehículo
+  compatible.
+- La primera aceptación gana con un CAS en la base; no implementes una segunda
+  ruta de aceptación sin CAS.
+- `RideTrip.fareAmount` es el monto final; `discountAmount` refleja el premio.
+- `paymentMethod`: `EFECTIVO` o `QR_BANCO`.
+- `paymentStatus`: `PENDIENTE` o `PAGADO_VERIFICADO`.
+- Al finalizar se sella la tarjeta si corresponde y se avisa al cliente.
+
+## Pagos
+
+### Métodos
+
+- Se configuran en **Ajustes → Pagos** (`src/lib/payments/`).
+- Tipos: `CASH`, `QR`, `WALLET`, `BANK`.
+- Ejemplos: efectivo, QR Simple, Tigo Money, Altoke, Yape, ZAS y transferencia.
+- El QR personal del rider (`Rider.paymentQrJson`) se muestra en `/pagar/[id]`
+  cuando el pedido tiene rider asignado.
+
+### Comprobantes
+
+- El cliente reporta el pago con una foto.
+- Gemini Vision extrae monto, billetera, referencia y titular.
+- La verificación automática solo procede si **monto y titular/cuenta
+  coinciden**. Si no, queda `PENDIENTE` para revisión manual.
+- `PaymentRecord.verificationStatus`: `PENDIENTE`, `PAGADO_VERIFICADO`,
+  `RECHAZADO`.
+- `PaymentRecord.provider`: `QR_SIMPLE`, `EFECTIVO`, `TIGO_MONEY`, `MANUAL`.
+- No marques un pago como verificado sin comprobante o aprobación humana.
+
+### Liquidaciones
+
+- `/dashboard/liquidaciones` audita entregas y carreras en tiempo real.
+- Cruza efectivo vs digital (QR Simple/transferencias).
+- Concilia subtotales de comida con restaurantes.
+- Calcula balances netos (a rendir o a cobrar) y registra `RiderSettlement`.
+- El resumen se puede enviar formateado por WhatsApp.
+
+## Notificaciones WhatsApp
+
+| Evento | Destinatario |
+|---|---|
+| Pedido confirmado | Comercio |
+| Rider asignado | Rider y cliente |
+| Cambio de estado del pedido | Cliente |
+| Carrera aceptada, iniciada o finalizada | Cliente |
+| Código de verificación | Cliente, comercio o rider |
+| Enlace de acceso | Rider o comercio |
+| Premio/ruleta disponible | Cliente (contexto de la IA) |
+
+- Usa `src/lib/whatsapp/notifications.ts` y los adaptadores existentes.
+- No llames a Baileys directamente desde una ruta de UI.
+- Resuelve el LID antes de enviar en frío (ver
+  `operaciones/whatsapp.md`).
+
+## Cuentas y privacidad
+
+- Teléfonos en E.164 (`+591XXXXXXXX`).
+- La verificación guarda solo el hash del código, no el código.
+- Cambiar el WhatsApp de una cuenta reinicia su verificación.
+- Un comercio queda `PENDIENTE` al registrarse; verificar su WhatsApp lo pasa a
+  `EN_REVISION` y generar su enlace de cocina lo marca `VERIFICADO`.
+- Un rider tiene dos dimensiones separadas: aprobación (`PENDIENTE_APROBACION` /
+  `ACTIVO`) y verificación de WhatsApp (`phoneVerifiedAt`).
+- Los tokens de acceso son credenciales: no se loguean ni se comparten.
+
+## Catálogo
+
+- `/pedir` solo lista comercios abiertos con al menos un producto disponible.
+- “Insumos”, “abarrotes”, “limpieza”, “frescos” o “compra de mercado” se
+  interpretan como **Mercado TropiGO**.
+- La app no muestra categorías de licores.
+- Las fotos de producto se sirven por `/api/public/product-image/[id]`; si no
+  hay foto, el worker genera una tarjeta PNG del catálogo.
+- Los productos del Mercado se cargan de forma idempotente con
+  `scripts/seed-market-products.ts`.
+
+## Al cambiar una regla
+
+1. Identifica el servicio en `src/lib/`.
+2. Actualiza el código y, si hay migración, crea una **nueva** carpeta aditiva.
+3. Ajusta las notificaciones y la UI afectadas.
+4. Actualiza este documento y `docs/estado-actual.md` si cambia el alcance.
+5. Verifica con `npx tsc --noEmit` y `npm run build`.
+6. Prueba el flujo real: cotizar → confirmar → estado → notificación.

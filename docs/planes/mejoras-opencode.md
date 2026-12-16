@@ -1,3 +1,8 @@
+> **Plan histórico (validado contra `b343a80`, noviembre 2026).** No es el estado
+> actual. Antes de implementar, verifica qué fases ya existen en
+> `docs/estado-actual.md` y en el código. Si el documento contradice al código,
+> gana el código.
+
 # Mejoras del asistente TropiGO AI — Guía validada para OpenCode
 
 > **Validada contra:** commit `b343a80` (noviembre 2026), producción
@@ -2058,7 +2063,7 @@ probar contra Supabase usa `npm run dev:web`.
 ## 6. Prompt para copiar y pegar en OpenCode
 
 ```text
-Lee AGENTS.md y docs/MEJORAS-OPENCODE.md completos antes de tocar código.
+Lee AGENTS.md y docs/planes/mejoras-opencode.md completos antes de tocar código.
 Implementa SOLO la FASE A (A1 a A7) en este repositorio.
 
 Reglas obligatorias:
@@ -2093,7 +2098,7 @@ Entrega final:
 Si prefieres ir por partes, usa este prompt corto por cada bloque:
 
 ```text
-Implementa solo A1 (horario inteligente) de docs/MEJORAS-OPENCODE.md.
+Implementa solo A1 (horario inteligente) de docs/planes/mejoras-opencode.md.
 Incluye persistencia en AssistantIdentityConfig, el módulo
 src/lib/schedule/operating-hours.ts, la integración en el webhook y la UI en
 IA Studio. No toques nada más. Verifica con npx tsc --noEmit.

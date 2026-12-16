@@ -1,4 +1,8 @@
 # 🚀 GUÍA MAESTRA DE CONTINUIDAD TÉCNICA: TROPIGO DELIVERY
+> **Documento histórico (noviembre 2026).** Puede estar desactualizado y contiene
+> texto con codificación antigua. La fuente vigente es `AGENTS.md` y `docs/`.
+> Se conserva solo como contexto.
+
 **Fecha:** Noviembre 2026  
 **Ecosistema:** TropiGO (Ivirgarzama / Trópico de Cochabamba, Bolivia)  
 **Objetivo:** Continuar el desarrollo en tu nueva PC con 100% del contexto, código, arquitectura y herramientas de IA (Antigravity / OpenCode).
@@ -10,7 +14,7 @@
 ### Repositorio Central (Backend, Base de Datos, IA y Dashboard):
 * **GitHub:** [https://github.com/JhosepCS/tropigo-ai.git](https://github.com/JhosepCS/tropigo-ai.git)
 * **Despliegue de Producción:** [https://tropigo-ai.vercel.app](https://tropigo-ai.vercel.app)
-* **Credenciales de Acceso:** `admin@tropigo.bo` | `admin1234567`
+* **Credenciales de Acceso:** se gestionan fuera del repositorio (`.env` o backup cifrado). No se documentan aquí.
 * **Tecnologías:** Next.js 15, Prisma ORM, PostgreSQL (Supabase), Baileys (WhatsApp Bot), OpenRouter / Asistente IA, Tailwind CSS.
 
 ---
@@ -96,7 +100,7 @@ Hola Antigravity / Asistente. Estoy continuando el desarrollo de **TropiGO**, la
 - El objetivo actual es: FASE 1 - DELIVERY DE COMIDA AL 100%.
 - Queremos construir la App Cliente y App Repartidor (estilo PedidosYa / Yango) en Flutter o Capacitor, 100% gratuita y consumiendo las APIs existentes de este repositorio.
 
-Por favor, revisa el archivo GUIA_CONTINUIDAD_TROPIGO.md para conocer los endpoints y requerimientos, y ayúdame con el siguiente paso: [indica aquí la pantalla o función que quieras desarrollar].
+Por favor, revisa el archivo docs/archivo/guia-continuidad-2026-11.md para conocer los endpoints y requerimientos, y ayúdame con el siguiente paso: [indica aquí la pantalla o función que quieras desarrollar].
 ```
 
 ---
@@ -105,5 +109,5 @@ Por favor, revisa el archivo GUIA_CONTINUIDAD_TROPIGO.md para conocer los endpoi
 
 - [x] Cambios de código respaldados y commiteados a Git.
 - [x] Push realizado al repositorio remoto `JhosepCS/tropigo-ai.git`.
-- [x] Documento maestro `GUIA_CONTINUIDAD_TROPIGO.md` generado en la raíz.
+- [x] Documento maestro `docs/archivo/guia-continuidad-2026-11.md` generado en la raíz.
 - [ ] Subir la carpeta de las APKs descompiladas (`PedidosYa` y `Yango`) a tu Google Drive / OneDrive personal en formato ZIP si deseas conservar los assets gráficos originales (logos, iconos y json).

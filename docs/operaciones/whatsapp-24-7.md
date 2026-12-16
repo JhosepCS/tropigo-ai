@@ -1,5 +1,7 @@
 # WhatsApp 24/7 — Guía rápida (Baileys / QR)
 
+> Vista general, endpoints y diagnóstico: [`whatsapp.md`](whatsapp.md).
+
 TropiGO usa el worker `src/worker/index.ts` con Baileys porque el número no se
 pudo verificar en Meta. El worker debe estar encendido **todo el día** para que
 TropiBot reciba y responda. Este documento explica cómo lograrlo sin pagar un

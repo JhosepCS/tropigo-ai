@@ -1,5 +1,7 @@
 # 📱 Configurar WhatsApp oficial de Meta (Cloud API)
 
+> Vista general, worker, LID y diagnóstico: [`whatsapp.md`](whatsapp.md).
+
 Esta guía deja el asistente operando con la **API oficial de WhatsApp** y explica cómo probar gratis con el número de prueba de Meta antes de comprar el chip nuevo.
 
 > **Importante:** el modo oficial **no usa QR**. El QR pertenece a Baileys (no oficial) y puede hacer que WhatsApp bloquee el número. Para producción usa siempre Cloud API.
