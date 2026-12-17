@@ -172,9 +172,15 @@ código.
 - El perfil del cliente usa solo la sesión autenticada; se cerró la fuga que
   permitía leer dirección, coordenadas y fidelidad de cualquier teléfono.
 - OAuth de Google con `state` firmado por HMAC y rol admin obligatorio.
+- Webhook de Meta falla cerrado: handshake con token configurado (sin valor
+  por defecto) y POST con firma HMAC obligatoria. Subidas admin limitadas a
+  imágenes ≤4 MB. Sucursales validadas contra su comercio (sin IDOR).
+- Cabeceras `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'` y
+  `Permissions-Policy` restrictiva.
 - Rate limiting en memoria por instancia (`src/lib/auth/rate-limit.ts`) en
   login admin/cliente, envío y confirmación de códigos, recuperación de
-  contraseña, registros públicos, reportes de pago, carreras y chat web.
+  contraseña, registros públicos, pedidos de la app, verificación Supabase,
+  reportes de pago, carreras, chat web y seguimiento público.
 - Los tokens de recuperación ya no se escriben en logs de producción (solo
   `NODE_ENV !== "production"`).
 
@@ -199,6 +205,8 @@ código.
 | `f68168a` | Tarjeta de fidelidad y ruletas con el sistema visual. |
 | `d97dca3` | Rediseño de `/pedir`, seguimiento, trabajadores y paneles. |
 | `52e8eb8` | Seguridad, RLS, PWA, cabeceras y metadatos para Play Store. |
+| `b3d435d` | Baja de cuenta anonimizada, `/eliminar-cuenta` y rate limiting. |
+| `d11e76a` | Revisión final de seguridad: webhook Meta, uploads, IDOR de sucursales, rate limiting y cabeceras. |
 
 ## Pendientes operativos
 
@@ -208,7 +216,7 @@ código.
 | Auto-Deploy de Render | Por confirmar | Activar en el dashboard; varios commits se desplegaron manualmente. |
 | Credenciales Meta | Pendiente | Cargar Phone Number ID, WABA ID, token y App Secret en **Canales**. |
 | APK de producción | Pendiente | Firmar con keystore definitivo, actualizar `assetlinks.json` y seguir `docs/operaciones/play-store.md`. |
-| Baja de cuenta | Lista | Probada en local; falta probar en producción con un cliente de prueba y confirmar el borrado en Supabase Auth. |
+| Baja de cuenta | Verificada | Flujo completo probado en producción con cliente de prueba y limpiado. Opcional: probar con correo real de Supabase Auth. |
 | Rotación de `ADMIN_PASSWORD` | Recomendado | Las credenciales viejas estuvieron en archivos del repo (ver seguridad). |
 | Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
 
