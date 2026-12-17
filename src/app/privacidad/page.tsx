@@ -52,8 +52,8 @@ const SECTIONS = [
   {
     title: "6. Tus derechos",
     body: [
-      "Puedes pedir acceso, actualización o corrección de tus datos, o solicitar la baja de tu cuenta escribiendo al WhatsApp 57770679 desde el mismo número registrado. También puedes actualizar tu nombre, dirección y referencia desde el perfil de la app.",
-      "Algunos datos de pedidos pueden conservarse por obligaciones de registro o para resolver disputas pendientes.",
+      "Puedes pedir acceso, actualización o corrección de tus datos, o eliminar tu cuenta directamente desde la app en Perfil → Eliminar mi cuenta. También puedes solicitar la baja escribiendo al WhatsApp 57770679 desde el mismo número registrado. La solicitud web está disponible en tropigo-ai.vercel.app/eliminar-cuenta.",
+      "Al eliminar tu cuenta borramos tus datos personales, direcciones, conversaciones y preferencias. Los pedidos y carreras cerrados se conservan anonimizados por obligaciones contables o para resolver disputas pendientes.",
     ],
   },
   {
@@ -181,6 +181,13 @@ export default function PrivacidadPage() {
             className="font-semibold text-[#402B42] underline-offset-2 hover:underline"
           >
             Pedir en TropiGO
+          </Link>
+          <span className="mx-2">·</span>
+          <Link
+            href="/eliminar-cuenta"
+            className="font-semibold text-[#402B42] underline-offset-2 hover:underline"
+          >
+            Eliminar mi cuenta
           </Link>
         </div>
       </main>

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import crypto from "crypto";
+
+const RESET_WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,6 +17,39 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanIdentifier = identifier.trim().toLowerCase();
+
+    const ipLimit = checkRateLimit({
+      scope: "forgot-password-ip",
+      req,
+      limit: 15,
+      windowMs: RESET_WINDOW_MS,
+    });
+    const targetLimit = checkRateLimit({
+      scope: "forgot-password-target",
+      req,
+      identifier: cleanIdentifier,
+      limit: 3,
+      windowMs: RESET_WINDOW_MS,
+    });
+    if (!ipLimit.allowed || !targetLimit.allowed) {
+      const retryAfterSeconds = !ipLimit.allowed
+        ? ipLimit.retryAfterSeconds
+        : !targetLimit.allowed
+        ? targetLimit.retryAfterSeconds
+        : 60;
+      return NextResponse.json(
+        {
+          error: `Demasiadas solicitudes. Espera ${Math.max(
+            1,
+            Math.ceil(retryAfterSeconds / 60)
+          )} minuto(s) antes de intentar de nuevo.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfterSeconds) },
+        }
+      );
+    }
 
     // Buscar por correo o por teléfono
     const user = await prisma.user.findFirst({
@@ -57,7 +93,10 @@ export async function POST(req: NextRequest) {
     const isDev = process.env.NODE_ENV !== "production";
     const resetUrl = `/reset-password?token=${token}`;
 
-    console.log(`[TropiGO Auth] Token de recuperación generado para ${user.email}: ${token}`);
+    // Nunca escribir tokens de recuperación en logs de producción.
+    if (isDev) {
+      console.log(`[TropiGO Auth] Enlace de recuperación local para ${user.email}: ${resetUrl}`);
+    }
 
     return NextResponse.json({
       ...genericResponse,

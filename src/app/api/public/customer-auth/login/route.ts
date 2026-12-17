@@ -7,6 +7,9 @@ import {
   parseVerificationMeta,
 } from "@/lib/auth/customer-auth";
 import { ensureLoyaltyCode } from "@/lib/loyalty/service";
+import { checkRateLimit, clearRateLimit } from "@/lib/auth/rate-limit";
+
+const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,6 +25,40 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanIdentifier = rawIdentifier.toLowerCase();
+
+    const ipLimit = checkRateLimit({
+      scope: "customer-login-ip",
+      req,
+      limit: 30,
+      windowMs: LOGIN_WINDOW_MS,
+    });
+    const accountLimit = checkRateLimit({
+      scope: "customer-login-account",
+      req,
+      identifier: cleanIdentifier,
+      limit: 10,
+      windowMs: LOGIN_WINDOW_MS,
+    });
+    if (!ipLimit.allowed || !accountLimit.allowed) {
+      const retryAfterSeconds = !ipLimit.allowed
+        ? ipLimit.retryAfterSeconds
+        : !accountLimit.allowed
+        ? accountLimit.retryAfterSeconds
+        : 60;
+      return NextResponse.json(
+        {
+          error: `Demasiados intentos. Espera ${Math.max(
+            1,
+            Math.ceil(retryAfterSeconds / 60)
+          )} minuto(s) e inténtalo de nuevo.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfterSeconds) },
+        }
+      );
+    }
+
     const phoneParsed = normalizeBolivianPhone(rawIdentifier);
 
     const user = await prisma.user.findFirst({
@@ -91,6 +128,12 @@ export async function POST(req: NextRequest) {
         // No bloquear inicio de sesión
       }
     }
+
+    clearRateLimit({
+      scope: "customer-login-account",
+      req,
+      identifier: cleanIdentifier,
+    });
 
     return await issueCustomerSessionResponse(req, {
       user,

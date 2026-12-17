@@ -168,6 +168,18 @@ npx prisma migrate deploy
 - Se envían `X-Content-Type-Options: nosniff` y
   `Referrer-Policy: strict-origin-when-cross-origin`.
 
+### Rate limiting y baja de cuenta
+
+- `src/lib/auth/rate-limit.ts` limita por IP e identificador en login admin y
+  cliente, OTP (envío y confirmación), recuperación de contraseña, registros
+  públicos, reportes de pago, carreras y chat web. Es un límite en memoria por
+  instancia: sirve como primera barrera en Vercel; si el tráfico crece,
+  sustituirlo por un almacén compartido o WAF.
+- `DELETE /api/public/account` y Perfil → **Eliminar mi cuenta** dan de baja
+  la cuenta del cliente: exige `ELIMINAR`, bloquea con pedidos/carreras
+  activos, borra PII y conserva pedidos cerrados anonimizados. Requisito de
+  Play Store (`/eliminar-cuenta` es la URL pública de solicitud).
+
 ### Reglas operativas
 
 - Si `ENCRYPTION_KEY` se filtra: rotarla en Vercel/Render y en `.env`. Las

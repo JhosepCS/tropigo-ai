@@ -5,6 +5,7 @@ import {
   serializeRiderPaymentQr,
 } from "@/lib/payments/rider";
 import { generateAccessToken, riderAccessUrl } from "@/lib/access/tokens";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,19 @@ export async function POST(req: NextRequest) {
     // Honeypot anti-bots: si viene completo, se ignora silenciosamente.
     if (typeof body?.website === "string" && body.website.trim()) {
       return NextResponse.json({ success: true, pending: true });
+    }
+
+    const registerLimit = checkRateLimit({
+      scope: "registro-repartidor-ip",
+      req,
+      limit: 6,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!registerLimit.allowed) {
+      return NextResponse.json(
+        { error: "Demasiadas solicitudes. Espera unos minutos antes de intentar de nuevo." },
+        { status: 429, headers: { "Retry-After": String(registerLimit.retryAfterSeconds) } }
+      );
     }
 
     const name = String(body?.name || "").trim().replace(/\s+/g, " ");

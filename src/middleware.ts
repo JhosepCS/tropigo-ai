@@ -22,6 +22,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/fidelidad") ||
     pathname.startsWith("/registro") ||
     pathname.startsWith("/privacidad") ||
+    pathname.startsWith("/eliminar-cuenta") ||
     pathname.startsWith("/repartidor/acceso") ||
     pathname.startsWith("/comercio/acceso") ||
     pathname.startsWith("/design-system") ||

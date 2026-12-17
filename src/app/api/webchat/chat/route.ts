@@ -19,6 +19,7 @@ import {
   buildCustomerLoyaltyPrompt,
 } from "@/lib/loyalty/prompt";
 import { extractLoyaltyCode } from "@/lib/loyalty/code";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -43,14 +44,32 @@ function phoneForWebSession(sessionId: string): string {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const sessionId = String(body.sessionId || crypto.randomUUID());
-    const message = String(body.message || "").trim();
+    const sessionId = String(body.sessionId || crypto.randomUUID()).slice(0, 128);
+    const message = String(body.message || "").trim().slice(0, 4000);
     const mediaBase64 = typeof body.mediaBase64 === "string" ? body.mediaBase64 : "";
     const mediaMimeType = String(body.mediaMimeType || "");
     const mediaName = String(body.mediaName || "");
 
     if (!message && !mediaBase64) {
       return NextResponse.json({ error: "Falta mensaje o archivo" }, { status: 400 });
+    }
+
+    const chatLimit = checkRateLimit({
+      scope: "webchat-ip",
+      req,
+      limit: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!chatLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Demasiados mensajes seguidos. Espera ${Math.max(
+            1,
+            Math.ceil(chatLimit.retryAfterSeconds / 60)
+          )} minuto(s) o escríbenos por WhatsApp al 57770679.`,
+        },
+        { status: 429, headers: { "Retry-After": String(chatLimit.retryAfterSeconds) } }
+      );
     }
 
     const business = await prisma.businessProfile.findFirst();

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import { getAppUrl } from "@/lib/app-url";
 import { startPhoneVerification } from "@/lib/accounts/verification";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import {
   CustomerAuthProvider,
   getSupabaseAuthUserSnapshot,
@@ -67,6 +68,40 @@ export async function POST(req: NextRequest) {
     }
 
     const email = rawEmail || syntheticEmailForPhone(phoneInfo.e164);
+
+    const sendWindowMs = 10 * 60 * 1000;
+    const ipLimit = checkRateLimit({
+      scope: "customer-send-code-ip",
+      req,
+      limit: 20,
+      windowMs: sendWindowMs,
+    });
+    const targetLimit = checkRateLimit({
+      scope: "customer-send-code-target",
+      req,
+      identifier: `${phoneInfo.e164}|${email}|${mode}|${channel}`,
+      limit: 5,
+      windowMs: sendWindowMs,
+    });
+    if (!ipLimit.allowed || !targetLimit.allowed) {
+      const retryAfterSeconds = !ipLimit.allowed
+        ? ipLimit.retryAfterSeconds
+        : !targetLimit.allowed
+        ? targetLimit.retryAfterSeconds
+        : 60;
+      return NextResponse.json(
+        {
+          error: `Demasiados códigos solicitados. Espera ${Math.max(
+            1,
+            Math.ceil(retryAfterSeconds / 60)
+          )} minuto(s) antes de intentar de nuevo.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfterSeconds) },
+        }
+      );
+    }
 
     if (mode === "REGISTER") {
       if (name.length < 2 || name.length > 80) {

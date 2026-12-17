@@ -8,6 +8,7 @@ import {
   RIDER_QR_METHOD_ID,
   walletToPaymentCode,
 } from "@/lib/payments/rider";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,31 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Selecciona el método de pago que usaste." },
         { status: 400 }
+      );
+    }
+
+    const reportLimit = checkRateLimit({
+      scope: "payment-report-ip",
+      req,
+      limit: 30,
+      windowMs: 10 * 60 * 1000,
+    });
+    const targetLimit = checkRateLimit({
+      scope: "payment-report-target",
+      req,
+      identifier: `${orderId || tripId}|${methodId}`,
+      limit: 8,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!reportLimit.allowed || !targetLimit.allowed) {
+      const retryAfterSeconds = !reportLimit.allowed
+        ? reportLimit.retryAfterSeconds
+        : !targetLimit.allowed
+        ? targetLimit.retryAfterSeconds
+        : 60;
+      return NextResponse.json(
+        { error: "Demasiados reportes de pago. Espera unos minutos e inténtalo de nuevo." },
+        { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
       );
     }
 

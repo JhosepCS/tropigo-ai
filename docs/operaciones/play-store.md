@@ -16,7 +16,7 @@ token; **no** se crea una segunda app.
 | App Links (`/.well-known/assetlinks.json`) | Listo con huella **debug** |
 | Firma de release (upload key) | Pendiente: generar keystore propio |
 | Huella SHA-256 de Play App Signing en `assetlinks.json` | Pendiente al crear la app en Play Console |
-| Eliminación de cuenta desde la app y la web | **Pendiente obligatoria** antes de enviar a revisión |
+| Eliminación de cuenta desde la app y la web | Listo: Perfil → Eliminar mi cuenta y página pública `/eliminar-cuenta` |
 | Cuenta de Play Console | Pendiente de confirmar |
 
 ## 1. Firma de release
@@ -125,11 +125,20 @@ deploy de Vercel antes de probar los enlaces `/repartidor/acceso`,
 4. Revisar el **Informe previo al lanzamiento** de Play Console.
 5. Promover a producción con despliegue gradual (por ejemplo 10% → 50% → 100%).
 
-## 6. Pendiente obligatorio antes de enviar
+## 6. Eliminación de cuenta (requisito Play)
 
 Google Play exige que cualquier app que permita crear cuentas ofrezca
 eliminación de cuenta **dentro de la app** y un enlace web para solicitarla.
-TropiGO todavía no tiene ese flujo: implementarlo (por ejemplo, desde Perfil →
-Eliminar mi cuenta y una página pública de solicitud) antes de enviar la
-primera versión a revisión. Mantener el historial de pedidos necesario por
-obligaciones contables y anonimizar los datos personales.
+TropiGO ya cumple:
+
+- **Dentro de la app:** `/pedir` → Perfil → **Eliminar mi cuenta**; pide
+  escribir `ELIMINAR` y llama a `DELETE /api/public/account`.
+- **Web pública:** `https://tropigo-ai.vercel.app/eliminar-cuenta`, enlazada
+  desde `/privacidad`.
+- **Qué hace:** bloquea la baja si hay pedidos o carreras activos; borra
+  conversaciones, direcciones, memoria, favoritos, sellos, premios y sesiones;
+  anonimiza pedidos/carreras/pagos cerrados por obligaciones contables; elimina
+  el usuario de Supabase Auth por correo si existía.
+
+Al declarar **Seguridad de los datos** en Play Console, usar
+`/eliminar-cuenta` como URL de solicitud de eliminación de cuenta.

@@ -8,6 +8,7 @@ import {
   normalizeBolivianPhone,
   syntheticEmailForPhone,
 } from "@/lib/auth/customer-auth";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 /**
  * Registro pendiente de verificación: se usa únicamente como respaldo cuando
@@ -51,6 +52,32 @@ export async function POST(req: NextRequest) {
     }
 
     const email = rawEmail || syntheticEmailForPhone(phoneInfo.e164);
+
+    const pendingWindowMs = 10 * 60 * 1000;
+    const ipLimit = checkRateLimit({
+      scope: "register-pending-ip",
+      req,
+      limit: 5,
+      windowMs: pendingWindowMs,
+    });
+    const targetLimit = checkRateLimit({
+      scope: "register-pending-target",
+      req,
+      identifier: `${phoneInfo.e164}|${email}`,
+      limit: 3,
+      windowMs: pendingWindowMs,
+    });
+    if (!ipLimit.allowed || !targetLimit.allowed) {
+      const retryAfterSeconds = !ipLimit.allowed
+        ? ipLimit.retryAfterSeconds
+        : !targetLimit.allowed
+        ? targetLimit.retryAfterSeconds
+        : 60;
+      return NextResponse.json(
+        { error: "Demasiados intentos de registro. Espera unos minutos antes de intentar de nuevo." },
+        { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
+      );
+    }
 
     const [existingUser, existingCustomer] = await Promise.all([
       prisma.user.findFirst({

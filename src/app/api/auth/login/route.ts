@@ -2,9 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { createSession } from "@/lib/auth/session";
+import { checkRateLimit, clearRateLimit } from "@/lib/auth/rate-limit";
 
 const SESSION_DURATION_DAYS = 7;
 const COOKIE_NAME = "tropigo_session";
+const LOGIN_WINDOW_MS = 10 * 60 * 1000;
+
+function tooManyAttempts(retryAfterSeconds: number) {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  return NextResponse.json(
+    {
+      error: `Demasiados intentos de inicio de sesión. Espera ${minutes} minuto(s) e inténtalo de nuevo.`,
+    },
+    {
+      status: 429,
+      headers: { "Retry-After": String(retryAfterSeconds) },
+    }
+  );
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,6 +33,23 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanIdentifier = String(email).trim().toLowerCase();
+
+    const ipLimit = checkRateLimit({
+      scope: "admin-login-ip",
+      req,
+      limit: 30,
+      windowMs: LOGIN_WINDOW_MS,
+    });
+    if (!ipLimit.allowed) return tooManyAttempts(ipLimit.retryAfterSeconds);
+
+    const accountLimit = checkRateLimit({
+      scope: "admin-login-account",
+      req,
+      identifier: cleanIdentifier,
+      limit: 10,
+      windowMs: LOGIN_WINDOW_MS,
+    });
+    if (!accountLimit.allowed) return tooManyAttempts(accountLimit.retryAfterSeconds);
 
     // Permitir inicio de sesión con correo electrónico o número telefónico
     const user = await prisma.user.findFirst({
@@ -58,6 +90,12 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+
+    clearRateLimit({
+      scope: "admin-login-account",
+      req,
+      identifier: cleanIdentifier,
+    });
 
     const ipAddress =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||

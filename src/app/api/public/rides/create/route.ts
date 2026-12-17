@@ -9,6 +9,7 @@ import {
 import { consumeRidePrizeClaim } from "@/lib/loyalty/service";
 import { getAppUrl } from "@/lib/app-url";
 import { calcularDistanciaLineaRectaKm } from "@/lib/geo/distance";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -34,6 +35,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Datos incompletos para solicitar mototaxi" },
         { status: 400 }
+      );
+    }
+
+    const rideWindowMs = 10 * 60 * 1000;
+    const ipLimit = checkRateLimit({
+      scope: "public-ride-ip",
+      req,
+      limit: 20,
+      windowMs: rideWindowMs,
+    });
+    const phoneLimit = checkRateLimit({
+      scope: "public-ride-phone",
+      req,
+      identifier: String(passengerPhone),
+      limit: 5,
+      windowMs: rideWindowMs,
+    });
+    if (!ipLimit.allowed || !phoneLimit.allowed) {
+      const retryAfterSeconds = !ipLimit.allowed
+        ? ipLimit.retryAfterSeconds
+        : !phoneLimit.allowed
+        ? phoneLimit.retryAfterSeconds
+        : 60;
+      return NextResponse.json(
+        { error: "Demasiadas solicitudes de carrera. Espera unos minutos e inténtalo de nuevo." },
+        { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
       );
     }
 

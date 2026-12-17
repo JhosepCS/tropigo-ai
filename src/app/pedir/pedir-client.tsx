@@ -516,6 +516,10 @@ export function PedirClient({
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileDraftName, setProfileDraftName] = useState("");
   const [profileDraftPhone, setProfileDraftPhone] = useState("");
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
+  const [deleteAccountConfirm, setDeleteAccountConfirm] = useState("");
+  const [deleteAccountError, setDeleteAccountError] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -787,6 +791,55 @@ export function PedirClient({
     setPhoneVerified(false);
     setPreLoginMode("LOGIN");
     setShowPreLoginScreen(true);
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deleteAccountConfirm.trim().toUpperCase() !== "ELIMINAR") {
+      setDeleteAccountError("Escribe ELIMINAR para confirmar la baja de tu cuenta.");
+      return;
+    }
+    setIsDeletingAccount(true);
+    setDeleteAccountError("");
+    try {
+      const res = await fetch("/api/public/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: deleteAccountConfirm }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteAccountError(
+          data?.error || "No se pudo eliminar la cuenta. Inténtalo nuevamente."
+        );
+        return;
+      }
+      try {
+        window.localStorage.removeItem(CUSTOMER_STORAGE_KEY);
+        window.localStorage.removeItem(ORDERS_STORAGE_KEY);
+        window.sessionStorage.removeItem("tropigo.guest_explored");
+      } catch {}
+      setIsAuthenticated(false);
+      setAccountVerified(false);
+      setVerifiedChannel(null);
+      setPhoneVerified(false);
+      setCustomerName("");
+      setCustomerPhone("");
+      setCustomerEmail("");
+      setDeliveryAddress("");
+      setReferencePoint("");
+      setLoyaltyCode("");
+      setSavedOrders([]);
+      setIsDeleteAccountOpen(false);
+      setDeleteAccountConfirm("");
+      setDeleteAccountError("");
+      setPreLoginMode("REGISTER");
+      setShowPreLoginScreen(true);
+    } catch {
+      setDeleteAccountError("No hay conexión. Revisa tu internet e inténtalo de nuevo.");
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   // Hidratar sesión verificada del servidor + datos locales al abrir /pedir o la APK
@@ -4535,6 +4588,30 @@ export function PedirClient({
                 <ChevronRight className="h-4 w-4 text-[#B8AAB3]" />
               </button>
 
+              {isAuthenticated && (
+                <button
+                  onClick={() => {
+                    setDeleteAccountConfirm("");
+                    setDeleteAccountError("");
+                    setIsDeleteAccountOpen(true);
+                  }}
+                  className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-[#FBEBE8]"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBEBE8] text-[#A22A1A]">
+                      <Trash2 className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h4 className="text-[13.5px] font-bold text-[#A22A1A]">Eliminar mi cuenta</h4>
+                      <p className="text-[11.5px] text-[#7A6A75]">
+                        Baja definitiva y borrado de tus datos personales
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[#B8AAB3]" />
+                </button>
+              )}
+
               {isAuthenticated ? (
                 <button
                   onClick={() => void handleCustomerLogout()}
@@ -5117,6 +5194,83 @@ export function PedirClient({
               >
                 Guardar datos
               </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 8.1 MODAL DE ELIMINACIÓN DE CUENTA (GOOGLE PLAY / PRIVACIDAD) */}
+      {/* ============================================================== */}
+      {isDeleteAccountOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-2xs">
+          <div className="w-full max-w-sm space-y-4 rounded-3xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 className="text-sm font-black text-[#A22A1A]">Eliminar mi cuenta</h3>
+              <button
+                type="button"
+                onClick={() => setIsDeleteAccountOpen(false)}
+                disabled={isDeletingAccount}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-[11.5px] leading-relaxed text-[#5F4B66]">
+              <p>
+                Esta acción es <strong className="text-[#2A1B2C]">definitiva</strong>. Se borrarán tu
+                nombre, teléfono, correo, direcciones, ubicación, conversaciones, sellos y premios.
+              </p>
+              <p>
+                Los pedidos y carreras ya cerrados se conservan solo con fines contables, sin tus
+                datos personales. Si tienes un pedido o carrera en curso, primero debes terminarlo
+                o cancelarlo.
+              </p>
+            </div>
+
+            <form onSubmit={handleDeleteAccount} className="space-y-3">
+              <label htmlFor="deleteAccountConfirm" className="block text-xs font-bold text-slate-700">
+                Escribe ELIMINAR para confirmar
+              </label>
+              <input
+                id="deleteAccountConfirm"
+                name="deleteAccountConfirm"
+                type="text"
+                autoComplete="off"
+                value={deleteAccountConfirm}
+                onChange={(e) => setDeleteAccountConfirm(e.target.value)}
+                placeholder="ELIMINAR"
+                disabled={isDeletingAccount}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-[#A22A1A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A22A1A]/20"
+              />
+
+              {deleteAccountError && (
+                <p role="alert" className="rounded-xl bg-[#FBEBE8] px-3 py-2 text-[11.5px] font-semibold text-[#A22A1A]">
+                  {deleteAccountError}
+                </p>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteAccountOpen(false)}
+                  disabled={isDeletingAccount}
+                  className="min-h-11 flex-1 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    isDeletingAccount || deleteAccountConfirm.trim().toUpperCase() !== "ELIMINAR"
+                  }
+                  className="min-h-11 flex-1 rounded-xl bg-[#A22A1A] px-3 text-xs font-bold text-white hover:bg-[#861f12] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isDeletingAccount ? "Eliminando..." : "Eliminar cuenta"}
+                </button>
+              </div>
             </form>
           </div>
         </div>
