@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const denied = await apiGuardRole(OPS_ROLES);
+    if (denied) return denied;
+
     const promotions = await prisma.promotion.findMany({
       include: {
         merchant: { select: { id: true, name: true } },

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/sidebar";
 import { Topbar } from "@/components/dashboard/topbar";
 import { PageGuide } from "@/components/dashboard/page-guide";
@@ -6,19 +7,25 @@ import { getSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
+const DASHBOARD_ROLES = ["SUPERADMIN", "ADMIN", "DISPATCHER", "OPERATOR"];
+
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [business, wpChannel, webChannel, pendingOrders, pendingHuman, session] =
+  const session = await getSession();
+  if (!session?.userId || !DASHBOARD_ROLES.includes(session.role)) {
+    redirect("/login?from=/dashboard");
+  }
+
+  const [business, wpChannel, webChannel, pendingOrders, pendingHuman] =
     await Promise.all([
       prisma.businessProfile.findFirst(),
       prisma.channel.findUnique({ where: { type: "whatsapp" } }),
       prisma.channel.findUnique({ where: { type: "webchat" } }),
       prisma.order.count({ where: { status: "RECIBIDO" } }),
       prisma.conversation.count({ where: { status: "HUMAN_TAKEOVER" } }),
-      getSession(),
     ]);
 
   const isWpConnected = wpChannel?.status === "connected";

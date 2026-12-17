@@ -2,6 +2,7 @@ import { createHash, randomInt } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { normalizeCustomerPhone } from "@/lib/orders/order-service";
 import { WhatsAppAdapterFactory } from "@/lib/whatsapp/adapter-factory";
+import { getSessionSecretString } from "@/lib/auth/secret";
 
 export type VerificationPurpose = "CUSTOMER" | "MERCHANT" | "RIDER";
 
@@ -10,7 +11,7 @@ const RESEND_COOLDOWN_SECONDS = 45;
 const MAX_ATTEMPTS = 5;
 
 function hashCode(phone: string, purpose: string, code: string): string {
-  const secret = process.env.ENCRYPTION_KEY || "tropigo-verification";
+  const secret = getSessionSecretString();
   return createHash("sha256")
     .update(`${phone}:${purpose}:${code}:${secret}`)
     .digest("hex");

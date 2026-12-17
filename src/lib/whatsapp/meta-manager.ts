@@ -1,6 +1,14 @@
+import crypto from "crypto";
 import { prisma } from "../prisma";
 import { encrypt, decrypt } from "../encryption";
 import { MetaCloudApiAdapter } from "./meta-cloud-adapter";
+
+function resolveWebhookVerifyToken(): string {
+  return (
+    process.env.META_WEBHOOK_VERIFY_TOKEN?.trim() ||
+    crypto.randomBytes(24).toString("hex")
+  );
+}
 
 export interface MetaWhatsAppConfigData {
   status: "CONNECTED" | "DISCONNECTED" | "ERROR";
@@ -56,7 +64,7 @@ export async function getMetaWhatsAppConfig(): Promise<MetaWhatsAppConfigData> {
     record = await prisma.whatsAppConfig.create({
       data: {
         activeProvider: "META_CLOUD_API",
-        metaWebhookVerifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN || "tropigo_verify_token_2025",
+        metaWebhookVerifyToken: resolveWebhookVerifyToken(),
         baileysStatus: "DISCONNECTED",
         baileysSessionData: JSON.stringify({
           status: "DISCONNECTED",
@@ -64,6 +72,13 @@ export async function getMetaWhatsAppConfig(): Promise<MetaWhatsAppConfigData> {
           coexistenceStatus: "NOT_CONFIGURED",
         }),
       },
+    });
+  }
+
+  if (!record.metaWebhookVerifyToken) {
+    record = await prisma.whatsAppConfig.update({
+      where: { id: record.id },
+      data: { metaWebhookVerifyToken: resolveWebhookVerifyToken() },
     });
   }
 
@@ -100,7 +115,7 @@ export async function getMetaWhatsAppConfig(): Promise<MetaWhatsAppConfigData> {
     metaPhoneNumberId: phoneNumberId,
     metaWabaId: wabaId,
     metaSystemToken: systemToken,
-    metaWebhookVerifyToken: record.metaWebhookVerifyToken || "tropigo_verify_token_2025",
+    metaWebhookVerifyToken: record.metaWebhookVerifyToken,
     connectedPhone: record.connectedPhone || extra.connectedPhone || undefined,
     connectedAccountName: extra.connectedAccountName || undefined,
     connectedAt: extra.connectedAt || undefined,

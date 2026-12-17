@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { disconnectWhatsAppSecurely } from "@/lib/whatsapp/meta-manager";
-import { requireAuth, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { requireRole, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
 
 export async function POST() {
   try {
-    await requireAuth();
+    await requireRole(["SUPERADMIN", "ADMIN"]);
     await disconnectWhatsAppSecurely();
     return NextResponse.json({
       success: true,

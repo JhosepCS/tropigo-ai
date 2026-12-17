@@ -1,45 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
+import { getAppUrl } from "@/lib/app-url";
+import { signGoogleOAuthState } from "@/lib/integrations/oauth-state";
+
+const SCOPES: Record<string, string> = {
+  google_calendar: "https://www.googleapis.com/auth/calendar",
+  gmail: "https://www.googleapis.com/auth/gmail.send",
+  google_sheets:
+    "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
+};
 
 export async function GET(req: NextRequest) {
+  const denied = await apiGuardRole(ADMIN_ROLES);
+  if (denied) return denied;
+
   const { searchParams } = new URL(req.url);
   const provider = searchParams.get("provider") || "google_calendar";
+  const scope = SCOPES[provider];
 
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const redirectUri = `${process.env.APP_URL || "http://localhost:3000"}/api/integrations/google/callback`;
-
-  // Mapeo de scopes incrementales según la tarjeta seleccionada
-  let scope = "";
-  if (provider === "google_calendar") {
-    scope = "https://www.googleapis.com/auth/calendar";
-  } else if (provider === "gmail") {
-    scope = "https://www.googleapis.com/auth/gmail.send";
-  } else if (provider === "google_sheets") {
-    scope = "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets";
-  }
-
-  if (!clientId) {
-    // Si aún no se han configurado credenciales reales de Google Cloud en .env local,
-    // activamos la conexión de prueba para permitir la verificación del panel y de citas
-    await prisma.integration.update({
-      where: { provider },
-      data: {
-        status: "connected",
-        accountIdentifier: "contacto@clinicalumen.es",
-      },
-    });
-
-    return NextResponse.redirect(
-      new URL("/dashboard/integraciones?connected=" + provider, req.url)
+  if (!scope) {
+    return NextResponse.json(
+      { error: "Proveedor de integración no soportado." },
+      { status: 400 }
     );
   }
 
-  // Redirección oficial de OAuth Google con include_granted_scopes
-  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  if (!clientId) {
+    return NextResponse.redirect(
+      new URL(
+        "/dashboard/integraciones?error=google_not_configured",
+        req.url
+      )
+    );
+  }
+
+  const redirectUri = `${getAppUrl()}/api/integrations/google/callback`;
+  const state = signGoogleOAuthState(provider);
+
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+    clientId
+  )}&redirect_uri=${encodeURIComponent(
     redirectUri
   )}&response_type=code&scope=${encodeURIComponent(
     scope
-  )}&access_type=offline&prompt=consent&include_granted_scopes=true&state=${provider}`;
+  )}&access_type=offline&prompt=consent&include_granted_scopes=true&state=${encodeURIComponent(
+    state
+  )}`;
 
   return NextResponse.redirect(authUrl);
 }

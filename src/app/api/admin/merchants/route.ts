@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export async function GET(req: NextRequest) {
   try {
+    const denied = await apiGuardRole(OPS_ROLES);
+    if (denied) return denied;
+
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search")?.trim() || "";
     const category = searchParams.get("category")?.trim() || "";

@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { getSessionSecret } from "./secret";
 
-const SECRET_KEY = getSessionSecret();
 const COOKIE_NAME = "tropigo_session";
 const LEGACY_COOKIE_NAME = "atiende_session";
 const SESSION_DURATION_DAYS = 7;
@@ -62,7 +61,7 @@ export async function createSession(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DURATION_DAYS}d`)
-    .sign(SECRET_KEY);
+    .sign(getSessionSecret());
 
   // Registrar en la tabla Session para permitir revocación remota y auditoría
   try {
@@ -146,7 +145,9 @@ export async function getSession(): Promise<SessionPayload | null> {
  */
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, SECRET_KEY);
+    const { payload } = await jwtVerify(token, getSessionSecret(), {
+      algorithms: ["HS256"],
+    });
     const sessionData = payload as unknown as SessionPayload;
 
     if (!sessionData.userId) return null;
@@ -169,7 +170,9 @@ export async function destroySession() {
 
     if (token) {
       try {
-        const { payload } = await jwtVerify(token, SECRET_KEY);
+        const { payload } = await jwtVerify(token, getSessionSecret(), {
+          algorithms: ["HS256"],
+        });
         const sessionId = (payload as any).sessionId;
         if (sessionId) {
           await prisma.session.deleteMany({

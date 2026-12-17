@@ -5,14 +5,15 @@ import {
   resetAssistantConfig,
 } from "@/lib/ai/config-manager";
 import {
-  requireAuth,
   UnauthorizedError,
   ForbiddenError,
 } from "@/lib/auth/rbac";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export async function GET() {
   try {
-    await requireAuth();
+    const denied = await apiGuardRole(ADMIN_ROLES);
+    if (denied) return denied;
     const config = await getAssistantConfig();
     return NextResponse.json({
       success: true,
@@ -34,8 +35,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    // Validar autorización de operador o administrador
-    await requireAuth();
+    // Validar autorización de administrador
+    const denied = await apiGuardRole(ADMIN_ROLES);
+    if (denied) return denied;
 
     const body = await req.json();
 

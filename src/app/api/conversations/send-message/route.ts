@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { WhatsAppAdapterFactory } from "@/lib/whatsapp";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = await apiGuardRole(OPS_ROLES);
+    if (denied) return denied;
+
     const {
       conversationId,
       recipientPhone: explicitPhone,

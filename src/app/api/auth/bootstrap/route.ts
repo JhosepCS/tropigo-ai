@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 
@@ -22,18 +23,30 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, name, password, bootstrapSecret } = body;
 
-    // 2. Si hay un BOOTSTRAP_SECRET configurado en las variables de entorno, exigirlo
-    const expectedSecret = process.env.BOOTSTRAP_SECRET;
-    if (expectedSecret) {
-      const providedSecret =
-        req.headers.get("x-bootstrap-secret") || bootstrapSecret;
+    // 2. El bootstrap exige BOOTSTRAP_SECRET configurado en el servidor.
+    const expectedSecret = process.env.BOOTSTRAP_SECRET?.trim();
+    if (!expectedSecret) {
+      return NextResponse.json(
+        { error: "Bootstrap deshabilitado: configura BOOTSTRAP_SECRET." },
+        { status: 503 }
+      );
+    }
 
-      if (!providedSecret || providedSecret !== expectedSecret) {
-        return NextResponse.json(
-          { error: "Secreto de bootstrap inválido o no suministrado" },
-          { status: 401 }
-        );
-      }
+    const providedSecret = (
+      req.headers.get("x-bootstrap-secret") || bootstrapSecret || ""
+    ).trim();
+
+    const expectedBuf = Buffer.from(expectedSecret);
+    const providedBuf = Buffer.from(providedSecret);
+    const matches =
+      expectedBuf.length === providedBuf.length &&
+      timingSafeEqual(expectedBuf, providedBuf);
+
+    if (!matches) {
+      return NextResponse.json(
+        { error: "Secreto de bootstrap inválido o no suministrado" },
+        { status: 401 }
+      );
     }
 
     if (!email || !password || typeof password !== "string" || password.length < 8) {

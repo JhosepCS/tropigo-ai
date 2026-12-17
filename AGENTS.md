@@ -91,6 +91,7 @@ npm run build
 | Tocar pedidos, fidelidad, tarifas, pagos o liquidaciones | `docs/reglas-negocio.md` |
 | Diseñar o ajustar una pantalla | `docs/ux.md` |
 | Desplegar, migrar o compilar la APK | `docs/operaciones/despliegue.md` |
+| Publicar o actualizar la app en Play Store | `docs/operaciones/play-store.md` |
 | WhatsApp, worker, LID o keep-alive | `docs/operaciones/whatsapp.md` |
 | Despacho automático, ofertas y excepciones | `docs/operaciones/despacho-automatico.md` |
 | Variables de entorno, Supabase o backups | `docs/operaciones/entorno-y-datos.md` |

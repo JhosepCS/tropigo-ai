@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { normalizeAccountPhone } from "@/lib/accounts/verification";
+import { getSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -39,24 +39,49 @@ function toPublicCustomer(customer: {
 }
 
 /**
- * GET /api/public/account/profile?phone=71234567
- * Datos del cliente para la app (perfil, verificación y fidelidad).
+ * El perfil solo se lee o modifica con la sesión autenticada del cliente.
+ * Nunca se confía en un teléfono enviado por el navegador: eso permitía
+ * enumerar direcciones y códigos de fidelidad de terceros.
  */
-export async function GET(req: NextRequest) {
+async function resolveSessionCustomer() {
+  const session = await getSession();
+  if (!session?.userId || session.role !== "CUSTOMER") return null;
+
+  if (session.customerId) {
+    const byId = await prisma.customer.findUnique({
+      where: { id: session.customerId },
+    });
+    if (byId) return byId;
+  }
+
+  return prisma.customer.findFirst({
+    where: { userId: session.userId },
+  });
+}
+
+/**
+ * GET /api/public/account/profile
+ * Datos del cliente autenticado para la app (perfil, verificación y fidelidad).
+ */
+export async function GET() {
   try {
-    const phone = normalizeAccountPhone(
-      new URL(req.url).searchParams.get("phone") || ""
-    );
-    if (!phone) {
-      return NextResponse.json({ error: "Teléfono inválido." }, { status: 400 });
+    const session = await getSession();
+    if (!session?.userId) {
+      return NextResponse.json(
+        { error: "Inicia sesión para ver tu perfil." },
+        { status: 401 }
+      );
     }
 
-    const customer = await prisma.customer.findUnique({ where: { phone } });
+    const customer = await resolveSessionCustomer();
     if (!customer) {
       return NextResponse.json({ exists: false, verified: false });
     }
 
-    return NextResponse.json({ exists: true, customer: toPublicCustomer(customer) });
+    return NextResponse.json({
+      exists: true,
+      customer: toPublicCustomer(customer),
+    });
   } catch (error: any) {
     console.error("[AccountProfile GET] Error:", error);
     return NextResponse.json(
@@ -68,22 +93,39 @@ export async function GET(req: NextRequest) {
 
 /**
  * PATCH /api/public/account/profile
- * Guarda nombre, dirección, referencia y última ubicación del cliente.
+ * Guarda nombre, dirección, referencia y última ubicación del cliente
+ * autenticado. El teléfono sale de la sesión, no del cuerpo de la petición.
  */
 export async function PATCH(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({}));
-    const phone = normalizeAccountPhone(String(body?.phone || ""));
-    if (!phone) {
-      return NextResponse.json({ error: "Teléfono inválido." }, { status: 400 });
+    const session = await getSession();
+    if (!session?.userId) {
+      return NextResponse.json(
+        { error: "Inicia sesión para guardar tu perfil." },
+        { status: 401 }
+      );
     }
+
+    const existing = await resolveSessionCustomer();
+    if (!existing) {
+      return NextResponse.json(
+        { error: "No se encontró un perfil de cliente para esta cuenta." },
+        { status: 404 }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
 
     const name =
       typeof body?.name === "string" ? body.name.trim().slice(0, 80) : undefined;
     const address =
-      typeof body?.address === "string" ? body.address.trim().slice(0, 160) : undefined;
+      typeof body?.address === "string"
+        ? body.address.trim().slice(0, 160)
+        : undefined;
     const reference =
-      typeof body?.reference === "string" ? body.reference.trim().slice(0, 160) : undefined;
+      typeof body?.reference === "string"
+        ? body.reference.trim().slice(0, 160)
+        : undefined;
     const latitude =
       typeof body?.latitude === "number" && Number.isFinite(body.latitude)
         ? body.latitude
@@ -93,28 +135,8 @@ export async function PATCH(req: NextRequest) {
         ? body.longitude
         : undefined;
 
-    const existing = await prisma.customer.findUnique({
-      where: { phone },
-      select: { id: true, loyaltyCode: true },
-    });
-
-    if (!existing) {
-      const created = await prisma.customer.create({
-        data: {
-          phone,
-          name: name || null,
-          defaultAddress: address || null,
-          referencePoint: reference || null,
-          savedLatitude: latitude ?? null,
-          savedLongitude: longitude ?? null,
-          lastLocationLabel: address || null,
-        },
-      });
-      return NextResponse.json({ success: true, customer: toPublicCustomer(created) });
-    }
-
     const updated = await prisma.customer.update({
-      where: { phone },
+      where: { id: existing.id },
       data: {
         ...(name !== undefined ? { name: name || null } : {}),
         ...(address !== undefined
@@ -126,7 +148,10 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ success: true, customer: toPublicCustomer(updated) });
+    return NextResponse.json({
+      success: true,
+      customer: toPublicCustomer(updated),
+    });
   } catch (error: any) {
     console.error("[AccountProfile PATCH] Error:", error);
     return NextResponse.json(

@@ -1251,7 +1251,12 @@ export default async function HomePage() {
                 Ingresar
               </Link>
               <span className="h-1 w-1 rounded-full bg-[#D8CEC4]" />
-              <span>Términos y privacidad</span>
+              <Link
+                href="/privacidad"
+                className="transition-colors hover:text-[#2A1B2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#402B42] focus-visible:ring-offset-2 rounded"
+              >
+                Términos y privacidad
+              </Link>
             </div>
           </div>
         </div>

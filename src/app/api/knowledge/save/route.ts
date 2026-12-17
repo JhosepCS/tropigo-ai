@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = await apiGuardRole(ADMIN_ROLES);
+    if (denied) return denied;
+
     const { business, freeText } = await req.json();
 
     const currentBiz = await prisma.businessProfile.findFirst();

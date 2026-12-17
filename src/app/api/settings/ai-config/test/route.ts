@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ModelRouter } from "@/lib/ai/model-router";
-import { requireAuth, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export async function POST(req: NextRequest) {
   try {
-    await requireAuth();
+    const denied = await apiGuardRole(ADMIN_ROLES);
+    if (denied) return denied;
 
     const body = await req.json();
     const { provider, key, model } = body;

@@ -701,10 +701,9 @@ export function PedirClient({
     if (!/^\d{7,8}$/.test(national)) return;
 
     try {
-      const res = await fetch(
-        `/api/public/account/profile?phone=${encodeURIComponent(rawPhone)}`,
-        { cache: "no-store" }
-      );
+      const res = await fetch(`/api/public/account/profile`, {
+        cache: "no-store",
+      });
       if (!res.ok) return;
       const data = await res.json().catch(() => null);
       const profile = data?.customer;
@@ -1726,27 +1725,28 @@ export function PedirClient({
       reference: referencePoint.trim(),
     });
 
-    // Guarda el perfil también en el servidor para que la IA y la app
-    // compartan los mismos datos.
-    void fetch("/api/public/account/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        phone,
-        name,
-        address: deliveryAddress.trim(),
-        reference: referencePoint.trim(),
-        ...(deliveryCoord
-          ? { latitude: deliveryCoord.lat, longitude: deliveryCoord.lng }
-          : {}),
-      }),
-    })
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = await res.json().catch(() => null);
-        if (data?.customer?.verified) setPhoneVerified(true);
+    // Guarda el perfil también en el servidor solo si hay sesión autenticada;
+    // los invitados conservan sus datos únicamente en este dispositivo.
+    if (isAuthenticated) {
+      void fetch("/api/public/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          address: deliveryAddress.trim(),
+          reference: referencePoint.trim(),
+          ...(deliveryCoord
+            ? { latitude: deliveryCoord.lat, longitude: deliveryCoord.lng }
+            : {}),
+        }),
       })
-      .catch(() => {});
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = await res.json().catch(() => null);
+          if (data?.customer?.verified) setPhoneVerified(true);
+        })
+        .catch(() => {});
+    }
 
     setIsProfileModalOpen(false);
   };

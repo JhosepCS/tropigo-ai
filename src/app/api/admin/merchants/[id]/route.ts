@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const denied = await apiGuardRole(OPS_ROLES);
+    if (denied) return denied;
+
     const { id } = await params;
 
     const merchant = await prisma.merchant.findUnique({

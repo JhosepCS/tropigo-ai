@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertMerchantOwnership, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { apiGuardMerchantOwnership } from "@/lib/auth/guard";
 
 export async function GET(
   req: NextRequest,
@@ -8,6 +9,9 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const denied = await apiGuardMerchantOwnership(id);
+    if (denied) return denied;
+
     const schedules = await prisma.merchantSchedule.findMany({
       where: { merchantId: id },
       orderBy: { dayOfWeek: "asc" },

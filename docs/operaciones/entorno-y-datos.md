@@ -124,6 +124,52 @@ npx prisma migrate deploy
 
 ## Seguridad
 
+### Autenticación y secretos
+
+- Las sesiones y credenciales cifradas fallan cerrado si falta
+  `ENCRYPTION_KEY` (o `SESSION_SECRET`): no hay claves por defecto en el
+  código. El middleware responde `503` si el secreto no está configurado.
+- Los JWT se verifican solo con `HS256` y fecha de expiración.
+- `/api/auth/bootstrap` exige `BOOTSTRAP_SECRET` (si falta, `503`) y compara
+  con tiempo constante. Genera uno con `openssl rand -hex 32` y no lo
+  versiones.
+- El token de verificación del webhook de Meta ya no tiene valor por defecto:
+  si no se configura, se genera uno aleatorio y se guarda cifrado.
+- Las API privadas exigen sesión y rol con los helpers de
+  `src/lib/auth/rbac.ts` y `src/lib/auth/guard.ts`. Los paneles validan la
+  sesión en el servidor (`/dashboard`, layout) y el middleware solo cubre
+  `/dashboard`, `/comercio`, `/repartidor` y `/cuenta`.
+- El perfil del cliente (`/api/public/account/profile`) usa la sesión
+  autenticada; ya no acepta un teléfono arbitrario por query/body.
+- Las integraciones de Google OAuth firman el `state` con HMAC y exigen rol
+  admin.
+
+### Supabase y RLS
+
+- RLS activo en las 54 tablas de `public` y sin políticas para `anon` /
+  `authenticated`. La migración `20261216130000_rls_hardening` revocó grants
+  de `anon`, `authenticated` y `PUBLIC` sobre tablas, secuencias y funciones,
+  limpió los defaults para objetos futuros y reafirmó RLS.
+- La app accede a los datos únicamente por Prisma desde el servidor. La clave
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` es pública por diseño y no puede leer ni
+  escribir tablas de `public` (responde `401`/`42501`).
+- `SUPABASE_SERVICE_ROLE_KEY` no debe llevar prefijo `NEXT_PUBLIC` ni
+  exponerse en el navegador.
+- El event trigger `ensure_rls` activa RLS automáticamente en tablas nuevas de
+  `public`.
+
+### PWA, caché y cabeceras
+
+- `public/sw.js` cachea solo estáticos públicos (`/_next/static/`, `/icons/`,
+  `/images/`) y una página offline. **Nunca** cachea HTML autenticado, APIs ni
+  respuestas con datos de clientes.
+- `/sw.js` se sirve con `Cache-Control: no-store`; las imágenes e iconos
+  públicos tienen caché larga con `stale-while-revalidate`.
+- Se envían `X-Content-Type-Options: nosniff` y
+  `Referrer-Policy: strict-origin-when-cross-origin`.
+
+### Reglas operativas
+
 - Si `ENCRYPTION_KEY` se filtra: rotarla en Vercel/Render y en `.env`. Las
   sesiones viejas quedan invalidadas y las credenciales cifradas deben volver a
   cargarse.
@@ -135,6 +181,8 @@ npx prisma migrate deploy
 - El CRM muestra el teléfono real del cliente, no el LID.
 - La tarjeta pública de fidelidad enmascara el nombre.
 - El repositorio puede ser público solo si no contiene secretos.
+- El keystore de release y `android/keystore.properties` están en `.gitignore`.
+  Ver `docs/operaciones/play-store.md`.
 
 ## Problemas frecuentes
 

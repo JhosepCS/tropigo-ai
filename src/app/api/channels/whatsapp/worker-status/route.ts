@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getWorkerBaseUrl } from "@/lib/whatsapp/worker-url";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,9 @@ export const dynamic = "force-dynamic";
  * usa el latido que el worker escribe en la base de datos cada 30 s.
  */
 export async function GET() {
+  const denied = await apiGuardRole(OPS_ROLES);
+  if (denied) return denied;
+
   const workerBase = getWorkerBaseUrl();
 
   let httpConnected = false;

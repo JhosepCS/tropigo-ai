@@ -3,7 +3,7 @@ import { runAgentChat } from "@/lib/ai/agent";
 import { ChatMessage } from "@/lib/ai/types";
 import { getAssistantConfig, buildSystemPrompt } from "@/lib/ai/config-manager";
 import { getRealDataContextPrompt, executeTool } from "@/lib/ai/tools";
-import { requireAuth, UnauthorizedError } from "@/lib/auth/rbac";
+import { requireRole, UnauthorizedError } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import {
   confirmAndCreateOrder,
@@ -30,7 +30,7 @@ function friendlyError(error: any): string {
 export async function POST(req: NextRequest) {
   try {
     // El simulador del CRM solo puede usarlo personal autenticado.
-    const session = await requireAuth();
+    const session = await requireRole(["SUPERADMIN", "ADMIN", "OPERATOR"]);
     const body = await req.json();
     const { messages, draftConfig, safeMode } = body;
 

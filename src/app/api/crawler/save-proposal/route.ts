@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = await apiGuardRole(ADMIN_ROLES);
+    if (denied) return denied;
+
     const { services, faqs } = await req.json();
 
     if (services && services.length > 0) {

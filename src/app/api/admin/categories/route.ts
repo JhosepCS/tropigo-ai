@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export async function GET() {
   try {
+    const denied = await apiGuardRole(OPS_ROLES);
+    if (denied) return denied;
+
     const categories = await prisma.commercialCategory.findMany({
       where: { isActive: true },
       orderBy: { order: "asc" },

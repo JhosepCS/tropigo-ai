@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleEmbeddedSignupExchange, getMaskedWhatsAppStatus } from "@/lib/whatsapp/meta-manager";
-import { requireAuth, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { requireRole, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
 
 export async function POST(req: NextRequest) {
   try {
-    await requireAuth();
+    await requireRole(["SUPERADMIN", "ADMIN"]);
 
     const body = await req.json();
     const { code, wabaId, phoneNumberId } = body;

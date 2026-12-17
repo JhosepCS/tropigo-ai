@@ -106,7 +106,12 @@ No hay Docker en la PC principal; la imagen se valida en GitHub Actions.
 - Paquete: `bo.tropigo.app`.
 - `capacitor.config.ts` usa `webDir: "android-shell"` y carga
   `https://tropigo-ai.vercel.app/pedir`.
-- Compilar y publicar:
+- Endurecimiento: `server.cleartext: false`, `android.allowMixedContent:
+  false`, `usesCleartextTraffic="false"` y `allowBackup="false"` en
+  `AndroidManifest.xml`.
+- Guía completa de firma release, AAB, Play Console y `assetlinks`:
+  [`play-store.md`](play-store.md).
+- Compilar y publicar (build debug para pruebas internas):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
 import {
   getConfiguredLoyaltyPrizes,
   LoyaltyPrize,
@@ -10,6 +11,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const denied = await apiGuardRole(ADMIN_ROLES);
+    if (denied) return denied;
+
     const prizes = await getConfiguredLoyaltyPrizes(true);
     return NextResponse.json({ prizes });
   } catch (err: any) {
@@ -22,6 +26,9 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
+    const denied = await apiGuardRole(ADMIN_ROLES);
+    if (denied) return denied;
+
     const body = await request.json().catch(() => ({}));
 
     if (body?.reset === true) {

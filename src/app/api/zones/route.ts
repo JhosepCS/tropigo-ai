@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
 import { ABSOLUTE_MIN_RIDE_FARE } from "@/lib/rides/fare";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,9 @@ function round2(value: number): number {
 
 export async function GET() {
   try {
+    const denied = await apiGuardRole(OPS_ROLES);
+    if (denied) return denied;
+
     const zones = await prisma.deliveryZone.findMany({
       include: { city: true },
       orderBy: { baseDeliveryCost: "asc" },

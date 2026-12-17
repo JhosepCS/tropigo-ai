@@ -31,6 +31,7 @@ Esta carpeta concentra el contexto que **no** debe cargarse en cada sesión.
 | [`operaciones/whatsapp.md`](operaciones/whatsapp.md) | Baileys, Meta Cloud API, worker, LID, keep-alive y diagnósticos. | Antes de tocar mensajería. |
 | [`operaciones/despacho-automatico.md`](operaciones/despacho-automatico.md) | Ofertas con vencimiento, tick cada minuto y cola de excepciones. | Antes de tocar asignación de pedidos. |
 | [`operaciones/entorno-y-datos.md`](operaciones/entorno-y-datos.md) | Variables de entorno, Supabase, migraciones, backups y seguridad. | Al configurar una máquina o rotar claves. |
+| [`operaciones/play-store.md`](operaciones/play-store.md) | Firma release, AAB, App Links y checklist de Play Console. | Antes de publicar o actualizar la APK en Play Store. |
 | [`operaciones/primeros-pasos.md`](operaciones/primeros-pasos.md) | Onboarding en una PC nueva. | Al clonar el proyecto por primera vez. |
 | [`planes/mejoras-opencode.md`](planes/mejoras-opencode.md) | Plan histórico de 8 mejoras del asistente (Fase A/B). | Solo si vas a implementar una de esas mejoras. |
 | [`planes/refactor-modular.md`](planes/refactor-modular.md) | Plan para dividir los archivos gigantes sin romper lógica. | Antes de un refactor estructural. |

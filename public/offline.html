@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#280119" />
+    <title>Sin conexión | TropiGO</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #fbf7f1;
+        color: #2a1b2c;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 380px;
+        text-align: center;
+        background: #ffffff;
+        border: 1px solid #ede4d7;
+        border-radius: 20px;
+        padding: 28px 22px;
+      }
+      img {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+      }
+      h1 {
+        margin: 16px 0 8px;
+        font-size: 22px;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0 0 18px;
+        color: #7a6a75;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      a {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        border-radius: 12px;
+        background: #004d2e;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="TropiGO" width="64" height="64" />
+      <h1>Estás sin conexión</h1>
+      <p>
+        No pudimos cargar esta pantalla en este momento. Revisa tus datos o tu
+        Wi-Fi y vuelve a intentar. Tus pedidos ya enviados siguen protegidos en
+        el servidor de TropiGO.
+      </p>
+      <a href="/pedir">Reintentar</a>
+    </main>
+  </body>
+</html>

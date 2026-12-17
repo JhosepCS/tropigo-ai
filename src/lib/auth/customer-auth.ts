@@ -196,7 +196,9 @@ export async function readRegistrationDraft(
   draftToken: string
 ): Promise<OtpChallengePayload | null> {
   try {
-    const { payload } = await jwtVerify(draftToken, getSessionSecret());
+    const { payload } = await jwtVerify(draftToken, getSessionSecret(), {
+      algorithms: ["HS256"],
+    });
     const data = payload as unknown as OtpChallengePayload;
     if (data.purpose !== "tropigo_customer_otp") return null;
     return data;

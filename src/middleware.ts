@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
-// Evaluar el secreto de forma perezosa para soportar Edge Runtime
-// donde process.env puede no estar disponible a nivel de módulo.
-const DEFAULT_SECRET =
-  "67c9116ce5c3183a63c3a76b8051c1e84e2363d001868fba7499472af342c860";
-
-function getSecret(): Uint8Array {
+// El secreto se evalúa en runtime (Edge Runtime no expone process.env a nivel
+// de módulo). Si falta, se falla cerrado: nunca se firma con una clave conocida.
+function getSecret(): Uint8Array | null {
   const key =
-    process.env.ENCRYPTION_KEY?.trim() ||
-    process.env.SESSION_SECRET?.trim() ||
-    DEFAULT_SECRET;
-  return new TextEncoder().encode(key);
+    process.env.ENCRYPTION_KEY?.trim() || process.env.SESSION_SECRET?.trim();
+  return key ? new TextEncoder().encode(key) : null;
 }
 
 export async function middleware(request: NextRequest) {
@@ -26,6 +21,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/tracking") ||
     pathname.startsWith("/fidelidad") ||
     pathname.startsWith("/registro") ||
+    pathname.startsWith("/privacidad") ||
     pathname.startsWith("/repartidor/acceso") ||
     pathname.startsWith("/comercio/acceso") ||
     pathname.startsWith("/design-system") ||
@@ -40,8 +36,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/api/auth/reset-password") ||
     pathname.startsWith("/api/auth/bootstrap") ||
     pathname.startsWith("/api/webchat") ||
-    pathname.startsWith("/_next") ||
-    pathname.includes(".");
+    pathname.startsWith("/_next");
 
   if (isPublicRoute) {
     return NextResponse.next();
@@ -78,7 +73,17 @@ export async function middleware(request: NextRequest) {
   }
 
   try {
-    const { payload } = await jwtVerify(token, getSecret());
+    const secret = getSecret();
+    if (!secret) {
+      console.error("Middleware de seguridad sin ENCRYPTION_KEY/SESSION_SECRET");
+      return new NextResponse("Configuración de seguridad incompleta", {
+        status: 503,
+      });
+    }
+
+    const { payload } = await jwtVerify(token, secret, {
+      algorithms: ["HS256"],
+    });
     const role = (payload.role as string) || "";
 
     // 3. Control de acceso basado en roles (RBAC en Middleware)

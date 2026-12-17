@@ -8,11 +8,15 @@ import { buildCustomerMemoryPrompt } from "@/lib/memory/customer-memory";
 import { buildCustomerLoyaltyPrompt } from "@/lib/loyalty/prompt";
 import { buildCustomerLocationPrompt } from "@/lib/geo/delivery-center";
 import { WhatsAppAdapterFactory } from "@/lib/whatsapp";
+import { apiGuardRole, OPS_ROLES } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = await apiGuardRole(OPS_ROLES);
+    if (denied) return denied;
+
     const { conversationId } = await req.json();
     if (!conversationId) {
       return NextResponse.json({ error: "conversationId requerido" }, { status: 400 });

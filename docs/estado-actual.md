@@ -134,6 +134,39 @@ código.
   `/seguimiento` (`public/.well-known/assetlinks.json`).
 - Build: `scripts/build-apk.ps1` (zipalign + firma debug + copia a
   `public/tropigo.apk`).
+- Endurecimiento: sin tráfico HTTP en claro (`cleartext: false`,
+  `usesCleartextTraffic="false"`, `allowMixedContent: false`) y sin respaldo
+  automático de datos de la WebView (`allowBackup="false"`).
+
+### PWA, rendimiento y publicación web
+
+- `src/app/manifest.ts` expone `/manifest.webmanifest` con iconos 192/512,
+  icono maskable y accesos directos a Delivery, Mototaxi y Rastreo.
+- Metadatos globales en `src/app/layout.tsx` con `metadataBase` de producción,
+  Open Graph y Twitter Card usando `/images/og-tropigo.jpg` (1200×630,
+  ~40 KB), generado por `scripts/generate-brand-assets.cjs`.
+- `public/sw.js` cachea solo estáticos públicos y `/offline.html`; nunca HTML
+  autenticado ni APIs. Se registra en producción desde `PwaRegister`.
+- Esqueletos de carga por ruta en `/pedir`, `/dashboard`,
+  `/comercio/acceso/[token]` y `/repartidor/acceso/[token]`.
+- Cabeceras de caché para imágenes/iconos y `no-store` para `/sw.js` en
+  `next.config.ts`.
+- Página pública `/privacidad` con términos y política de privacidad enlazada
+  desde el footer de la portada.
+- Guía de publicación en Play Store: `docs/operaciones/play-store.md`.
+
+### Seguridad y base de datos
+
+- RLS activo en todas las tablas de `public` sin políticas para `anon` /
+  `authenticated`; migración `20261216130000_rls_hardening` revocó grants y
+  defaults para objetos futuros (`docs/operaciones/entorno-y-datos.md`).
+- Secretos de sesión y bootstrap fallan cerrado si faltan variables; JWT
+  verificado solo con `HS256`.
+- Endpoints privados protegidos por rol (`apiGuardRole` / `requireRole`) en
+  mensajería, IA, integraciones, scraping, canales, zonas y configuración.
+- El perfil del cliente usa solo la sesión autenticada; se cerró la fuga que
+  permitía leer dirección, coordenadas y fidelidad de cualquier teléfono.
+- OAuth de Google con `state` firmado por HMAC y rol admin obligatorio.
 
 ### Rediseño UX/UI
 
@@ -163,7 +196,8 @@ código.
 | GPS real del rider | Bloqueado por dispositivo | Un teléfono con la APK, permisos y “Entrar en línea y compartir GPS”. El rider demo sigue con coordenadas `null`. |
 | Auto-Deploy de Render | Por confirmar | Activar en el dashboard; varios commits se desplegaron manualmente. |
 | Credenciales Meta | Pendiente | Cargar Phone Number ID, WABA ID, token y App Secret en **Canales**. |
-| APK de producción | Pendiente | Firmar con keystore definitivo y actualizar `assetlinks.json`. |
+| APK de producción | Pendiente | Firmar con keystore definitivo, actualizar `assetlinks.json` y seguir `docs/operaciones/play-store.md`. |
+| Eliminación de cuenta | Pendiente obligatoria | Implementar flujo en la app y enlace web antes de enviar a Play Store. |
 | Rotación de `ADMIN_PASSWORD` | Recomendado | Las credenciales viejas estuvieron en archivos del repo (ver seguridad). |
 | Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
 

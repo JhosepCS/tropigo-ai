@@ -1,16 +1,19 @@
-const DEFAULT_SYSTEM_SECRET =
-  "67c9116ce5c3183a63c3a76b8051c1e84e2363d001868fba7499472af342c860";
+const REQUIRED_SECRET_MESSAGE =
+  "ENCRYPTION_KEY (o SESSION_SECRET) es obligatoria. Configura una clave segura en el servidor.";
 
 /**
- * Secreto usado para firmar y verificar las sesiones JWT.
- * Usa ENCRYPTION_KEY si existe, o el secreto de sistema por defecto.
- * Nunca lanza excepciones fatales para evitar bucles de login en despliegues.
+ * Devuelve el secreto de firma de sesiones. Falla cerrado: nunca usa un
+ * valor por defecto conocido que permita falsificar tokens.
  */
-export function getSessionSecret(): Uint8Array {
+export function getSessionSecretString(): string {
   const envKey =
-    process.env.ENCRYPTION_KEY?.trim() ||
-    process.env.SESSION_SECRET?.trim() ||
-    DEFAULT_SYSTEM_SECRET;
+    process.env.ENCRYPTION_KEY?.trim() || process.env.SESSION_SECRET?.trim();
+  if (!envKey) {
+    throw new Error(REQUIRED_SECRET_MESSAGE);
+  }
+  return envKey;
+}
 
-  return new TextEncoder().encode(envKey);
+export function getSessionSecret(): Uint8Array {
+  return new TextEncoder().encode(getSessionSecretString());
 }

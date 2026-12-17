@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
 
 // Cache en memoria para 1 hora
 let cachedModels: any[] | null = null;
@@ -6,6 +7,9 @@ let lastFetchTime = 0;
 const CACHE_DURATION_MS = 60 * 60 * 1000; // 1 hora
 
 export async function GET(req: NextRequest) {
+  const denied = await apiGuardRole(ADMIN_ROLES);
+  if (denied) return denied;
+
   const { searchParams } = new URL(req.url);
   const forceRefresh = searchParams.get("refresh") === "true";
 

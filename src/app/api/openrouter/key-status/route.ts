@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { apiGuardRole, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export async function GET() {
+  const denied = await apiGuardRole(ADMIN_ROLES);
+  if (denied) return denied;
   const apiKey = process.env.OPENROUTER_API_KEY;
 
   if (!apiKey) {

@@ -6,10 +6,10 @@ const config: CapacitorConfig = {
   webDir: "android-shell",
   server: {
     url: "https://tropigo-ai.vercel.app/pedir",
-    cleartext: true,
+    cleartext: false,
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
   },
 };
 
