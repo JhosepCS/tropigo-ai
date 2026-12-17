@@ -2,9 +2,31 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { destroyAllUserSessions } from "@/lib/auth/session";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
+    const resetLimit = checkRateLimit({
+      scope: "reset-password-ip",
+      req,
+      limit: 20,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!resetLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Demasiados intentos. Espera ${Math.max(
+            1,
+            Math.ceil(resetLimit.retryAfterSeconds / 60)
+          )} minuto(s) antes de intentar de nuevo.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(resetLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const { token, newPassword } = await req.json();
 
     if (!token || typeof token !== "string") {

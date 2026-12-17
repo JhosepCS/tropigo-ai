@@ -12,6 +12,18 @@ export async function PATCH(
 
     await assertMerchantOwnership(session.userId, id);
 
+    // La sucursal debe pertenecer al comercio indicado en la ruta (evita IDOR).
+    const existingBranch = await prisma.merchantBranch.findFirst({
+      where: { id: branchId, merchantId: id },
+      select: { id: true },
+    });
+    if (!existingBranch) {
+      return NextResponse.json(
+        { error: "Sucursal no encontrada para este comercio." },
+        { status: 404 }
+      );
+    }
+
     const body = await req.json();
     const { name, phone, address, latitude, longitude, isOpen } = body;
 
@@ -24,7 +36,7 @@ export async function PATCH(
     if (isOpen !== undefined) updateData.isOpen = Boolean(isOpen);
 
     const updated = await prisma.merchantBranch.update({
-      where: { id: branchId },
+      where: { id: existingBranch.id },
       data: updateData,
     });
 
@@ -50,8 +62,20 @@ export async function DELETE(
 
     await assertMerchantOwnership(session.userId, id);
 
+    // La sucursal debe pertenecer al comercio indicado en la ruta (evita IDOR).
+    const existingBranch = await prisma.merchantBranch.findFirst({
+      where: { id: branchId, merchantId: id },
+      select: { id: true },
+    });
+    if (!existingBranch) {
+      return NextResponse.json(
+        { error: "Sucursal no encontrada para este comercio." },
+        { status: 404 }
+      );
+    }
+
     await prisma.merchantBranch.delete({
-      where: { id: branchId },
+      where: { id: existingBranch.id },
     });
 
     return NextResponse.json({

@@ -133,8 +133,14 @@ npx prisma migrate deploy
 - `/api/auth/bootstrap` exige `BOOTSTRAP_SECRET` (si falta, `503`) y compara
   con tiempo constante. Genera uno con `openssl rand -hex 32` y no lo
   versiones.
-- El token de verificación del webhook de Meta ya no tiene valor por defecto:
-  si no se configura, se genera uno aleatorio y se guarda cifrado.
+- El webhook de Meta falla cerrado: el handshake GET compara en tiempo
+  constante contra el token configurado (sin valor por defecto; si falta se
+  genera uno aleatorio y se guarda cifrado) y el POST exige firma
+  `x-hub-signature-256` válida; sin App Secret configurado responde `403`.
+- La subida de archivos admin (`/api/admin/upload`) solo acepta imágenes
+  JPG/PNG/WEBP/GIF de hasta 4 MB y valida también los `dataUrl`.
+- Las sucursales (`/api/admin/merchants/[id]/branches/[branchId]`) verifican
+  que la sucursal pertenezca al comercio de la ruta antes de editar o borrar.
 - Las API privadas exigen sesión y rol con los helpers de
   `src/lib/auth/rbac.ts` y `src/lib/auth/guard.ts`. Los paneles validan la
   sesión en el servidor (`/dashboard`, layout) y el middleware solo cubre
@@ -165,16 +171,19 @@ npx prisma migrate deploy
   respuestas con datos de clientes.
 - `/sw.js` se sirve con `Cache-Control: no-store`; las imágenes e iconos
   públicos tienen caché larga con `stale-while-revalidate`.
-- Se envían `X-Content-Type-Options: nosniff` y
+- Se envían `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Content-Security-Policy: frame-ancestors 'none'`,
+  `Permissions-Policy: camera=(), microphone=(), geolocation=(self)` y
   `Referrer-Policy: strict-origin-when-cross-origin`.
 
 ### Rate limiting y baja de cuenta
 
 - `src/lib/auth/rate-limit.ts` limita por IP e identificador en login admin y
-  cliente, OTP (envío y confirmación), recuperación de contraseña, registros
-  públicos, reportes de pago, carreras y chat web. Es un límite en memoria por
-  instancia: sirve como primera barrera en Vercel; si el tráfico crece,
-  sustituirlo por un almacén compartido o WAF.
+  cliente, OTP (envío y confirmación), recuperación y cambio de contraseña,
+  registros públicos, pedidos de la app, reportes de pago, carreras, chat web,
+  verificación por Supabase y seguimiento público (códigos correlativos). Es un
+  límite en memoria por instancia: sirve como primera barrera en Vercel; si el
+  tráfico crece, sustituirlo por un almacén compartido o WAF.
 - `DELETE /api/public/account` y Perfil → **Eliminar mi cuenta** dan de baja
   la cuenta del cliente: exige `ELIMINAR`, bloquea con pedidos/carreras
   activos, borra PII y conserva pedidos cerrados anonimizados. Requisito de

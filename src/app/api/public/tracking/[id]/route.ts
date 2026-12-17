@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTrackingData } from "@/lib/tracking/service";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -8,10 +9,26 @@ export const dynamic = "force-dynamic";
  * Seguimiento con mapa para el enlace privado del pedido o carrera.
  */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const trackingLimit = checkRateLimit({
+      scope: "public-tracking-id-ip",
+      req,
+      limit: 240,
+      windowMs: 60 * 1000,
+    });
+    if (!trackingLimit.allowed) {
+      return NextResponse.json(
+        { error: "Demasiadas consultas. Espera un momento." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(trackingLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const { id } = await params;
     const data = await getTrackingData(id);
 

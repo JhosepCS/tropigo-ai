@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getMetaWhatsAppConfig } from "@/lib/whatsapp/meta-manager";
 import { MetaCloudApiAdapter } from "@/lib/whatsapp/meta-cloud-adapter";
@@ -213,6 +214,15 @@ async function resolveIncomingText(
 }
 
 /**
+ * Comparación en tiempo constante de dos secretos de longitud arbitraria.
+ */
+function sameToken(provided: string, expected: string): boolean {
+  const left = createHash("sha256").update(provided).digest();
+  const right = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(left, right);
+}
+
+/**
  * 1. Verificación del Webhook de Meta (Handshake oficial)
  * Meta envía una petición GET con hub.mode, hub.verify_token y hub.challenge
  */
@@ -223,9 +233,10 @@ export async function GET(req: NextRequest) {
   const challenge = url.searchParams.get("hub.challenge");
 
   const config = await getMetaWhatsAppConfig();
-  const officialVerifyToken = config.metaWebhookVerifyToken || "tropigo_verify_token_2025";
+  const officialVerifyToken = config.metaWebhookVerifyToken?.trim();
 
-  if (mode === "subscribe" && token === officialVerifyToken) {
+  // Falla cerrado: sin verificador configurado no se acepta ningún handshake.
+  if (officialVerifyToken && mode === "subscribe" && token && sameToken(token, officialVerifyToken)) {
     console.log("[Meta Webhook] Verificación de handshake completada con éxito.");
     return new Response(challenge || "", {
       status: 200,
@@ -248,15 +259,19 @@ export async function POST(req: NextRequest) {
     const config = await getMetaWhatsAppConfig();
 
     // -------------------------------------------------------------
-    // VALIDACIÓN DE FIRMA CRIPTOGRÁFICA HMAC-SHA256 (Si App Secret está configurado)
+    // VALIDACIÓN DE FIRMA CRIPTOGRÁFICA HMAC-SHA256 (obligatoria)
+    // Sin App Secret no se puede autenticar el origen: se rechaza todo.
     // -------------------------------------------------------------
-    if (config.metaAppSecret) {
-      const signature = req.headers.get("x-hub-signature-256");
-      const isValid = MetaCloudApiAdapter.validateSignature(rawBody, signature, config.metaAppSecret);
-      if (!isValid) {
-        console.warn("[Meta Webhook] Firma HMAC-SHA256 inválida en webhook entrante.");
-        return NextResponse.json({ error: "Invalid cryptographic signature" }, { status: 401 });
-      }
+    if (!config.metaAppSecret) {
+      console.warn("[Meta Webhook] Rechazo: App Secret de Meta no configurado.");
+      return NextResponse.json({ error: "Webhook no configurado" }, { status: 403 });
+    }
+
+    const signature = req.headers.get("x-hub-signature-256");
+    const isValid = MetaCloudApiAdapter.validateSignature(rawBody, signature, config.metaAppSecret);
+    if (!isValid) {
+      console.warn("[Meta Webhook] Firma HMAC-SHA256 inválida en webhook entrante.");
+      return NextResponse.json({ error: "Invalid cryptographic signature" }, { status: 401 });
     }
 
     let payload: any = {};

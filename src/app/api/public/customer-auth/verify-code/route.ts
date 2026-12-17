@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { confirmPhoneVerification } from "@/lib/accounts/verification";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import {
   ensureVerifiedCustomerAccount,
   getSupabaseAuthUserSnapshot,
@@ -15,6 +16,27 @@ export async function POST(req: NextRequest) {
     const challengeToken = String(body?.challengeToken || "").trim();
     const mode = body?.mode === "EMAIL_LINK_STATUS" ? "EMAIL_LINK_STATUS" : "OTP";
     const code = String(body?.code || "").replace(/\D/g, "");
+
+    const verifyLimit = checkRateLimit({
+      scope: "customer-verify-code-ip",
+      req,
+      limit: 25,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!verifyLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Demasiados intentos de verificación. Espera ${Math.max(
+            1,
+            Math.ceil(verifyLimit.retryAfterSeconds / 60)
+          )} minuto(s) y solicita un código nuevo.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(verifyLimit.retryAfterSeconds) },
+        }
+      );
+    }
 
     if (!challengeToken) {
       return NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import {
   CustomerAuthProvider,
   VerificationChannel,
@@ -12,6 +13,27 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
+    const verifyLimit = checkRateLimit({
+      scope: "customer-supabase-verify-ip",
+      req,
+      limit: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!verifyLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Demasiados intentos de verificación. Espera ${Math.max(
+            1,
+            Math.ceil(verifyLimit.retryAfterSeconds / 60)
+          )} minuto(s) e inténtalo de nuevo.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(verifyLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const accessToken = String(body?.accessToken || "").trim();
     const pendingName = String(body?.name || "").trim();
@@ -68,9 +90,10 @@ export async function POST(req: NextRequest) {
     });
 
     return await issueCustomerSessionResponse(req, account);
-  } catch (error: any) {
+  } catch (error) {
+    console.error("[CustomerAuth] Error en supabase-verify:", error);
     return NextResponse.json(
-      { error: error?.message || "No se pudo completar la verificación por enlace" },
+      { error: "No se pudo completar la verificación por enlace." },
       { status: 500 }
     );
   }

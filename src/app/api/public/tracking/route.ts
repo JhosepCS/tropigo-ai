@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 /**
  * GET /api/public/tracking?code=TRP-XXXX
@@ -11,6 +12,23 @@ import { prisma } from "@/lib/prisma";
  */
 export async function GET(req: NextRequest) {
   try {
+    // Los códigos TRP/VIAJE son correlativos: limitar la enumeración por IP.
+    const codeLimit = checkRateLimit({
+      scope: "public-tracking-code-ip",
+      req,
+      limit: 60,
+      windowMs: 60 * 1000,
+    });
+    if (!codeLimit.allowed) {
+      return NextResponse.json(
+        { error: "Demasiadas consultas. Espera un momento." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(codeLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const code = searchParams.get("code")?.trim().toUpperCase();
 

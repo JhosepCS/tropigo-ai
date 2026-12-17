@@ -9,6 +9,7 @@ import {
 } from "@/lib/orders/order-service";
 import { sendOrderStatusNotification } from "@/lib/whatsapp/notifications";
 import { getAppUrl } from "@/lib/app-url";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -125,6 +126,27 @@ export async function POST(req: NextRequest) {
   let clientRequestId = "";
 
   try {
+    const orderLimit = checkRateLimit({
+      scope: "app-orders-ip",
+      req,
+      limit: 30,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!orderLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Demasiados pedidos seguidos desde tu conexión. Espera unos minutos o escríbenos por WhatsApp.",
+          code: "RATE_LIMITED",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(orderLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const raw = await req.json().catch(() => null);
     const parsed = BodySchema.safeParse(raw);
 
