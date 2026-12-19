@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
@@ -57,6 +58,7 @@ interface CustomerAuthGateProps {
   initialPhone?: string;
   initialEmail?: string;
   channels: AuthChannelsInfo;
+  notice?: string | null;
   onAuthenticated: (user: AuthenticatedCustomerUser) => void;
   onContinueGuest?: () => void;
   canClose?: boolean;
@@ -71,11 +73,13 @@ export function CustomerAuthGate({
   initialPhone = "",
   initialEmail = "",
   channels,
+  notice = null,
   onAuthenticated,
   onContinueGuest,
   canClose = false,
   onClose,
 }: CustomerAuthGateProps) {
+  const mode = initialMode;
   const [tab, setTab] = useState<"LOGIN" | "REGISTER">(
     initialMode === "LOGIN" ? "LOGIN" : "REGISTER"
   );
@@ -186,7 +190,7 @@ export function CustomerAuthGate({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: initialMode === "VERIFY_ONLY" ? "VERIFY_EXISTING" : "REGISTER",
+          mode: mode === "VERIFY_ONLY" ? "VERIFY_EXISTING" : "REGISTER",
           channel: chosenChannel,
           name: name.trim(),
           phone: phone.trim(),
@@ -397,8 +401,18 @@ export function CustomerAuthGate({
       {/* Tarjeta principal de Login / Registro y Verificación */}
       <div className="relative z-10 mx-auto -mt-7 w-full max-w-md flex-1 px-4 pb-10">
         <div className="rounded-2xl border border-[#EDE4D7] bg-white p-5 sm:p-6">
+          {notice && !error && (
+            <div
+              role="status"
+              className="mb-4 flex items-start gap-2 rounded-xl border border-[#D8C9DC] bg-[#F2E9F3] p-3 text-[12px] font-semibold text-[#402B42]"
+            >
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{notice}</span>
+            </div>
+          )}
+
           {/* Selector tipo pestañas: Ingresar vs Registrarme y Verificar */}
-          {step === "FORM" && initialMode !== "VERIFY_ONLY" && (
+          {step === "FORM" && (
             <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#FAF7F2] p-1 border border-[#EDE4D7]">
               <button
                 type="button"
@@ -430,9 +444,16 @@ export function CustomerAuthGate({
                     : "text-[#7A6A75] hover:text-[#2A1B2C]"
                 }`}
               >
-                Registrarme y verificar
+                {initialMode === "VERIFY_ONLY" ? "Verificar cuenta" : "Registrarme y verificar"}
               </button>
             </div>
+          )}
+
+          {initialMode === "VERIFY_ONLY" && step === "FORM" && (
+            <p className="mb-4 rounded-xl bg-[#FAF7F2] px-3 py-2 text-[11.5px] leading-relaxed text-[#52434E]">
+              Estás verificando tu cuenta actual. Si tu cuenta ya estaba verificada,
+              cambia a <strong>Iniciar sesión</strong> e ingresa con tu contraseña.
+            </p>
           )}
 
           {error && (
@@ -623,6 +644,15 @@ export function CustomerAuthGate({
                   </div>
                 </div>
 
+                <div className="text-right">
+                  <Link
+                    href="/forgot-password"
+                    className="inline-flex min-h-8 items-center text-[11.5px] font-bold text-[#004D2E] underline decoration-[#004D2E]/40 underline-offset-2"
+                  >
+                    ¿Olvidaste tu contraseña? Recuperar por WhatsApp
+                  </Link>
+                </div>
+
                 <button
                   type="submit"
                   disabled={loading}
@@ -757,7 +787,7 @@ export function CustomerAuthGate({
                 </div>
               </div>
 
-              {initialMode !== "VERIFY_ONLY" && (
+              {mode !== "VERIFY_ONLY" && (
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-[#2A1B2C]">
                     Crea tu contraseña (mín. 6 caracteres)
@@ -854,7 +884,7 @@ export function CustomerAuthGate({
                 {loading ? "Enviando código..." : "Enviar código de verificación"}
               </button>
 
-              {canSavePendingFallback && initialMode !== "VERIFY_ONLY" && (
+              {canSavePendingFallback && mode !== "VERIFY_ONLY" && (
                 <button
                   type="button"
                   disabled={loading}
@@ -872,11 +902,26 @@ export function CustomerAuthGate({
           <button
             type="button"
             onClick={onContinueGuest}
-            className="mt-4 w-full py-2 text-center text-xs font-bold text-[#7A6A75] hover:text-[#2A1B2C]"
+            className="mt-4 min-h-11 w-full py-2 text-center text-xs font-bold text-[#402B42] underline decoration-[#402B42]/30 underline-offset-2 hover:text-[#2A1B2C]"
           >
-            Explorar comercios primero (modo invitado)
+            Seguir explorando el catálogo como invitado
           </button>
         )}
+
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] font-bold text-[#52434E]">
+          <Link href="/" className="inline-flex min-h-9 items-center hover:text-[#2A1B2C]">
+            Inicio TropiGO
+          </Link>
+          <Link href="/cuenta" className="inline-flex min-h-9 items-center hover:text-[#2A1B2C]">
+            Mi cuenta
+          </Link>
+          <Link
+            href="/forgot-password"
+            className="inline-flex min-h-9 items-center hover:text-[#2A1B2C]"
+          >
+            Recuperar contraseña
+          </Link>
+        </div>
       </div>
     </div>
   );

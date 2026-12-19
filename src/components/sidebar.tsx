@@ -201,6 +201,12 @@ export function Sidebar({
           >
             🛵 Repartidor
           </Link>
+          <Link
+            href="/cuenta"
+            className="col-span-2 truncate rounded-lg border border-white/10 bg-white/[0.05] p-1.5 text-center text-white/70 transition-colors hover:bg-white/[0.09] hover:text-white"
+          >
+            👤 Mi cuenta y contraseña
+          </Link>
         </div>
       </div>
 

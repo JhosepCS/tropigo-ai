@@ -44,15 +44,29 @@ export function LandingHeader({
             Delivery desde Bs. {deliveryFee.toFixed(0)} · Mandados y mototaxi en
             Ivirgarzama
           </p>
-          <a
-            href={whatsapp}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1.5 text-[#F4ECF5] transition-colors hover:text-white"
-          >
-            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            WhatsApp oficial: {phone}
-          </a>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link
+              href="/cuenta"
+              className="flex items-center gap-1.5 text-[#F4ECF5] transition-colors hover:text-white"
+            >
+              Mi cuenta
+            </Link>
+            <Link
+              href="/forgot-password"
+              className="flex items-center gap-1.5 text-[#F4ECF5] transition-colors hover:text-white"
+            >
+              Recuperar contraseña
+            </Link>
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1.5 text-[#F4ECF5] transition-colors hover:text-white"
+            >
+              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              WhatsApp oficial: {phone}
+            </a>
+          </div>
         </div>
       </div>
 
@@ -164,6 +178,20 @@ export function LandingHeader({
                 className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-bold text-[#2A1B2C]"
               >
                 {isLoggedIn ? "Ir al panel" : "Ingresar"}
+              </Link>
+              <Link
+                href="/cuenta"
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-bold text-[#2A1B2C]"
+              >
+                Mi cuenta
+              </Link>
+              <Link
+                href="/forgot-password"
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-bold text-[#2A1B2C]"
+              >
+                Recuperar contraseña
               </Link>
               <a
                 href={whatsapp}

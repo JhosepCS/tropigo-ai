@@ -10,6 +10,7 @@ import { consumeRidePrizeClaim } from "@/lib/loyalty/service";
 import { getAppUrl } from "@/lib/app-url";
 import { calcularDistanciaLineaRectaKm } from "@/lib/geo/distance";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
+import { getSession } from "@/lib/auth/session";
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -61,6 +62,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Demasiadas solicitudes de carrera. Espera unos minutos e inténtalo de nuevo." },
         { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
+      );
+    }
+
+    // Solicitar una carrera exige sesión: el catálogo es libre, la acción no.
+    const session = await getSession();
+    if (!session?.userId) {
+      return NextResponse.json(
+        {
+          error: "Inicia sesión o crea tu cuenta para solicitar tu mototaxi.",
+          code: "UNAUTHORIZED",
+        },
+        { status: 401 }
       );
     }
 

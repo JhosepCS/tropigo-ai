@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { Lock, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
 
 function ResetPasswordForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const tokenFromUrl = searchParams.get("token") || "";
 
@@ -53,8 +52,8 @@ function ResetPasswordForm() {
       }
 
       setMessage(data.message);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo actualizar la contraseña.");
     } finally {
       setLoading(false);
     }
@@ -69,32 +68,71 @@ function ResetPasswordForm() {
           </div>
           <div className="space-y-1">
             <h3 className="text-base font-black text-slate-900">
-              ¡Contraseña Restablecida!
+              ¡Contraseña restablecida!
             </h3>
             <p className="text-slate-600">{message}</p>
+            <p className="text-[11px] text-slate-500">
+              Por seguridad cerramos todas las sesiones abiertas de tu cuenta.
+            </p>
           </div>
-          <div className="pt-2">
+          <div className="flex flex-col gap-2 pt-2">
             <Link
-              href="/login"
+              href="/login?from=/pedir&notice=password_reset"
               className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl transition-colors shadow-xs"
             >
-              <span>Ir a Iniciar Sesión</span>
+              <span>Iniciar sesión con mi nueva contraseña</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
+            <div className="flex items-center justify-center gap-4 text-[11.5px] font-bold text-slate-600">
+              <Link href="/pedir" className="inline-flex min-h-9 items-center hover:text-emerald-700">
+                Ir al catálogo
+              </Link>
+              <Link href="/" className="inline-flex min-h-9 items-center hover:text-emerald-700">
+                Inicio
+              </Link>
+            </div>
           </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {!tokenFromUrl && !token.trim() && (
+            <div className="p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl text-[11.5px] leading-relaxed">
+              Abre el enlace que te enviamos por WhatsApp o pega aquí el token.
+              También puedes{" "}
+              <Link href="/forgot-password" className="font-bold underline">
+                solicitar un enlace nuevo
+              </Link>
+              .
+            </div>
+          )}
+
           {error && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{error}</span>
+            <div
+              role="alert"
+              className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl space-y-2"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{error}</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-rose-700">
+                Los enlaces vencen a los 30 minutos y solo pueden usarse una vez.
+              </p>
+              <Link
+                href="/forgot-password"
+                className="inline-flex font-bold text-rose-900 underline"
+              >
+                Solicitar un enlace nuevo
+              </Link>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-700">Token de Recuperación</label>
+            <label htmlFor="resetToken" className="font-semibold text-slate-700">
+              Token de recuperación
+            </label>
             <input
+              id="resetToken"
               type="text"
               required
               placeholder="Pega aquí el código o token"
@@ -105,12 +143,17 @@ function ResetPasswordForm() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-700">Nueva Contraseña</label>
+            <label htmlFor="newPassword" className="font-semibold text-slate-700">
+              Nueva contraseña
+            </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
+                id="newPassword"
                 type="password"
                 required
+                minLength={8}
+                autoComplete="new-password"
                 placeholder="Mínimo 8 caracteres"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -120,12 +163,17 @@ function ResetPasswordForm() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-700">Confirmar Nueva Contraseña</label>
+            <label htmlFor="confirmPassword" className="font-semibold text-slate-700">
+              Confirmar nueva contraseña
+            </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
+                id="confirmPassword"
                 type="password"
                 required
+                minLength={8}
+                autoComplete="new-password"
                 placeholder="Repite la contraseña"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -140,18 +188,21 @@ function ResetPasswordForm() {
               disabled={loading}
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
             >
-              <span>{loading ? "Actualizando..." : "Guardar Nueva Contraseña"}</span>
+              <span>{loading ? "Actualizando..." : "Guardar nueva contraseña"}</span>
             </button>
           </div>
         </form>
       )}
 
-      <div className="pt-3 border-t border-slate-100 text-center">
-        <Link
-          href="/login"
-          className="text-slate-500 hover:text-emerald-700 font-bold transition-colors"
-        >
-          Volver a Iniciar Sesión
+      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-[11.5px] font-bold">
+        <Link href="/forgot-password" className="text-slate-600 hover:text-emerald-700">
+          Pedir otro enlace
+        </Link>
+        <Link href="/login" className="text-slate-600 hover:text-emerald-700">
+          Iniciar sesión
+        </Link>
+        <Link href="/" className="text-slate-600 hover:text-emerald-700">
+          Inicio
         </Link>
       </div>
     </div>

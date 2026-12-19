@@ -53,6 +53,7 @@ import {
   Ticket,
   Phone,
   Heart,
+  KeyRound,
   TrendingUp,
   PartyPopper,
   LogOut,
@@ -489,6 +490,10 @@ export function PedirClient({
   const [verifiedChannel, setVerifiedChannel] = useState<string | null>(null);
   const [showPreLoginScreen, setShowPreLoginScreen] = useState(false);
   const [preLoginMode, setPreLoginMode] = useState<"LOGIN" | "REGISTER" | "VERIFY_ONLY">("LOGIN");
+  const [authGateReason, setAuthGateReason] = useState<string | null>(null);
+  const pendingAuthActionRef = useRef<(() => void) | null>(null);
+  const [authResumeTick, setAuthResumeTick] = useState(0);
+  const [rideSubmitError, setRideSubmitError] = useState<string | null>(null);
   const [authChannels, setAuthChannels] = useState<AuthChannelsInfo>({
     whatsappConnected: false,
     emailEnabled: true,
@@ -776,6 +781,53 @@ export function PedirClient({
     } catch {}
 
     setShowPreLoginScreen(false);
+    setAuthGateReason(null);
+    if (pendingAuthActionRef.current) {
+      setAuthResumeTick((tick) => tick + 1);
+    }
+  };
+
+  // Reanuda la acción que el cliente intentó hacer como invitado (agregar,
+  // confirmar, viaje, envío) justo después de iniciar sesión o registrarse.
+  useEffect(() => {
+    if (authResumeTick === 0) return;
+    const action = pendingAuthActionRef.current;
+    pendingAuthActionRef.current = null;
+    if (action) action();
+  }, [authResumeTick]);
+
+  const handleCloseAuthGate = () => {
+    pendingAuthActionRef.current = null;
+    setAuthGateReason(null);
+    setShowPreLoginScreen(false);
+  };
+
+  const requireAuthAction = (action: () => void, reason?: string) => {
+    if (isAuthenticated) {
+      action();
+      return;
+    }
+    pendingAuthActionRef.current = action;
+    setAuthGateReason(
+      reason || "Inicia sesión o crea tu cuenta para continuar con tu pedido."
+    );
+    setPreLoginMode("LOGIN");
+    setShowPreLoginScreen(true);
+  };
+
+  const openLoginGate = (
+    mode: "LOGIN" | "REGISTER" | "VERIFY_ONLY" = "LOGIN",
+    reason?: string
+  ) => {
+    pendingAuthActionRef.current = null;
+    setAuthGateReason(
+      reason ||
+        (mode === "REGISTER"
+          ? "Crea tu cuenta para pedir, viajar y acumular sellos."
+          : "Inicia sesión para continuar.")
+    );
+    setPreLoginMode(mode);
+    setShowPreLoginScreen(true);
   };
 
   const handleCustomerLogout = async () => {
@@ -785,12 +837,16 @@ export function PedirClient({
     try {
       window.sessionStorage.removeItem("tropigo.guest_explored");
     } catch {}
+    pendingAuthActionRef.current = null;
+    setAuthGateReason(null);
     setIsAuthenticated(false);
     setAccountVerified(false);
     setVerifiedChannel(null);
     setPhoneVerified(false);
     setPreLoginMode("LOGIN");
-    setShowPreLoginScreen(true);
+    setShowPreLoginScreen(false);
+    setActiveTab("inicio");
+    setCart([]);
   };
 
   const handleDeleteAccount = async (e: React.FormEvent) => {
@@ -833,8 +889,11 @@ export function PedirClient({
       setIsDeleteAccountOpen(false);
       setDeleteAccountConfirm("");
       setDeleteAccountError("");
-      setPreLoginMode("REGISTER");
-      setShowPreLoginScreen(true);
+      pendingAuthActionRef.current = null;
+      setAuthGateReason(null);
+      setPreLoginMode("LOGIN");
+      setShowPreLoginScreen(false);
+      setActiveTab("inicio");
     } catch {
       setDeleteAccountError("No hay conexión. Revisa tu internet e inténtalo de nuevo.");
     } finally {
@@ -947,14 +1006,10 @@ export function PedirClient({
             }
           } else {
             setIsAuthenticated(false);
-            let guestExplored = false;
-            try {
-              guestExplored = window.sessionStorage.getItem("tropigo.guest_explored") === "1";
-            } catch {}
-            const hasDeepLink =
-              Boolean(initialTrackingCode.trim()) ||
-              (Boolean(initialTab) && initialTab !== "inicio");
-            setShowPreLoginScreen(!guestExplored && !hasDeepLink);
+            // El catálogo siempre es navegable como invitado; el login se pide
+            // recién al agregar, confirmar un pedido, pedir un viaje o envío.
+            setShowPreLoginScreen(false);
+            setPreLoginMode("LOGIN");
           }
         }
       } catch {
@@ -1313,7 +1368,7 @@ export function PedirClient({
     setModalNotes(existing?.notes || "");
   };
 
-  const handleAddFromModal = () => {
+  const addFromModalNow = () => {
     if (!selectedProductForModal) return;
     const { product, merchantName } = selectedProductForModal;
     setCart((prev) => {
@@ -1329,6 +1384,17 @@ export function PedirClient({
       ];
     });
     setSelectedProductForModal(null);
+  };
+
+  const handleAddFromModal = () => {
+    if (isAuthenticated) {
+      addFromModalNow();
+      return;
+    }
+    requireAuthAction(
+      addFromModalNow,
+      "Inicia sesión o crea tu cuenta para agregar productos a tu pedido."
+    );
   };
 
   const updateQuantity = (productId: string, delta: number) => {
@@ -1371,8 +1437,19 @@ export function PedirClient({
     });
   };
 
+  const handleQuickAdd = (product: Product, merchantName: string) => {
+    if (isAuthenticated) {
+      addToCartQuick(product, merchantName);
+      return;
+    }
+    requireAuthAction(
+      () => addToCartQuick(product, merchantName),
+      "Inicia sesión o crea tu cuenta para agregar productos a tu carrito."
+    );
+  };
+
   // Repetir un pedido anterior: vuelve a llenar el carrito con los mismos ítems
-  const handleRepeatOrder = (order: SavedOrder) => {
+  const repeatOrderNow = (order: SavedOrder) => {
     if (!order.items.length) return;
     order.items.forEach((item) => {
       addToCartQuick(
@@ -1390,6 +1467,17 @@ export function PedirClient({
       );
     });
     goTab("carrito");
+  };
+
+  const handleRepeatOrder = (order: SavedOrder) => {
+    if (isAuthenticated) {
+      repeatOrderNow(order);
+      return;
+    }
+    requireAuthAction(
+      () => repeatOrderNow(order),
+      "Inicia sesión para repetir este pedido en tu cuenta."
+    );
   };
 
   const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
@@ -1410,16 +1498,21 @@ export function PedirClient({
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingOrder) return;
+    if (!isAuthenticated) {
+      openLoginGate("LOGIN", "Inicia sesión o crea tu cuenta para confirmar tu pedido.");
+      return;
+    }
+    setOrderSubmitError(null);
     if (!customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
-      alert("Por favor completa tu nombre, teléfono y dirección de entrega.");
+      setOrderSubmitError("Por favor completa tu nombre, teléfono y dirección de entrega.");
       return;
     }
     if (zones.length > 0 && !selectedZoneId) {
-      alert("Selecciona tu zona de entrega para calcular el costo de envío.");
+      setOrderSubmitError("Selecciona tu zona de entrega para calcular el costo de envío.");
       return;
     }
     if (cart.length === 0) {
-      alert("Tu carrito está vacío.");
+      setOrderSubmitError("Tu carrito está vacío.");
       return;
     }
 
@@ -1493,6 +1586,13 @@ export function PedirClient({
 
         if (!res.ok || !data?.success) {
           const code = data?.code as string | undefined;
+          if (res.status === 401 || code === "UNAUTHORIZED") {
+            openLoginGate(
+              "LOGIN",
+              "Tu sesión venció. Ingresa de nuevo para confirmar tu pedido."
+            );
+            return;
+          }
           const canFixInApp =
             res.status < 500 && code && code !== "SERVER_ERROR";
           if (canFixInApp) {
@@ -1631,14 +1731,22 @@ export function PedirClient({
     }
   };
 
-  // Enviar Carrera de Mototaxi (no exige cuenta: nombre y WhatsApp se piden aquí)
+  // Solicitar carrera de mototaxi (requiere sesión de cliente, igual que pedir).
   const handleRequestRide = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAuthenticated) {
+      openLoginGate("LOGIN", "Inicia sesión o crea tu cuenta para solicitar tu viaje.");
+      return;
+    }
+    setRideSubmitError(null);
     if (!hasConfirmedLocation && !rideDestCoord) {
       setIsAddressModalOpen(true);
       return;
     }
-    if (!ridePassengerName || !ridePassengerPhone || !rideOrigin || !rideDestination) return;
+    if (!ridePassengerName || !ridePassengerPhone || !rideOrigin || !rideDestination) {
+      setRideSubmitError("Completa tu nombre, WhatsApp, origen y destino para solicitar el viaje.");
+      return;
+    }
 
     setIsSubmittingRide(true);
     try {
@@ -1681,11 +1789,18 @@ export function PedirClient({
         } catch {}
       } else {
         const data = await res.json().catch(() => null);
-        alert(data?.error || "Error al solicitar conductor.");
+        if (res.status === 401 || data?.code === "UNAUTHORIZED") {
+          openLoginGate(
+            "LOGIN",
+            "Tu sesión venció. Ingresa de nuevo para solicitar tu viaje."
+          );
+          return;
+        }
+        setRideSubmitError(data?.error || "Error al solicitar conductor.");
       }
     } catch (err) {
       console.error(err);
-      alert("Error de conexión al pedir mototaxi.");
+      setRideSubmitError("Error de conexión al pedir mototaxi.");
     } finally {
       setIsSubmittingRide(false);
     }
@@ -1836,22 +1951,37 @@ export function PedirClient({
         initialPhone={customerPhone}
         initialEmail={customerEmail}
         channels={authChannels}
+        notice={authGateReason}
         onAuthenticated={applyAuthenticatedUser}
         onContinueGuest={
           isAuthenticated
             ? undefined
             : () => {
-                try {
-                  window.sessionStorage.setItem("tropigo.guest_explored", "1");
-                } catch {}
+                pendingAuthActionRef.current = null;
+                setAuthGateReason(null);
                 setShowPreLoginScreen(false);
+                setPreLoginMode("LOGIN");
               }
         }
-        canClose={isAuthenticated || preLoginMode === "VERIFY_ONLY"}
-        onClose={() => setShowPreLoginScreen(false)}
+        canClose
+        onClose={handleCloseAuthGate}
       />
     );
   }
+
+  const shipExpressWaUrl = `https://wa.me/59157770679?text=${encodeURIComponent(
+    `📦 *NUEVO ENVÍO EXPRESS TROPIGO*\n\n📐 Tipo: ${shipSize}\n📍 Recoger en: ${shipOrigin}${
+      shipOriginCoord
+        ? ` (https://maps.google.com/?q=${shipOriginCoord.lat},${shipOriginCoord.lng})`
+        : ""
+    }\n🎯 Entregar en: ${shipDestination || "A confirmar"}${
+      shipDestCoord
+        ? ` (https://maps.google.com/?q=${shipDestCoord.lat},${shipDestCoord.lng})`
+        : ""
+    }\n💰 Tarifa estimada: Bs. ${shipEstimatedFare}\n👤 Destinatario: ${
+      shipRecipient || "A confirmar"
+    }\n📱 WhatsApp: ${shipRecipientPhone || "A confirmar"}\n\n¡Hola TropiBot! Confirma el envío y asígname un repartidor.`
+  )}`;
 
   const deliveryHeaderTabs: PortalTab[] = [
     "inicio",
@@ -1871,7 +2001,7 @@ export function PedirClient({
       <header className="sticky top-0 z-30 border-b border-[#EDE4D7] bg-[#FAF7F2]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-6">
         <div className="mx-auto max-w-6xl space-y-3">
           {/* Navegación de escritorio */}
-          <div className="hidden items-center justify-between gap-4 lg:flex">
+          <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
             <button onClick={() => goTab("inicio")} className="flex items-center gap-2.5">
               <TropiGOLogo size={38} />
               <div className="text-left">
@@ -1910,13 +2040,13 @@ export function PedirClient({
               })}
             </nav>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {showDeliveryHeader && (
                 <button
                   onClick={() => setIsAddressModalOpen(true)}
-                  className="flex max-w-[230px] items-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-3 py-2 text-xs font-semibold text-[#2A1B2C]"
+                  className="flex max-w-[190px] items-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-3 py-2 text-xs font-semibold text-[#2A1B2C]"
                 >
-                  <MapPin className="h-4 w-4 text-[#004D2E]" />
+                  <MapPin className="h-4 w-4 shrink-0 text-[#004D2E]" />
                   <span className="truncate">{deliveryAddress.trim() || "Elegir ubicación"}</span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
                 </button>
@@ -1934,6 +2064,35 @@ export function PedirClient({
                   </span>
                 )}
               </button>
+              <Link
+                href="/cuenta"
+                className="flex h-10 items-center gap-1.5 rounded-xl border border-[#EDE4D7] bg-white px-2.5 text-[11.5px] font-bold text-[#402B42] transition-colors hover:bg-[#FAF7F2]"
+                title="Mi cuenta: datos, contraseña y sesiones"
+              >
+                <User className="h-4 w-4 text-[#004D2E]" />
+                Mi cuenta
+              </Link>
+              {isAuthenticated ? (
+                <span className="flex h-10 items-center gap-1.5 rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] px-2.5 text-[11.5px] font-bold text-[#004D2E]">
+                  <ShieldCheck className="h-4 w-4" />
+                  Sesión activa
+                </span>
+              ) : (
+                <>
+                  <Link
+                    href="/login?from=/pedir"
+                    className="flex h-10 items-center rounded-xl bg-[#402B42] px-3 text-[11.5px] font-bold text-white transition-colors hover:bg-[#2A1B2C]"
+                  >
+                    Iniciar sesión
+                  </Link>
+                  <Link
+                    href="/forgot-password"
+                    className="flex h-10 items-center rounded-xl border border-[#EDE4D7] bg-white px-2.5 text-[11.5px] font-bold text-[#402B42] transition-colors hover:bg-[#FAF7F2]"
+                  >
+                    Recuperar
+                  </Link>
+                </>
+              )}
               <button
                 onClick={() => goTab("perfil")}
                 className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#402B42] text-white"
@@ -1967,6 +2126,14 @@ export function PedirClient({
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7A6A75]" />
               </button>
             )}
+            <Link
+              href="/cuenta"
+              aria-label="Mi cuenta: datos, contraseña y sesiones"
+              title="Mi cuenta"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white text-[#402B42]"
+            >
+              <User className="h-5 w-5" />
+            </Link>
             <button
               onClick={() => goTab("carrito")}
               className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white text-[#402B42]"
@@ -1980,6 +2147,51 @@ export function PedirClient({
                 </span>
               )}
             </button>
+          </div>
+
+          {/* Enganche visible a cuenta / login / recuperación en móvil y APK */}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-[#EDE4D7] bg-white px-3 py-1.5 lg:hidden">
+            <span className="text-[11px] font-bold text-[#52434E]">
+              {isAuthenticated
+                ? "Sesión activa · compra y viaja con tu cuenta"
+                : "Explora como invitado · inicia sesión para pedir"}
+            </span>
+            <span className="flex flex-wrap items-center gap-x-2.5 text-[11px] font-bold">
+              {!isAuthenticated && (
+                <>
+                  <Link
+                    href="/login?from=/pedir"
+                    className="inline-flex min-h-9 items-center text-[#402B42] underline decoration-[#402B42]/40 underline-offset-2"
+                  >
+                    Iniciar sesión
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openLoginGate(
+                        "REGISTER",
+                        "Crea tu cuenta para pedir, viajar y acumular sellos."
+                      )
+                    }
+                    className="inline-flex min-h-9 items-center text-[#004D2E] underline decoration-[#004D2E]/40 underline-offset-2"
+                  >
+                    Crear cuenta
+                  </button>
+                  <Link
+                    href="/forgot-password"
+                    className="inline-flex min-h-9 items-center text-[#C84B09] underline decoration-[#C84B09]/40 underline-offset-2"
+                  >
+                    Recuperar
+                  </Link>
+                </>
+              )}
+              <Link
+                href="/cuenta"
+                className="inline-flex min-h-9 items-center text-[#402B42] underline decoration-[#402B42]/40 underline-offset-2"
+              >
+                Mi cuenta
+              </Link>
+            </span>
           </div>
 
           {/* Buscador principal */}
@@ -2464,8 +2676,18 @@ export function PedirClient({
                 <div className="sticky bottom-20 z-30 space-y-2 lg:bottom-4">
                   <button
                     onClick={() => {
-                      setIsCheckoutOpen(true);
-                      setOrderSubmitError(null);
+                      const openCheckout = () => {
+                        setIsCheckoutOpen(true);
+                        setOrderSubmitError(null);
+                      };
+                      if (isAuthenticated) {
+                        openCheckout();
+                      } else {
+                        requireAuthAction(
+                          openCheckout,
+                          "Inicia sesión o crea tu cuenta para confirmar tu pedido."
+                        );
+                      }
                     }}
                     className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-[#004D2E] px-4 py-3.5 text-white"
                   >
@@ -2473,7 +2695,8 @@ export function PedirClient({
                     <span className="text-[14.5px] font-black">{formatBs(grandTotal)}</span>
                   </button>
                   <p className="text-center text-[11px] leading-snug text-[#7A6A75]">
-                    Pide como invitado. Solo necesitamos tu nombre y WhatsApp al confirmar.
+                    Para confirmar tu pedido inicia sesión o crea tu cuenta. Tus datos y
+                    direcciones quedan guardados para la próxima.
                   </p>
                 </div>
               </>
@@ -2665,11 +2888,17 @@ export function PedirClient({
             </div>
 
             <a
-              href={`https://wa.me/59157770679?text=${encodeURIComponent(
-                `📦 *NUEVO ENVÍO EXPRESS TROPIGO*\n\n📐 Tipo: ${shipSize}\n📍 Recoger en: ${shipOrigin}${shipOriginCoord ? ` (https://maps.google.com/?q=${shipOriginCoord.lat},${shipOriginCoord.lng})` : ""}\n🎯 Entregar en: ${shipDestination || "A confirmar"}${shipDestCoord ? ` (https://maps.google.com/?q=${shipDestCoord.lat},${shipDestCoord.lng})` : ""}\n💰 Tarifa estimada: Bs. ${shipEstimatedFare}\n👤 Destinatario: ${shipRecipient || "A confirmar"}\n📱 WhatsApp: ${shipRecipientPhone || "A confirmar"}\n\n¡Hola TropiBot! Confirma el envío y asígname un repartidor.`
-              )}`}
+              href={shipExpressWaUrl}
               target="_blank"
               rel="noreferrer"
+              onClick={(e) => {
+                if (isAuthenticated) return;
+                e.preventDefault();
+                requireAuthAction(() => {
+                  const opened = window.open(shipExpressWaUrl, "_blank");
+                  if (!opened) window.location.assign(shipExpressWaUrl);
+                }, "Inicia sesión o crea tu cuenta para solicitar tu envío express.");
+              }}
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 py-3.5 text-[14.5px] font-bold text-white"
             >
               <Package className="h-4 w-4" />
@@ -3360,6 +3589,15 @@ export function PedirClient({
                   </p>
                 </div>
 
+                {rideSubmitError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-[#F3C6C6] bg-[#FDECEC] px-3 py-2 text-[12px] font-semibold text-[#A91D48]"
+                  >
+                    {rideSubmitError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
                   disabled={isSubmittingRide}
@@ -3776,7 +4014,7 @@ export function PedirClient({
                         </div>
 
                         <button
-                          onClick={() => addToCartQuick(product, merchantName)}
+                          onClick={() => handleQuickAdd(product, merchantName)}
                           className="w-8 h-8 rounded-full bg-[#004D2E] hover:bg-[#402B42] text-white flex items-center justify-center shadow-md transition-transform active:scale-90"
                           title="Agregar al carrito"
                         >
@@ -3891,7 +4129,7 @@ export function PedirClient({
                       </div>
 
                       <button
-                        onClick={() => addToCartQuick(product, merchantName)}
+                        onClick={() => handleQuickAdd(product, merchantName)}
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#004D2E] text-white transition-colors hover:bg-[#003B23] active:scale-95"
                         title="Agregar al carrito"
                       >
@@ -4320,6 +4558,82 @@ export function PedirClient({
               subtitle="Tus datos, pedidos y seguridad."
             />
 
+            {!isAuthenticated && (
+              <div className="space-y-2.5 rounded-2xl border border-[#CBE3D4] bg-[#EAF3EC] p-4">
+                <div>
+                  <p className="text-[13.5px] font-bold text-[#004D2E]">
+                    Estás explorando como invitado
+                  </p>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-[#52434E]">
+                    Puedes ver comercios, menús y precios libremente. Para agregar al
+                    carrito, pedir, viajar o acumular sellos, inicia sesión o crea tu cuenta.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openLoginGate(
+                        "LOGIN",
+                        "Inicia sesión para pedir, viajar y ver tu cuenta."
+                      )
+                    }
+                    className="min-h-11 rounded-xl bg-[#402B42] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#2A1B2C]"
+                  >
+                    Iniciar sesión
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openLoginGate(
+                        "REGISTER",
+                        "Crea tu cuenta para pedir, viajar y acumular sellos."
+                      )
+                    }
+                    className="min-h-11 rounded-xl bg-[#004D2E] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#003B23]"
+                  >
+                    Crear cuenta
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/forgot-password"
+                    className="flex min-h-10 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white px-3 text-center text-[11.5px] font-bold text-[#402B42]"
+                  >
+                    Recuperar contraseña
+                  </Link>
+                  <Link
+                    href="/cuenta"
+                    className="flex min-h-10 items-center justify-center rounded-xl border border-[#EDE4D7] bg-white px-3 text-center text-[11.5px] font-bold text-[#402B42]"
+                  >
+                    Entrar a Mi cuenta
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {isAuthenticated && (
+              <Link
+                href="/cuenta"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#EDE4D7] bg-white px-4 py-3.5 text-left transition-colors hover:bg-[#FAF7F2]"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2E9F3] text-[#402B42]">
+                    <KeyRound className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-[13.5px] font-bold text-[#2A1B2C]">
+                      Mi cuenta TropiGO
+                    </p>
+                    <p className="text-[11.5px] text-[#7A6A75]">
+                      Cambia tu contraseña, correo, teléfono y revisa tus sesiones
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#B8AAB3]" />
+              </Link>
+            )}
+
             <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F2E9F3] text-[15px] font-bold text-[#402B42]">
@@ -4423,10 +4737,14 @@ export function PedirClient({
               {!accountVerified && !phoneVerified && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setPreLoginMode(isAuthenticated ? "VERIFY_ONLY" : "REGISTER");
-                    setShowPreLoginScreen(true);
-                  }}
+                  onClick={() =>
+                    openLoginGate(
+                      isAuthenticated ? "VERIFY_ONLY" : "REGISTER",
+                      isAuthenticated
+                        ? "Verifica tu cuenta por WhatsApp o correo."
+                        : "Crea tu cuenta y verifica tu WhatsApp para pedir."
+                    )
+                  }
                   className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 py-2.5 text-[12.5px] font-bold text-white transition-colors hover:bg-[#003B23]"
                 >
                   <ShieldCheck className="h-4 w-4" />
@@ -4624,7 +4942,7 @@ export function PedirClient({
                     <div>
                       <h4 className="text-[13.5px] font-bold text-[#A22A1A]">Cerrar sesión</h4>
                       <p className="text-[11.5px] text-[#7A6A75]">
-                        Volver a la pantalla inicial de login
+                        Salir y seguir explorando como invitado
                       </p>
                     </div>
                   </div>
@@ -4632,10 +4950,12 @@ export function PedirClient({
                 </button>
               ) : (
                 <button
-                  onClick={() => {
-                    setPreLoginMode("LOGIN");
-                    setShowPreLoginScreen(true);
-                  }}
+                  onClick={() =>
+                    openLoginGate(
+                      "LOGIN",
+                      "Inicia sesión para pedir, viajar y gestionar tu cuenta."
+                    )
+                  }
                   className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-[#FAF7F2]"
                 >
                   <div className="flex items-center gap-3.5">
@@ -4644,7 +4964,7 @@ export function PedirClient({
                     </span>
                     <div>
                       <h4 className="text-[13.5px] font-bold text-[#004D2E]">
-                        Iniciar sesión o verificar cuenta
+                        Iniciar sesión o crear cuenta
                       </h4>
                       <p className="text-[11.5px] text-[#7A6A75]">
                         Ingresa con contraseña, WhatsApp o correo
@@ -4654,6 +4974,26 @@ export function PedirClient({
                   <ChevronRight className="h-4 w-4 text-[#B8AAB3]" />
                 </button>
               )}
+
+              <Link
+                href="/forgot-password"
+                className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-[#FAF7F2]"
+              >
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDF2CC] text-[#7A5200]">
+                    <KeyRound className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h4 className="text-[13.5px] font-bold text-[#2A1B2C]">
+                      Recuperar mi contraseña
+                    </h4>
+                    <p className="text-[11.5px] text-[#7A6A75]">
+                      Te enviamos un enlace por WhatsApp para cambiarla
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-[#B8AAB3]" />
+              </Link>
 
               <a
                 href="/tropigo.apk"
@@ -5035,7 +5375,7 @@ export function PedirClient({
               </button>
               <p className="mt-2 text-center text-[11px] leading-snug text-[#7A6A75]">
                 TropiGO valida precios y disponibilidad. Si no hay conexión, puedes enviarlo por
-                WhatsApp sin perder tus datos.
+                WhatsApp desde tu cuenta sin perder tus datos.
               </p>
             </div>
           </form>

@@ -10,6 +10,7 @@ import {
 import { sendOrderStatusNotification } from "@/lib/whatsapp/notifications";
 import { getAppUrl } from "@/lib/app-url";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
+import { getSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -144,6 +145,20 @@ export async function POST(req: NextRequest) {
           status: 429,
           headers: { "Retry-After": String(orderLimit.retryAfterSeconds) },
         }
+      );
+    }
+
+    // Confirmar un pedido exige sesión: el catálogo se navega como invitado,
+    // pero la acción de pedir no se acepta sin autenticación.
+    const session = await getSession();
+    if (!session?.userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Inicia sesión o crea tu cuenta para confirmar tu pedido.",
+          code: "UNAUTHORIZED",
+        },
+        { status: 401 }
       );
     }
 

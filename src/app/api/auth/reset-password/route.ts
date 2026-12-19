@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { destroyAllUserSessions } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
+import { hashPasswordResetToken } from "@/lib/auth/password-reset";
 
 export async function POST(req: NextRequest) {
   try {
@@ -43,9 +44,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Buscar token en la base de datos
+    // Buscar token por su hash en la base de datos (nunca en claro)
     const resetRecord = await prisma.passwordResetToken.findUnique({
-      where: { token: token.trim() },
+      where: { token: hashPasswordResetToken(token.trim()) },
       include: { user: true },
     });
 

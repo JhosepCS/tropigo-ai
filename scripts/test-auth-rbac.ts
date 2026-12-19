@@ -18,6 +18,7 @@ import {
   destroyAllUserSessions,
   destroySession,
 } from "../src/lib/auth/session";
+import { hashPasswordResetToken } from "../src/lib/auth/password-reset";
 
 const prisma = new PrismaClient();
 
@@ -457,18 +458,23 @@ async function runTestSuite() {
     // =============================================================
     console.log("\n🧪 GRUPO 6: Recuperación de Contraseña con Criptografía Segura");
 
+    // Generar un token criptográficamente seguro. En BD solo se guarda el hash.
     const resetTokenStr = crypto.randomBytes(32).toString("hex");
+    const resetTokenHash = hashPasswordResetToken(resetTokenStr);
     const expiresAt = new Date(Date.now() + 1000 * 60 * 60);
 
     const resetRecord = await prisma.passwordResetToken.create({
       data: {
         userId: userCustomerA.id,
-        token: resetTokenStr,
+        token: resetTokenHash,
         expiresAt,
       },
     });
 
-    assert(resetRecord.token === resetTokenStr, "Token de recuperación generado y guardado en base de datos");
+    assert(
+      resetRecord.token === resetTokenHash && resetRecord.token !== resetTokenStr,
+      "Token de recuperación generado y guardado solo como hash en base de datos"
+    );
 
     // Simular canje del token
     const newPasswordHash = await bcrypt.hash("NewPassword2026!", 12);
@@ -491,7 +497,7 @@ async function runTestSuite() {
 
     // Intentar reutilizar el token (Debe ser rechazado por usedAt !== null)
     const usedTokenCheck = await prisma.passwordResetToken.findUnique({
-      where: { token: resetTokenStr },
+      where: { token: resetTokenHash },
     });
     assert(usedTokenCheck?.usedAt !== null, "Protección contra repetición: el token queda invalidado de por vida");
 

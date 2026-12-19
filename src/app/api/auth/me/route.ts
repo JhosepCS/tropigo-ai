@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, UnauthorizedError } from "@/lib/auth/rbac";
 import { listUserSessions } from "@/lib/auth/session";
+import { normalizeBolivianPhone } from "@/lib/auth/customer-auth";
 
 export async function GET() {
   try {
@@ -68,7 +69,8 @@ export async function GET() {
     if (error instanceof UnauthorizedError) {
       return NextResponse.json({ error: error.message }, { status: 401 });
     }
-    return NextResponse.json({ error: error.message || "Error al obtener perfil" }, { status: 500 });
+    console.error("[Auth/me] Error al obtener perfil:", error?.message || error);
+    return NextResponse.json({ error: "Error al obtener perfil" }, { status: 500 });
   }
 }
 
@@ -77,9 +79,18 @@ export async function PATCH(req: NextRequest) {
     const session = await requireAuth();
     const { name, phone, documentNumber } = await req.json();
 
-    const updateUserData: any = {};
-    if (name && typeof name === "string") updateUserData.name = name.trim();
-    if (phone && typeof phone === "string") updateUserData.phone = phone.trim();
+    const updateUserData: { name?: string; phone?: string } = {};
+    if (typeof name === "string" && name.trim()) updateUserData.name = name.trim();
+    if (typeof phone === "string" && phone.trim()) {
+      const parsedPhone = normalizeBolivianPhone(phone);
+      if (!parsedPhone) {
+        return NextResponse.json(
+          { error: "Ingresa un WhatsApp válido, por ejemplo 71234567 o +59171234567." },
+          { status: 400 }
+        );
+      }
+      updateUserData.phone = parsedPhone.e164;
+    }
 
     const updatedUser = await prisma.user.update({
       where: { id: session.userId },
@@ -113,6 +124,10 @@ export async function PATCH(req: NextRequest) {
     if (error instanceof UnauthorizedError) {
       return NextResponse.json({ error: error.message }, { status: 401 });
     }
-    return NextResponse.json({ error: error.message || "Error al actualizar perfil" }, { status: 500 });
+    console.error("[Auth/me] Error al actualizar perfil:", error?.message || error);
+    return NextResponse.json(
+      { error: "No se pudo actualizar tu perfil. Intenta nuevamente." },
+      { status: 500 }
+    );
   }
 }

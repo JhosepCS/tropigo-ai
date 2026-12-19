@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Compass } from "lucide-react";
+import { ChevronRight, Compass, UserRound } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MasterAssistantSwitch } from "@/app/dashboard/master-switch";
 import { getSectionByPath } from "@/lib/dashboard/sections";
@@ -72,6 +72,15 @@ export function Topbar({
           <Compass className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Guía del CRM</span>
           <span className="sm:hidden">Guía</span>
+        </Link>
+
+        <Link
+          href="/cuenta"
+          title="Mi cuenta y contraseña"
+          className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low px-3 py-2 font-body text-[11px] font-bold text-light-primary transition-colors hover:border-light-primary/30 hover:bg-brand-pink-soft dark:border-white/10 dark:bg-white/[0.06] dark:text-dark-primary dark:hover:bg-white/[0.1]"
+        >
+          <UserRound className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Mi cuenta</span>
         </Link>
 
         <ThemeToggle />

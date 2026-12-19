@@ -35,8 +35,8 @@ export default function ForgotPasswordPage() {
       if (data.resetUrl) {
         setDebugUrl(data.resetUrl);
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo procesar la solicitud");
     } finally {
       setLoading(false);
     }
@@ -51,10 +51,10 @@ export default function ForgotPasswordPage() {
 
         <div>
           <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
-            Recuperar Contraseña
+            Recuperar contraseña
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Ingresa tu correo o teléfono para recibir un enlace de recuperación seguro
+            Te enviamos un enlace seguro por WhatsApp para crear una contraseña nueva
           </p>
         </div>
       </div>
@@ -90,20 +90,27 @@ export default function ForgotPasswordPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="font-semibold text-slate-700">
-                Correo Electrónico o Teléfono
+              <label htmlFor="forgotIdentifier" className="font-semibold text-slate-700">
+                WhatsApp o correo de tu cuenta
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
+                  id="forgotIdentifier"
+                  name="identifier"
                   type="text"
                   required
-                  placeholder="ejemplo@tropigo.bo o +59174389001"
+                  autoComplete="username"
+                  placeholder="Ej: 71234567 o tu@correo.com"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
                 />
               </div>
+              <p className="text-[11px] leading-relaxed text-slate-500">
+                Si la cuenta tiene un WhatsApp registrado, recibirás un enlace de un solo uso
+                que vence en 30 minutos. Si no llega, escríbenos al 57770679.
+              </p>
             </div>
 
             <button
@@ -112,17 +119,29 @@ export default function ForgotPasswordPage() {
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
             >
               <KeyRound className="w-4 h-4" />
-              <span>{loading ? "Generando solicitud..." : "Enviar Enlace de Recuperación"}</span>
+              <span>{loading ? "Enviando enlace..." : "Enviar enlace por WhatsApp"}</span>
             </button>
           </form>
 
-          <div className="pt-3 border-t border-slate-100 text-center">
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center">
             <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 font-bold text-slate-600 hover:text-emerald-700 transition-colors"
+              href="/login?from=/pedir"
+              className="inline-flex min-h-9 items-center gap-1.5 font-bold text-slate-600 hover:text-emerald-700 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Volver a Iniciar Sesión</span>
+              <span>Iniciar sesión</span>
+            </Link>
+            <Link
+              href="/pedir"
+              className="inline-flex min-h-9 items-center font-bold text-slate-600 hover:text-emerald-700 transition-colors"
+            >
+              Ir al catálogo
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-9 items-center font-bold text-slate-600 hover:text-emerald-700 transition-colors"
+            >
+              Inicio
             </Link>
           </div>
         </div>
