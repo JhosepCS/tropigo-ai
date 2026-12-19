@@ -21,7 +21,7 @@ código.
 ### App y checkout
 
 - `/pedir` mobile-first con catálogo navegable como invitado: búsqueda sin
-  acentos, filtros por categoría, carrito y detalle de productos sin login.
+  acentos, filtros por categoría y detalle de productos sin login.
 - El login se exige al accionar (agregar producto, confirmar pedido, solicitar
   viaje, envío express, perfil/pedidos); la acción pendiente se reanuda tras
   iniciar sesión. `POST /api/app/orders` y `POST /api/public/rides/create`
