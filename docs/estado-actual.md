@@ -20,10 +20,14 @@ código.
 
 ### App y checkout
 
-- `/pedir` mobile-first con catálogo, búsqueda sin acentos, filtros por
-  categoría, carrito y checkout sin login obligatorio en la primera visita.
-- Pide nombre y WhatsApp solo al confirmar el pedido o desde **Perfil → Mis
-  datos de contacto**.
+- `/pedir` mobile-first con catálogo navegable como invitado: búsqueda sin
+  acentos, filtros por categoría, carrito y detalle de productos sin login.
+- El login se exige al accionar (agregar producto, confirmar pedido, solicitar
+  viaje, envío express, perfil/pedidos); la acción pendiente se reanuda tras
+  iniciar sesión. `POST /api/app/orders` y `POST /api/public/rides/create`
+  también exigen sesión (`401 UNAUTHORIZED`).
+- Los datos de contacto, dirección y referencia se completan desde **Perfil →
+  Mis datos de contacto**.
 - `POST /api/app/orders` crea el pedido con `source: "APP"`, recalcula precios
   en el servidor y es idempotente por `clientRequestId`.
 - Si el servidor falla o el carrito mezcla comercios, cae al respaldo por
@@ -118,6 +122,16 @@ código.
   (`/registro/comercio`).
 - Verificación de WhatsApp con código de 6 dígitos, 10 minutos, 5 intentos y
   reenvío cada 45 s; solo se guarda el hash (`PhoneVerification`).
+- Accesos a iniciar sesión, crear cuenta y recuperar contraseña desde el inicio,
+  el header y la puerta de login de `/pedir`.
+- `/cuenta` exige sesión autenticada; ante un 401 muestra un aviso y lleva al
+  login preservando el destino. La sesión y los enlaces de recuperación se
+  gestionan desde el mismo panel.
+- Recuperación de contraseña por WhatsApp: `POST /api/auth/forgot-password`
+  guarda en `PasswordResetToken` solo el hash SHA-256 con secreto de sesión,
+  TTL de 30 min y un solo uso; el enlace `/reset-password?token=...` se envía
+  por WhatsApp. Respuesta genérica anti-enumeración y rate limiting por IP y
+  objetivo. El cambio de contraseña elimina las sesiones registradas en BD.
 - Paneles por token sin correo ni contraseña; el enlace se envía por WhatsApp.
 - Rider: aprobación desde el CRM y apagado/encendido sin suspender.
 - Comercio: `PENDIENTE → EN_REVISION → VERIFICADO` al verificar WhatsApp y
@@ -207,6 +221,7 @@ código.
 | `52e8eb8` | Seguridad, RLS, PWA, cabeceras y metadatos para Play Store. |
 | `b3d435d` | Baja de cuenta anonimizada, `/eliminar-cuenta` y rate limiting. |
 | `d11e76a` | Revisión final de seguridad: webhook Meta, uploads, IDOR de sucursales, rate limiting y cabeceras. |
+| `09e29e1` | Catálogo como invitado, login al accionar con reanudación, `/cuenta` autenticada y recuperación de contraseña por WhatsApp. |
 
 ## Pendientes operativos
 
@@ -217,6 +232,8 @@ código.
 | Credenciales Meta | Pendiente | Cargar Phone Number ID, WABA ID, token y App Secret en **Canales**. |
 | APK de producción | Pendiente | Firmar con keystore definitivo, actualizar `assetlinks.json` y seguir `docs/operaciones/play-store.md`. |
 | Baja de cuenta | Verificada | Flujo completo probado en producción con cliente de prueba y limpiado. Opcional: probar con correo real de Supabase Auth. |
+| Recuperación por WhatsApp | Desplegada | Flujo completo probado en local (token hasheado, un solo uso, revocación y nueva contraseña). Falta confirmar la entrega real de un enlace en producción con un número atendido. |
+| Verificación de correo (SMTP) | Pendiente | Configurar SMTP propio en Supabase (p. ej. Brevo) porque el SMTP integrado limita a 2 correos/hora y solo miembros del proyecto. |
 | Rotación de `ADMIN_PASSWORD` | Recomendado | Las credenciales viejas estuvieron en archivos del repo (ver seguridad). |
 | Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
 
