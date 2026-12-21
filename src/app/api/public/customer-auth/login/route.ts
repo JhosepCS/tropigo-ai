@@ -98,6 +98,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // El acceso de clientes es exclusivo para cuentas CUSTOMER. Operaciones,
+    // comercios y riders usan /crm/login con /api/auth/login.
+    if (user.role !== "CUSTOMER") {
+      return NextResponse.json(
+        {
+          error:
+            "Esta cuenta es de operaciones. Ingresa desde el acceso del CRM (/crm/login).",
+          code: "STAFF_ACCOUNT",
+        },
+        { status: 403 }
+      );
+    }
+
     let customer = user.customerProfile;
     const verification = parseVerificationMeta(user.profile?.internalNotes);
 

@@ -15,7 +15,10 @@ export async function middleware(request: NextRequest) {
   // 1. Rutas públicas que no requieren autenticación
   const isPublicRoute =
     pathname === "/" ||
-    pathname.startsWith("/login") ||
+    pathname === "/login" ||
+    pathname.startsWith("/login/") ||
+    pathname === "/crm/login" ||
+    pathname.startsWith("/crm/login/") ||
     pathname.startsWith("/forgot-password") ||
     pathname.startsWith("/reset-password") ||
     pathname.startsWith("/tracking") ||
@@ -54,6 +57,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // El CRM (operaciones, comercios y riders) y la app de clientes tienen
+  // accesos separados: cada área redirige a su propio login.
+  const isStaffArea =
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/comercio") ||
+    pathname.startsWith("/repartidor");
+
   let token =
     request.cookies.get("tropigo_session")?.value ||
     request.cookies.get("atiende_session")?.value;
@@ -68,7 +78,8 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!token) {
-    const loginUrl = new URL("/login", request.url);
+    const loginPath = isStaffArea ? "/crm/login" : "/login";
+    const loginUrl = new URL(loginPath, request.url);
     loginUrl.searchParams.set("from", pathname);
     return NextResponse.redirect(loginUrl);
   }
@@ -102,7 +113,7 @@ export async function middleware(request: NextRequest) {
         if (role === "CUSTOMER") {
           return NextResponse.redirect(new URL("/cuenta", request.url));
         }
-        return NextResponse.redirect(new URL("/login?error=unauthorized", request.url));
+        return NextResponse.redirect(new URL("/crm/login?error=unauthorized", request.url));
       }
     }
 
@@ -112,6 +123,9 @@ export async function middleware(request: NextRequest) {
       if (!allowedRoles.includes(role)) {
         if (role === "RIDER" || role === "MOTOTAXISTA") {
           return NextResponse.redirect(new URL("/repartidor", request.url));
+        }
+        if (role === "CUSTOMER") {
+          return NextResponse.redirect(new URL("/cuenta", request.url));
         }
         return NextResponse.redirect(new URL("/dashboard", request.url));
       }
@@ -124,6 +138,9 @@ export async function middleware(request: NextRequest) {
         if (role === "MERCHANT_OWNER") {
           return NextResponse.redirect(new URL("/comercio", request.url));
         }
+        if (role === "CUSTOMER") {
+          return NextResponse.redirect(new URL("/cuenta", request.url));
+        }
         return NextResponse.redirect(new URL("/dashboard", request.url));
       }
     }
@@ -134,7 +151,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   } catch (error) {
     // Token inválido, expirado o manipulado
-    const loginUrl = new URL("/login", request.url);
+    const loginPath =
+      pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/comercio") ||
+      pathname.startsWith("/repartidor")
+        ? "/crm/login"
+        : "/login";
+    const loginUrl = new URL(loginPath, request.url);
     loginUrl.searchParams.set("from", pathname);
     return NextResponse.redirect(loginUrl);
   }

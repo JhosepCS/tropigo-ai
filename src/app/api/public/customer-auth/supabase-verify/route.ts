@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import {
   CustomerAuthProvider,
+  StaffAccountError,
   VerificationChannel,
   ensureVerifiedCustomerAccount,
   fetchSupabaseUserByAccessToken,
@@ -91,6 +92,12 @@ export async function POST(req: NextRequest) {
 
     return await issueCustomerSessionResponse(req, account);
   } catch (error) {
+    if (error instanceof StaffAccountError) {
+      return NextResponse.json(
+        { error: error.message, code: "STAFF_ACCOUNT" },
+        { status: 403 }
+      );
+    }
     console.error("[CustomerAuth] Error en supabase-verify:", error);
     return NextResponse.json(
       { error: "No se pudo completar la verificación por enlace." },

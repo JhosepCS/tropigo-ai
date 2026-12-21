@@ -40,6 +40,21 @@ export interface AuthChannelsStatus {
   facebookEnabled: boolean;
 }
 
+/**
+ * Se lanza cuando un flujo de clientes intenta usar una cuenta que pertenece
+ * al CRM (staff, comercio o rider). Evita tomar cuentas o emitir sesiones
+ * privilegiadas desde la app de clientes.
+ */
+export class StaffAccountError extends Error {
+  code = "STAFF_ACCOUNT" as const;
+  constructor() {
+    super(
+      "Esta cuenta pertenece al equipo de TropiGO. Ingresa desde el acceso del CRM (/crm/login)."
+    );
+    this.name = "StaffAccountError";
+  }
+}
+
 export function normalizeBolivianPhone(
   raw?: string | null
 ): { e164: string; national: string } | null {
@@ -244,6 +259,11 @@ export async function ensureVerifiedCustomerAccount(input: {
   }
 
   let user = byEmail || byPhone;
+  // Los accesos de clientes nunca pueden reclamar, modificar ni iniciar sesión
+  // con cuentas del CRM (equipo, comercios, riders). Esos roles entran por /crm/login.
+  if (user && user.role !== "CUSTOMER") {
+    throw new StaffAccountError();
+  }
   const existingMeta = parseVerificationMeta(user?.profile?.internalNotes);
 
   const nextMeta: CustomerVerificationMeta = {

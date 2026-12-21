@@ -25,6 +25,7 @@ import { paymentQrTool } from "./payment-qr-tool";
 import { recommendationTool } from "./recommendation-tool";
 import { promotionsTool } from "./promotions-tool";
 import { catalogVisualTool } from "./catalog-visual-tool";
+import { orderOptionsTool } from "./order-options-tool";
 import { getActivePromotionsNow } from "../../promotions/active-promos";
 import { OrderToolContext } from "../../orders/order-service";
 
@@ -54,6 +55,7 @@ export * from "./payment-qr-tool";
 export * from "./recommendation-tool";
 export * from "./promotions-tool";
 export * from "./catalog-visual-tool";
+export * from "./order-options-tool";
 
 /**
  * Catálogo modular completo de las herramientas internas de TropiGO
@@ -84,6 +86,7 @@ export const TROPIGO_TOOLS: IAssistantTool[] = [
   recommendationTool,
   promotionsTool,
   catalogVisualTool,
+  orderOptionsTool,
 ];
 
 /**
@@ -109,6 +112,7 @@ const CORE_TOOL_NAMES = new Set([
   "consultar_zonas_cobertura",
   "solicitar_ubicacion",
   "pasar_a_humano",
+  "mostrar_opciones",
 ]);
 
 /**

@@ -83,6 +83,12 @@ function ResetPasswordForm() {
               <span>Iniciar sesión con mi nueva contraseña</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
+            <Link
+              href="/crm/login?notice=password_reset"
+              className="w-full inline-flex items-center justify-center gap-2 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold py-2.5 px-4 rounded-xl transition-colors"
+            >
+              <span>Soy del equipo, comercio o rider: entrar al CRM</span>
+            </Link>
             <div className="flex items-center justify-center gap-4 text-[11.5px] font-bold text-slate-600">
               <Link href="/pedir" className="inline-flex min-h-9 items-center hover:text-emerald-700">
                 Ir al catálogo
@@ -200,6 +206,9 @@ function ResetPasswordForm() {
         </Link>
         <Link href="/login" className="text-slate-600 hover:text-emerald-700">
           Iniciar sesión
+        </Link>
+        <Link href="/crm/login" className="text-slate-600 hover:text-emerald-700">
+          Acceso CRM
         </Link>
         <Link href="/" className="text-slate-600 hover:text-emerald-700">
           Inicio

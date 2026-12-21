@@ -91,6 +91,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // El acceso del CRM es solo para operaciones, comercios y riders. Los
+    // clientes inician sesión en /login con /api/public/customer-auth/login.
+    if (user.role === "CUSTOMER") {
+      return NextResponse.json(
+        {
+          error:
+            "Esta cuenta es de cliente. Ingresa desde el acceso de clientes (/login).",
+          code: "CUSTOMER_ACCOUNT",
+        },
+        { status: 403 }
+      );
+    }
+
     clearRateLimit({
       scope: "admin-login-account",
       req,

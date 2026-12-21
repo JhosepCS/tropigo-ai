@@ -39,9 +39,16 @@ export default async function PedirPage({
     vehiculo?: string;
     dir?: string;
     codigo?: string;
+    auth?: string;
   }>;
 }) {
   const params = await searchParams;
+  const initialAuthMode =
+    params.auth === "register" || params.auth === "registro"
+      ? ("REGISTER" as const)
+      : params.auth === "login"
+      ? ("LOGIN" as const)
+      : undefined;
 
   const [merchants, zones, business, promotions] = await Promise.all([
     prisma.merchant.findMany({
@@ -104,6 +111,7 @@ export default async function PedirPage({
       initialVehicle={params.vehiculo === "TORITO" ? "TORITO" : "MOTO"}
       initialAddress={params.dir ?? ""}
       initialTrackingCode={params.codigo ?? ""}
+      initialAuthMode={initialAuthMode}
       promotions={activePromotions}
       rideFares={{
         MOTO: motoFare.fare,

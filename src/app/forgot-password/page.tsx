@@ -143,6 +143,12 @@ export default function ForgotPasswordPage() {
             >
               Inicio
             </Link>
+            <Link
+              href="/crm/login"
+              className="inline-flex min-h-9 items-center font-bold text-slate-600 hover:text-emerald-700 transition-colors"
+            >
+              Acceso CRM
+            </Link>
           </div>
         </div>
       </div>

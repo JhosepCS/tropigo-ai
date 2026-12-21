@@ -719,7 +719,7 @@ export default async function HomePage() {
                 </p>
               </div>
               <Link
-                href="/login"
+                href="/crm/login"
                 className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[12px] font-bold text-white transition-colors hover:bg-white/15 ${focusClass}`}
               >
                 Quiero conducir
@@ -963,7 +963,7 @@ export default async function HomePage() {
                 desde el panel de comercios. Sin comisiones ocultas.
               </p>
               <Link
-                href="/login"
+                href="/crm/login"
                 className={`mt-4 inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-[#004D2E] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#003B23] ${focusClass}`}
               >
                 Quiero vender
@@ -1185,17 +1185,17 @@ export default async function HomePage() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="inline-flex min-h-9 items-center hover:text-[#004D2E]">
+                  <Link href="/crm/login" className="inline-flex min-h-9 items-center hover:text-[#004D2E]">
                     Panel de operaciones
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="inline-flex min-h-9 items-center hover:text-[#004D2E]">
+                  <Link href="/crm/login" className="inline-flex min-h-9 items-center hover:text-[#004D2E]">
                     Fidelidad y sellos
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="inline-flex min-h-9 items-center hover:text-[#004D2E]">
+                  <Link href="/crm/login" className="inline-flex min-h-9 items-center hover:text-[#004D2E]">
                     Guía del CRM
                   </Link>
                 </li>

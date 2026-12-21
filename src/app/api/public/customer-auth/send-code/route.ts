@@ -147,6 +147,17 @@ export async function POST(req: NextRequest) {
 
     const matchedUser = existingByEmail || existingByPhone;
 
+    if (matchedUser && matchedUser.role !== "CUSTOMER") {
+      return NextResponse.json(
+        {
+          error:
+            "Esta cuenta pertenece al equipo de TropiGO. Ingresa desde el acceso del CRM (/crm/login).",
+          code: "STAFF_ACCOUNT",
+        },
+        { status: 403 }
+      );
+    }
+
     if (mode === "REGISTER" && matchedUser) {
       const meta = parseVerificationMeta(matchedUser.profile?.internalNotes);
       if (meta.verified) {

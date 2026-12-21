@@ -106,6 +106,16 @@ código.
 - Respuestas breves (~320 caracteres), formato WhatsApp y emojis controlados.
 - Menú de bienvenida con botones nativos, encuesta táctil y menú numerado como
   fallbacks.
+- **Opciones táctiles de la IA (`mostrar_opciones`):** cuando la asistente
+  ofrece 2 o 3 alternativas concretas (productos, comercios, bebidas, zonas o
+  métodos de pago) envía botones nativos de WhatsApp (`opt_0..`) con un texto
+  breve; si el formato nativo no se entrega en 7 s, cae a encuesta y luego a
+  menú numerado. Las opciones pendientes se recuerdan por teléfono 30 min y la
+  respuesta del cliente (id, título, número o mensaje canónico) se traduce al
+  mensaje canónico antes de procesar el pedido. Nunca reemplaza al resumen
+  oficial del pedido ni al saludo. Meta Cloud tiene la misma paridad leyendo
+  `toolCallsJson`. Diagnóstico: `/health` expone `pendingOptions` y
+  `lastButtonFormat`.
 - Resolución de LID: `Customer.whatsappLid` → `sock.onWhatsApp()` → JID
   telefónico. Corregido en `b26b1ab`.
 - Envío de fotos de catálogo, ubicación, QR de fidelidad y QR de pago; todo se
@@ -122,8 +132,24 @@ código.
   (`/registro/comercio`).
 - Verificación de WhatsApp con código de 6 dígitos, 10 minutos, 5 intentos y
   reenvío cada 45 s; solo se guarda el hash (`PhoneVerification`).
-- Accesos a iniciar sesión, crear cuenta y recuperar contraseña desde el inicio,
-  el header y la puerta de login de `/pedir`.
+- **Accesos separados por tipo de usuario:**
+  - `/login` es el acceso de **clientes** (`POST /api/public/customer-auth/login`;
+    solo rol `CUSTOMER`). Muestra avisos de sesión vencida, cierre de sesión y
+    contraseña actualizada, enlace a recuperación, botón **Continuar con Google**
+    cuando el proveedor está activo en Supabase y acceso a crear cuenta en
+    `/pedir?auth=register`.
+  - `/crm/login` es el acceso del **CRM** (equipo, comercios y riders) con la
+    UI de operaciones; `from` solo acepta `/dashboard`, `/comercio` y
+    `/repartidor`.
+  - Cada endpoint rechaza el rol cruzado con `403` (`CUSTOMER_ACCOUNT` /
+    `STAFF_ACCOUNT`) después de validar la contraseña. El middleware redirige
+    `/dashboard`, `/comercio` y `/repartidor` a `/crm/login`, y `/cuenta` a
+    `/login`. El logout redirige al login que corresponde al rol de la sesión.
+  - Los flujos de verificación y OAuth de clientes no pueden reclamar, modificar
+    ni iniciar sesión con cuentas del CRM (`StaffAccountError` → `403`).
+- Verificación por correo con Supabase Auth (código OTP + enlace) y acceso con
+  Google OAuth listos en código; falta cargar SMTP de Brevo y habilitar Google
+  en Supabase (`docs/operaciones/correo-y-google.md`).
 - `/cuenta` exige sesión autenticada; ante un 401 muestra un aviso y lleva al
   login preservando el destino. La sesión y los enlaces de recuperación se
   gestionan desde el mismo panel.
@@ -233,7 +259,9 @@ código.
 | APK de producción | Pendiente | Firmar con keystore definitivo, actualizar `assetlinks.json` y seguir `docs/operaciones/play-store.md`. |
 | Baja de cuenta | Verificada | Flujo completo probado en producción con cliente de prueba y limpiado. Opcional: probar con correo real de Supabase Auth. |
 | Recuperación por WhatsApp | Desplegada | Flujo completo probado en local (token hasheado, un solo uso, revocación y nueva contraseña). Falta confirmar la entrega real de un enlace en producción con un número atendido. |
-| Verificación de correo (SMTP) | Pendiente | Configurar SMTP propio en Supabase (p. ej. Brevo) porque el SMTP integrado limita a 2 correos/hora y solo miembros del proyecto. |
+| Verificación de correo (SMTP Brevo) | Pendiente de credenciales | Crear cuenta Brevo, verificar remitente y cargar SMTP personalizado en Supabase (300 correos/día). Pasos exactos en `docs/operaciones/correo-y-google.md`. |
+| Acceso con Google | Pendiente de credenciales | Habilitar proveedor Google en Supabase con Client ID/Secret y redirect URLs (`docs/operaciones/correo-y-google.md`). El botón aparece solo cuando Supabase lo reporta activo. |
+| Botones de opciones IA | Implementado | Probar en un teléfono real (`hola` o `#botones`) y revisar `/health` (`lastButtonFormat`, `pendingOptions`, `lastAckAt`). Si WhatsApp descarta botones en número personal, el worker usa encuesta o texto numerado. |
 | Rotación de `ADMIN_PASSWORD` | Recomendado | Las credenciales viejas estuvieron en archivos del repo (ver seguridad). |
 | Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
 

@@ -129,7 +129,7 @@ export function CustomerAuthGate({
       setInfoNotice(
         `El acceso rápido con ${
           provider === "google" ? "Google" : "Facebook"
-        } requiere habilitar el proveedor OAuth en Supabase. Ingresa ahora verificando tu WhatsApp o Correo electrónico.`
+        } aún no está activo. Ingresa ahora verificando tu WhatsApp o Correo electrónico.`
       );
       setTab("REGISTER");
       setStep("FORM");
@@ -227,7 +227,7 @@ export function CustomerAuthGate({
       setInfoNotice(
         chosenChannel === "WHATSAPP"
           ? `Te enviamos un código de 6 dígitos a tu WhatsApp (${data.maskedTarget || phone}).`
-          : `Te enviamos un correo a ${data.maskedTarget || email}. Toca 'Confirm email address' en Gmail y luego presiona el botón verde aquí.`
+          : `Te enviamos un correo a ${data.maskedTarget || email}. Ábrelo y toca el botón de confirmación (revisa también Spam o Promociones).`
       );
     } catch {
       setError("Sin conexión con el servidor. Intenta nuevamente.");
@@ -506,8 +506,8 @@ export function CustomerAuthGate({
                     Pasos para verificar desde tu correo:
                   </p>
                   <ol className="list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-[#7A6A75]">
-                    <li>Abre el correo de Supabase Auth en tu bandeja y toca <strong>Confirm email address</strong> (o <strong>Log In</strong>).</li>
-                    <li>Si tu navegador intenta abrir <code>localhost:3000</code> y no carga, solo vuelve a esta pestaña o app.</li>
+                    <li>Abre el correo de TropiGO en tu bandeja (revisa también Spam o Promociones) y toca el botón de confirmación.</li>
+                    <li>Se abrirá TropiGO en tu navegador o app; si no ocurre, vuelve a esta pestaña o app.</li>
                     <li>Presiona el botón verde de abajo para validar al instante.</li>
                   </ol>
                   <button

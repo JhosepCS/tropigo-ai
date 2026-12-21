@@ -18,6 +18,10 @@ import {
 } from "../lib/loyalty/prompt";
 import { extractLoyaltyCode } from "../lib/loyalty/code";
 import { BaileysAdapter } from "../lib/whatsapp/baileys-adapter";
+import {
+  matchPendingOption,
+  type PendingOption,
+} from "../lib/whatsapp/order-options";
 import { MediaDownloader } from "../lib/whatsapp/media-downloader";
 import { isSafeExplicitConfirmation } from "../lib/orders/confirmation";
 import { confirmAndCreateOrder } from "../lib/orders/order-service";
@@ -73,6 +77,82 @@ type PollMenuEntry = {
 
 const pollMenuRegistry = new Map<string, PollMenuEntry>();
 const POLL_MENU_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Opciones enviadas por la IA con `mostrar_opciones`. Se guardan por teléfono
+ * para traducir el botón, voto de encuesta o número (1-3) al mensaje canónico
+ * de la opción antes de procesar la respuesta del cliente.
+ */
+type PendingOptionsEntry = {
+  jid: string;
+  phone: string;
+  texto: string;
+  opciones: PendingOption[];
+  createdAt: number;
+};
+
+const pendingOptionsRegistry = new Map<string, PendingOptionsEntry>();
+const PENDING_OPTIONS_TTL_MS = 30 * 60 * 1000;
+const OPTION_POLL_TITLE_MAX_CHARS = 180;
+
+function optionPhoneKey(phone: string): string {
+  const digits = String(phone || "").replace(/\D/g, "");
+  return digits || String(phone || "").trim();
+}
+
+function cleanupPendingOptions(): void {
+  const now = Date.now();
+  for (const [key, entry] of pendingOptionsRegistry) {
+    if (now - entry.createdAt > PENDING_OPTIONS_TTL_MS) {
+      pendingOptionsRegistry.delete(key);
+    }
+  }
+}
+
+function rememberPendingOptions(
+  phone: string,
+  jid: string,
+  texto: string,
+  opciones: PendingOption[]
+): void {
+  cleanupPendingOptions();
+  pendingOptionsRegistry.set(optionPhoneKey(phone), {
+    jid,
+    phone,
+    texto,
+    opciones: opciones.slice(0, 3),
+    createdAt: Date.now(),
+  });
+}
+
+function clearPendingOptions(phone: string): void {
+  if (!phone) return;
+  pendingOptionsRegistry.delete(optionPhoneKey(phone));
+}
+
+/**
+ * Busca si el texto recibido corresponde a una opción pendiente (id `opt_N`,
+ * número 1-3, título del botón o mensaje canónico). Si coincide, consume la
+ * entrada y devuelve el mensaje canónico.
+ */
+function resolvePendingOption(
+  phone: string,
+  inputText: string
+): PendingOption | null {
+  cleanupPendingOptions();
+  const key = optionPhoneKey(phone);
+  const entry = pendingOptionsRegistry.get(key);
+  if (!entry) return null;
+
+  const raw = String(inputText || "").trim();
+  if (!raw) return null;
+
+  const matched = matchPendingOption(entry.opciones, raw);
+  if (!matched) return null;
+
+  pendingOptionsRegistry.delete(key);
+  return matched;
+}
 
 const messageBuffer: Record<string, MessageBuffer> = {};
 const processedIds = new Map<string, number>();
@@ -762,7 +842,8 @@ async function sendMenuPoll(
   sock: any,
   jid: string,
   phone: string,
-  buttons: OutgoingButton[]
+  buttons: OutgoingButton[],
+  title?: string
 ): Promise<boolean> {
   const lib = baileysLib;
   if (!lib?.jidNormalizedUser) return false;
@@ -776,11 +857,14 @@ async function sendMenuPoll(
 
   const options = safeButtons.map((button) => button.title);
   const secret = randomBytes(32);
+  const pollTitle =
+    (title || "").replace(/\s+/g, " ").trim().slice(0, OPTION_POLL_TITLE_MAX_CHARS) ||
+    "👋 TropiGO · ¿Qué deseas hoy?";
 
   try {
     const sent = await sock.sendMessage(jid, {
       poll: {
-        name: "👋 TropiGO · ¿Qué deseas hoy?",
+        name: pollTitle,
         values: options,
         selectableCount: 1,
         messageSecret: secret,
@@ -1706,6 +1790,10 @@ async function processBatch(
   options: { skipCustomerPersist?: boolean; autoResumed?: boolean } = {}
 ) {
   try {
+    // Las opciones pendientes pertenecen al turno anterior. Si el cliente no
+    // eligió ninguna (ya se habría resuelto en messages.upsert), se descartan.
+    clearPendingOptions(phone);
+
     const business = await prisma.businessProfile.findFirst();
 
     const profileName = items.find((item) => item.profileName)?.profileName;
@@ -2232,7 +2320,76 @@ async function processBatch(
         buildQuickMenu(assistantConfig.quickReplies)
     );
 
-    await sock.sendMessage(jid, { text: reply });
+    // Botones de opciones de la IA (`mostrar_opciones`): 2 o 3 alternativas
+    // táctiles. Nunca reemplaza al resumen oficial del pedido.
+    const hasOfficialOrderCall = Boolean(
+      aiResponse.toolCalls?.some(
+        (call) =>
+          call.tool === "preparar_resumen_pedido" ||
+          call.tool === "registrar_pedido"
+      )
+    );
+    const optionsCall = hasOfficialOrderCall
+      ? undefined
+      : aiResponse.toolCalls?.find(
+          (call) =>
+            call.tool === "mostrar_opciones" &&
+            call.result?.ok === true &&
+            Array.isArray(call.result.opciones) &&
+            call.result.opciones.length >= 2
+        );
+    const optionsResult = optionsCall?.result;
+    const normalizedOptions: PendingOption[] = Array.isArray(
+      optionsResult?.opciones
+    )
+      ? optionsResult.opciones
+          .map((option: any, index: number) => ({
+            id: String(option?.id || `opt_${index}`),
+            titulo: String(option?.titulo || "").trim(),
+            mensaje: String(option?.mensaje || "").trim(),
+          }))
+          .filter((option: PendingOption) => option.titulo && option.mensaje)
+          .slice(0, 3)
+      : [];
+    const optionButtons: OutgoingButton[] = normalizedOptions.map(
+      (option) => ({ id: option.id, title: option.titulo })
+    );
+    const optionsBody = optionsResult?.texto?.trim()
+      ? ensureEmoji(sanitizeAssistantReply(String(optionsResult.texto)) || reply)
+      : reply;
+    const finalReply =
+      normalizedOptions.length >= 2 ? optionsBody : reply;
+
+    if (normalizedOptions.length >= 2) {
+      const numberedFallback = buildNumberedButtonsText(
+        optionsBody,
+        optionButtons
+      );
+      const buttonsId = await trySendNativeButtons(
+        sock,
+        jid,
+        optionsBody,
+        optionButtons
+      );
+      if (buttonsId) {
+        scheduleButtonFallback(sock, buttonsId, jid, numberedFallback);
+      } else {
+        const pollSent = await sendMenuPoll(
+          sock,
+          jid,
+          phone,
+          optionButtons,
+          optionsBody
+        );
+        if (!pollSent) {
+          await sock.sendMessage(jid, { text: numberedFallback });
+          lastOutboundAt = new Date().toISOString();
+        }
+      }
+      rememberPendingOptions(phone, jid, optionsBody, normalizedOptions);
+    } else {
+      await sock.sendMessage(jid, { text: reply });
+    }
 
     // Si la IA ejecutó 'mostrar_catalogo_visual', enviar las fotos y precios
     // reales al chat (y guardarlas en el CRM).
@@ -2316,7 +2473,7 @@ async function processBatch(
       data: {
         conversationId: conversation.id,
         sender: "ASSISTANT",
-        content: reply,
+        content: finalReply,
         toolCallsJson: aiResponse.toolCalls?.length
           ? JSON.stringify(aiResponse.toolCalls)
           : null,
@@ -2889,7 +3046,7 @@ function startHealthServer() {
         JSON.stringify({
           status: "ok",
           service: "tropigo-whatsapp-worker",
-          version: "2026-12-qr-version",
+          version: "2026-12-options-version",
           commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
           baileysConnected: Boolean(activeSock),
           socketState: activeSock?.ws?.readyState ?? null,
@@ -2899,6 +3056,7 @@ function startHealthServer() {
           lastConnectionNote,
           queuedChats: Object.keys(messageBuffer).length,
           pendingButtonFallbacks: pendingButtonFallbacks.size,
+          pendingOptions: pendingOptionsRegistry.size,
           hasQr: Boolean(currentQrDataUrl),
           qrGeneratedAt: currentQrAt,
           lastInboundAt,
@@ -3177,6 +3335,10 @@ async function connectBaileys() {
       if (message.message?.pollUpdateMessage) {
         const pollSelection = await resolvePollMenuSelection(message);
         if (pollSelection) {
+          const phone = pollSelection.phone || extractSenderPhone(message);
+          // Primero se comprueba si el voto corresponde a opciones enviadas
+          // por la IA con `mostrar_opciones`.
+          const pendingOption = resolvePendingOption(phone, pollSelection.text);
           const cfg = await getAssistantConfig();
           const active = (cfg.quickReplies || [])
             .filter((q) => q && q.enabled !== false && q.label?.trim())
@@ -3187,8 +3349,8 @@ async function connectBaileys() {
               )
             : -1;
           const quick = index >= 0 ? active[index] : undefined;
-          const canonicalText = quick?.message || pollSelection.text;
-          const phone = pollSelection.phone || extractSenderPhone(message);
+          const canonicalText =
+            pendingOption?.mensaje || quick?.message || pollSelection.text;
           const profileName = message.pushName || undefined;
 
           console.log(
@@ -3237,16 +3399,27 @@ async function connectBaileys() {
 
       const phone = extractSenderPhone(message);
       const profileName = message.pushName || undefined;
+      // Respuesta a botones de opciones de la IA: traducir id/título/número al
+      // mensaje canónico antes de guardar y procesar el turno.
+      const pendingOption = parsed.text
+        ? resolvePendingOption(phone, parsed.text)
+        : null;
+      const incomingText = pendingOption?.mensaje || parsed.text || "";
+      if (pendingOption) {
+        console.log(
+          `🔘 [WhatsApp Opciones] De ${phone}: "${parsed.text}" → "${pendingOption.mensaje}"`
+        );
+      }
       const item: BatchItem = {
         kind: parsed.type,
-        text: parsed.text || "",
+        text: incomingText,
         raw: parsed.raw || message,
         location: parsed.location,
         profileName: profileName || undefined,
       };
 
       console.log(
-        `📥 [WhatsApp En Vivo] De ${phone} (${profileName || "Sin Nombre"}): ${parsed.type}${parsed.text ? ` - "${parsed.text}"` : ""}`
+        `📥 [WhatsApp En Vivo] De ${phone} (${profileName || "Sin Nombre"}): ${parsed.type}${incomingText ? ` - "${incomingText}"` : ""}`
       );
 
       enqueueBatchItem(sock, jid, phone, item);

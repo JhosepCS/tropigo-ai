@@ -16,7 +16,7 @@ export default async function DashboardLayout({
 }) {
   const session = await getSession();
   if (!session?.userId || !DASHBOARD_ROLES.includes(session.role)) {
-    redirect("/login?from=/dashboard");
+    redirect("/crm/login?from=/dashboard");
   }
 
   const [business, wpChannel, webChannel, pendingOrders, pendingHuman] =

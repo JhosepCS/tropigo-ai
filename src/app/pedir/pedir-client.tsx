@@ -410,6 +410,7 @@ export function PedirClient({
   initialVehicle = "MOTO",
   initialAddress = "",
   initialTrackingCode = "",
+  initialAuthMode,
   promotions = [],
   rideFares,
 }: {
@@ -422,6 +423,7 @@ export function PedirClient({
   initialVehicle?: "MOTO" | "TORITO";
   initialAddress?: string;
   initialTrackingCode?: string;
+  initialAuthMode?: "LOGIN" | "REGISTER" | "VERIFY_ONLY";
   promotions?: Promotion[];
   rideFares?: { MOTO: number; TORITO: number; currency: string };
 }) {
@@ -488,8 +490,10 @@ export function PedirClient({
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [accountVerified, setAccountVerified] = useState(false);
   const [verifiedChannel, setVerifiedChannel] = useState<string | null>(null);
-  const [showPreLoginScreen, setShowPreLoginScreen] = useState(false);
-  const [preLoginMode, setPreLoginMode] = useState<"LOGIN" | "REGISTER" | "VERIFY_ONLY">("LOGIN");
+  const [showPreLoginScreen, setShowPreLoginScreen] = useState(Boolean(initialAuthMode));
+  const [preLoginMode, setPreLoginMode] = useState<"LOGIN" | "REGISTER" | "VERIFY_ONLY">(
+    initialAuthMode || "LOGIN"
+  );
   const [authGateReason, setAuthGateReason] = useState<string | null>(null);
   const pendingAuthActionRef = useRef<(() => void) | null>(null);
   const [authResumeTick, setAuthResumeTick] = useState(0);
@@ -1008,8 +1012,19 @@ export function PedirClient({
             setIsAuthenticated(false);
             // El catálogo siempre es navegable como invitado; el login se pide
             // recién al agregar, confirmar un pedido, pedir un viaje o envío.
-            setShowPreLoginScreen(false);
-            setPreLoginMode("LOGIN");
+            // Si se llegó desde /login con ?auth=register|login, abrir el gate.
+            if (initialAuthMode) {
+              setPreLoginMode(initialAuthMode);
+              setAuthGateReason(
+                initialAuthMode === "REGISTER"
+                  ? "Crea tu cuenta para pedir, viajar y acumular sellos."
+                  : "Inicia sesión para continuar."
+              );
+              setShowPreLoginScreen(true);
+            } else {
+              setShowPreLoginScreen(false);
+              setPreLoginMode("LOGIN");
+            }
           }
         }
       } catch {

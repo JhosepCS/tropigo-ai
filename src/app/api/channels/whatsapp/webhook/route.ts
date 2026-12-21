@@ -222,6 +222,45 @@ function sameToken(provided: string, expected: string): boolean {
   return timingSafeEqual(left, right);
 }
 
+const META_OPTIONS_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * Traduce la respuesta de un botón `opt_N` de la IA al mensaje canónico de la
+ * última llamada a `mostrar_opciones` de la conversación (vigente por 30 min).
+ */
+async function resolveMetaPendingOption(
+  conversationId: string,
+  responseId: string
+): Promise<string | null> {
+  const match = /^(?:opt|option)[_\s-]?(\d+)$/i.exec(responseId.trim());
+  if (!match) return null;
+
+  const lastOptionsMessage = await prisma.message.findFirst({
+    where: {
+      conversationId,
+      sender: "ASSISTANT",
+      toolCallsJson: { contains: "mostrar_opciones" },
+    },
+    orderBy: { createdAt: "desc" },
+    select: { toolCallsJson: true, createdAt: true },
+  });
+  if (!lastOptionsMessage?.toolCallsJson) return null;
+  if (Date.now() - lastOptionsMessage.createdAt.getTime() > META_OPTIONS_TTL_MS) {
+    return null;
+  }
+
+  try {
+    const calls = JSON.parse(lastOptionsMessage.toolCallsJson);
+    if (!Array.isArray(calls)) return null;
+    const optionsCall = calls.find((call: any) => call?.tool === "mostrar_opciones");
+    const option = optionsCall?.result?.opciones?.[Number(match[1])];
+    const mensaje = String(option?.mensaje || "").trim();
+    return mensaje || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 1. Verificación del Webhook de Meta (Handshake oficial)
  * Meta envía una petición GET con hub.mode, hub.verify_token y hub.challenge
@@ -484,6 +523,17 @@ export async function POST(req: NextRequest) {
       // -------------------------------------------------------------
       if (msg.type === "interactive" && msg.interactiveResponseId && metaAdapter) {
         const responseId = msg.interactiveResponseId;
+
+        // Botones de opciones enviados por la IA con `mostrar_opciones`.
+        if (responseId.startsWith("opt_") || responseId.startsWith("option_")) {
+          const resolvedOption = await resolveMetaPendingOption(
+            conversation.id,
+            responseId
+          );
+          if (resolvedOption) {
+            userText = resolvedOption;
+          }
+        }
 
         // A) Respuestas rápidas configurables desde AI Studio (quick_0, quick_1...)
         if (responseId.startsWith("quick_")) {
@@ -814,6 +864,44 @@ export async function POST(req: NextRequest) {
           )
         );
 
+        // Opciones táctiles de la IA (`mostrar_opciones`). No reemplaza al
+        // resumen oficial del pedido ni a la solicitud de ubicación.
+        const hasOfficialOrderCall = Boolean(
+          aiResponse.toolCalls?.some(
+            (call) =>
+              call.tool === "preparar_resumen_pedido" ||
+              call.tool === "registrar_pedido"
+          )
+        );
+        const optionsCall = hasOfficialOrderCall
+          ? undefined
+          : aiResponse.toolCalls?.find(
+              (call) =>
+                call.tool === "mostrar_opciones" &&
+                call.result?.ok === true &&
+                Array.isArray(call.result.opciones) &&
+                call.result.opciones.length >= 2
+            );
+        const metaOptions: Array<{ id: string; title: string; mensaje: string }> =
+          Array.isArray(optionsCall?.result?.opciones)
+            ? optionsCall!.result.opciones
+                .slice(0, 3)
+                .map((option: any, index: number) => ({
+                  id: String(option?.id || `opt_${index}`),
+                  title: String(option?.titulo || "").trim().slice(0, 20),
+                  mensaje: String(option?.mensaje || "").trim(),
+                }))
+                .filter((option: any) => option.title && option.mensaje)
+            : [];
+        const optionsBody = optionsCall?.result?.texto?.trim()
+          ? ensureEmoji(
+              sanitizeAssistantReply(String(optionsCall.result.texto)) || replyText
+            )
+          : replyText;
+        const optionsWillBeSent =
+          !wantsLocation && !hasSummaryQuote && metaOptions.length >= 2;
+        const finalReplyText = optionsWillBeSent ? optionsBody : replyText;
+
         let outboundWamid = "";
 
         // 1. Si la IA pidió ubicación mediante botón nativo
@@ -832,7 +920,24 @@ export async function POST(req: NextRequest) {
             ])
             .catch(() => metaAdapter.sendMessage(customerPhone, replyText));
         }
-        // 3. Saludo inicial o menú principal si el cliente escribe un saludo simple
+        // 3. Opciones concretas ofrecidas por la IA (2-3 botones táctiles)
+        else if (optionsWillBeSent) {
+          const optionButtons = metaOptions.map((option) => ({
+            id: option.id,
+            title: option.title,
+          }));
+          const numberedFallback =
+            `${optionsBody}\n\n` +
+            optionButtons
+              .map((option, index) => `${index + 1}. ${option.title}`)
+              .join("\n");
+          outboundWamid = await metaAdapter
+            .sendInteractiveButtons(customerPhone, optionsBody, optionButtons)
+            .catch(() =>
+              metaAdapter.sendMessage(customerPhone, numberedFallback)
+            );
+        }
+        // 4. Saludo inicial o menú principal si el cliente escribe un saludo simple
         else if (
           /^(hola|buenas|buenos dias|buenas tardes|buenas noches|menu|opciones|empezar|inicio|tropibot)\b/i.test(
             (userText || "").trim().toLowerCase()
@@ -854,7 +959,7 @@ export async function POST(req: NextRequest) {
                   .catch(() => metaAdapter.sendMessage(customerPhone, replyText))
               : await metaAdapter.sendMessage(customerPhone, replyText);
         }
-        // 4. Mensaje de texto estándar
+        // 5. Mensaje de texto estándar
         else {
           outboundWamid = await metaAdapter.sendMessage(customerPhone, replyText);
         }
@@ -1021,7 +1126,7 @@ export async function POST(req: NextRequest) {
           data: {
             conversationId: conversation.id,
             sender: "ASSISTANT",
-            content: replyText,
+            content: finalReplyText,
             toolCallsJson: aiResponse.toolCalls ? JSON.stringify(aiResponse.toolCalls) : null,
             providerModel: `${aiResponse.provider}/${aiResponse.model}`,
             tokensUsed: aiResponse.tokensUsed || null,

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { confirmPhoneVerification } from "@/lib/accounts/verification";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import {
+  StaffAccountError,
   ensureVerifiedCustomerAccount,
   getSupabaseAuthUserSnapshot,
   issueCustomerSessionResponse,
@@ -158,9 +159,13 @@ export async function POST(req: NextRequest) {
 
     return await issueCustomerSessionResponse(req, account);
   } catch (error: any) {
+    const isStaffAccount = error instanceof StaffAccountError;
     return NextResponse.json(
-      { error: error?.message || "No se pudo verificar la cuenta" },
-      { status: 500 }
+      {
+        error: error?.message || "No se pudo verificar la cuenta",
+        ...(isStaffAccount ? { code: "STAFF_ACCOUNT" } : {}),
+      },
+      { status: isStaffAccount ? 403 : 500 }
     );
   }
 }
