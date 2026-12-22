@@ -82,12 +82,36 @@ npm run build
 10. **No reconstruir** el proyecto ni eliminar funcionalidades existentes.
     Prefiere cambios pequeños, reversibles y con verificación.
 
+## Segundo cerebro (Obsidian) — OpenCode y Antigravity
+
+La bóveda `C:\Users\CARRASCO\Documents\Obsidian Vault\Tropigo` es el índice de
+contexto, decisiones, pendientes y sesiones. OpenCode y Antigravity comparten la
+misma bóveda y la skill global `segundo-cerebro-tropigo`. La fuente de verdad
+sigue siendo el código y `docs/` (ver `docs/segundo-cerebro.md`).
+
+- **Al empezar:** lee `AGENTS.md` de la bóveda y `00 Inicio/Inicio.md`; busca tu
+  tarea en `00 Inicio/Mapa de contexto.md` y abre **solo** la nota indicada. Si
+  necesitas detalle, abre el `fuente:` del frontmatter en el repo. No leas toda
+  la bóveda ni todo `docs/`.
+- **Al terminar:** si tomaste una decisión, crea nota en `05 Decisiones/` con la
+  plantilla, enlázala en `00 Inicio/Inicio.md` y anota una línea en
+  `00 Inicio/Registro de cambios.md`; si hubo aprendizaje, agrega nota en
+  `06 Sesiones/`; si hay pendiente nuevo, actualiza
+  `04 Operaciones/Pendientes operativos.md`. Reglas de negocio/deuda técnica se
+  actualizan primero en `docs/` del repo (mismo commit).
+- **Respuesta final:** una línea indicando qué guardaste en la bóveda.
+- **Nunca** guardes secretos, contraseñas, tokens, API keys ni cadenas de
+  conexión en la bóveda ni en docs. No borres notas sin permiso.
+- En Antigravity la regla always-on es `.agents/rules/tropigo-segundo-cerebro.md`
+  (archivo no versionado en git, igual que `.agents/rules/tropigo-identidad-ux.md`).
+
 ## Documentación: lee solo lo necesario
 
 | Si necesitas… | Lee… |
 |---|---|
 | Orientarte en el código, capas y flujos | `docs/arquitectura.md` |
 | Saber qué está hecho y qué falta | `docs/estado-actual.md` |
+| Tocar el mapa orientativo o registrar negocios | `docs/operaciones/mapa-orientativo.md` |
 | Tocar pedidos, fidelidad, tarifas, pagos o liquidaciones | `docs/reglas-negocio.md` |
 | Diseñar o ajustar una pantalla | `docs/ux.md` |
 | Desplegar, migrar o compilar la APK | `docs/operaciones/despliegue.md` |
@@ -98,7 +122,7 @@ npm run build
 | Montar el proyecto en otra PC | `docs/operaciones/primeros-pasos.md` |
 | Ver planes de trabajo o el refactor pendiente | `docs/planes/` |
 | Contexto histórico (noviembre 2026) | `docs/archivo/` |
-| Segundo cerebro (bóveda Obsidian y skills de OpenCode) | `docs/segundo-cerebro.md` |
+| Segundo cerebro (bóveda Obsidian compartida por OpenCode y Antigravity) | `docs/segundo-cerebro.md` |
 
 ## Convenciones de código
 

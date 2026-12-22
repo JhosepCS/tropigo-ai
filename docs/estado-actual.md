@@ -10,7 +10,8 @@ código.
 |---|---|---|
 | App cliente (APK/PWA) | `/pedir`, `/seguimiento/[id]`, `/fidelidad/[code]`, `/pagar/[id]` | Cliente final |
 | Portal de trabajadores | `/trabajadores` | Rider y comercio |
-| Panel del rider | `/repartidor/acceso/[token]` | Rider |
+| Panel del rider | `/repartidor/acceso/[token]`, `/repartidor/mapa` | Rider |
+| Mapa y directorio (CRM) | `/dashboard/mapa` | Admin y operadores |
 | Panel de cocina | `/comercio/acceso/[token]` | Comercio |
 | CRM | `/dashboard/*` | Admin y operadores |
 | Chat web | `/demo`, `/api/webchat/chat` | Visitante |
@@ -67,11 +68,28 @@ código.
 - Primera aceptación gana con CAS en la base.
 - Estados: `SOLICITADO → CONDUCTOR_ASIGNADO → EN_CURSO → FINALIZADO` (o
   `CANCELADO`).
-- Panel del rider con 4 pestañas (Carreras, En curso, Ganancias y Perfil),
+- Panel del rider con 5 pestañas (Carreras, En curso, Ganancias, Perfil y Mapa),
   radar, sonido, pantalla encendida, meta diaria y resumen semanal en hora de
   Bolivia.
 - Tarifas de mototaxi y torito configurables desde **Ajustes** (mínimo 10 Bs.).
 - Descuento por premio de fidelidad aplicado a la carrera.
+
+### Mapa orientativo de Ivirgarzama
+
+- Directorio de negocios y lugares del pueblo y del mercado para que un
+  conductor nuevo se oriente: ubicación, logo, teléfono, WhatsApp, horarios,
+  categoría, estado "abierto ahora" y "Cómo llegar".
+- Modelo `MapPlace` (migración `20261221120000_map_places`, RLS y sin grants
+  públicos) sembrado con 278 POIs de `DeliveryZone` y comercios con coordenadas
+  (`docs/operaciones/mapa-orientativo.md`).
+- Sección **Mapa** en el panel del rider por token (5.ª pestaña), ruta
+  `/repartidor/mapa` para riders con sesión y `/dashboard/mapa` ("Mapa &
+  Directorio") para staff OPS con CRUD completo y moderación.
+- Riders con sesión o token leen y crean/editan solo lo propio; no eliminan ni
+  moderan. Clientes no tienen acceso.
+- Logos comprimidos en el cliente (JPEG ≤400 KB) o URL `https`, servidos por
+  `/api/public/map-place-logo/[id]` con caché inmutable; duplicados cercanos
+  rechazados con 409 (`existingId`) y rate limiting en escrituras.
 
 ### Fidelidad
 
@@ -247,6 +265,8 @@ código.
 | `52e8eb8` | Seguridad, RLS, PWA, cabeceras y metadatos para Play Store. |
 | `b3d435d` | Baja de cuenta anonimizada, `/eliminar-cuenta` y rate limiting. |
 | `d11e76a` | Revisión final de seguridad: webhook Meta, uploads, IDOR de sucursales, rate limiting y cabeceras. |
+| `4bd2906` | Mapa orientativo de Ivirgarzama: directorio `MapPlace` (279 lugares base), APIs para token/rider/staff, sección Mapa en los tres paneles y fix de logout con `<a>` (evita prefetch de `/api/auth/logout`). |
+| `0291f13` | Opciones interactivas de WhatsApp (`mostrar_opciones`) y accesos separados `/login` (clientes) vs `/crm/login` (CRM). |
 | `09e29e1` | Catálogo como invitado, login al accionar con reanudación, `/cuenta` autenticada y recuperación de contraseña por WhatsApp. |
 
 ## Pendientes operativos
@@ -264,6 +284,8 @@ código.
 | Botones de opciones IA | Implementado | Probar en un teléfono real (`hola` o `#botones`) y revisar `/health` (`lastButtonFormat`, `pendingOptions`, `lastAckAt`). Si WhatsApp descarta botones en número personal, el worker usa encuesta o texto numerado. |
 | Rotación de `ADMIN_PASSWORD` | Recomendado | Las credenciales viejas estuvieron en archivos del repo (ver seguridad). |
 | Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
+| Deploy del worker en Render | Pendiente | Render sigue en `868c85f` (sin `mostrar_opciones`); hacer Manual Deploy → Deploy latest commit (`4bd2906`) y confirmar `/health` (`version: "2026-12-options-version"`, `pendingOptions`). |
+| Logos y negocios del mapa | Por cargar | La base tiene 279 lugares (POIs y comercios con coordenadas); faltan logos, horarios y teléfonos reales de los negocios y validarlo en calle con un conductor nuevo. |
 
 ## Qué no tocar sin pedido explícito
 
