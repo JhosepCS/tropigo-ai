@@ -264,13 +264,13 @@ export function CuentaClient({
               <span className="hidden sm:inline">{backLink.label}</span>
             </Link>
 
-            <Link
+            <a
               href="/api/auth/logout"
               className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Cerrar Sesión</span>
-            </Link>
+            </a>
           </div>
         </div>
       </header>

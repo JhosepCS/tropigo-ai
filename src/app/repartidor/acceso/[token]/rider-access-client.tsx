@@ -11,6 +11,7 @@ import {
   Clock3,
   History,
   Loader2,
+  Map as MapIcon,
   MapPin,
   Navigation,
   Package,
@@ -29,6 +30,7 @@ import {
   IVIRGARZAMA_CENTER,
   IvirgarzamaInteractiveMap,
 } from "@/components/map/ivirgarzama-map";
+import { PlacesDirectory } from "@/components/map/places-directory";
 import type { AccessRide } from "@/lib/rides/access";
 
 /**
@@ -100,7 +102,7 @@ type WeekDay = {
   count: number;
 };
 
-type Tab = "radar" | "curso" | "ganancias" | "perfil";
+type Tab = "radar" | "curso" | "ganancias" | "mapa" | "perfil";
 
 const DAILY_GOAL = 10;
 
@@ -2178,11 +2180,21 @@ export function RiderAccessClient({
         </div>
       )}
 
+      {tab === "mapa" && (
+        <PlacesDirectory
+          apiBase={`/api/repartidor/acceso/${encodeURIComponent(
+            token
+          )}/places`}
+          title="Mapa orientativo de Ivirgarzama"
+          subtitle="Negocios, mercados y puntos de referencia del pueblo para llegar rápido a cada pedido."
+        />
+      )}
+
       <nav
         aria-label="Navegación del repartidor"
         className="fixed bottom-0 left-1/2 z-40 w-full max-w-2xl -translate-x-1/2 border-t border-[#EDE4D7] bg-white px-2 pb-[calc(0.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-[0_-4px_16px_rgba(64,43,66,0.06)]"
       >
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {[
             {
               id: "radar" as Tab,
@@ -2200,6 +2212,12 @@ export function RiderAccessClient({
               id: "ganancias" as Tab,
               label: "Ganancias",
               icon: Wallet,
+              badge: 0,
+            },
+            {
+              id: "mapa" as Tab,
+              label: "Mapa",
+              icon: MapIcon,
               badge: 0,
             },
             {

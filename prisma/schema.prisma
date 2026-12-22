@@ -1142,3 +1142,37 @@ model LoyaltyPrizeClaim {
   @@index([customerId, status])
   @@index([expiresAt])
 }
+
+// =================================================================
+// 8. MAPA ORIENTATIVO DE IVIRGARZAMA (DIRECTORIO DE NEGOCIOS)
+// =================================================================
+
+model MapPlace {
+  id               String   @id @default(cuid())
+  name             String
+  // TIENDA, RESTAURANTE, MERCADO, HOSPITAL, HOTEL, EDUCACION,
+  // TERMINAL, RESIDENCIAL, CALLE, GENERAL.
+  category         String   @default("TIENDA")
+  description      String?
+  address          String?
+  phone            String?
+  // URL pública o data URL comprimida (el endpoint público de logos la sirve).
+  logoUrl          String?
+  latitude         Float
+  longitude        Float
+  // JSON con los 7 días: [{ d, o, c, x }] (d: 0=Domingo..6=Sábado,
+  // o/c: "HH:MM", x: cerrado).
+  hoursJson        String?
+  isActive         Boolean  @default(true)
+  isVerified       Boolean  @default(false)
+  // BASE (importado de zonas), MERCHANT, RIDER o STAFF.
+  source           String   @default("RIDER")
+  createdByRiderId String?
+  createdByUserId  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([isActive, category])
+  @@index([latitude, longitude])
+  @@index([name])
+}

@@ -127,13 +127,13 @@ export default async function RepartidorLayout({
               <User className="w-4 h-4" />
             </Link>
 
-            <Link
+            <a
               href="/api/auth/logout"
               title="Cerrar sesión"
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
             >
               <LogOut className="w-4 h-4" />
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -170,6 +170,13 @@ export default async function RepartidorLayout({
             >
               <DollarSign className="w-4 h-4 text-slate-500" />
               <span>Ganancias en Bs.</span>
+            </Link>
+            <Link
+              href="/repartidor/mapa"
+              className="py-3 flex items-center gap-2 hover:text-emerald-700 transition-colors"
+            >
+              <MapPin className="w-4 h-4 text-slate-500" />
+              <span>Mapa orientativo</span>
             </Link>
           </div>
         </div>
@@ -210,6 +217,14 @@ export default async function RepartidorLayout({
             )}
           </div>
           <span className="text-[10px]">Carreras</span>
+        </Link>
+
+        <Link
+          href="/repartidor/mapa"
+          className="flex flex-col items-center gap-1 py-1 px-3 text-slate-500 hover:text-emerald-700 font-medium"
+        >
+          <MapPin className="w-5 h-5" />
+          <span className="text-[10px]">Mapa</span>
         </Link>
 
         <Link

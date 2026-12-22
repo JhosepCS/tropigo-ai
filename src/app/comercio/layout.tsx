@@ -116,13 +116,13 @@ export default async function ComercioLayout({
               <User className="w-4 h-4" />
             </Link>
 
-            <Link
+            <a
               href="/api/auth/logout"
               title="Cerrar sesión"
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
             >
               <LogOut className="w-4 h-4" />
-            </Link>
+            </a>
           </div>
         </div>
       </header>

@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Gift,
   LayoutDashboard,
+  Map,
   MapPin,
   MessageSquare,
   Plug,
@@ -178,6 +179,21 @@ export const CRM_SECTIONS: CrmSection[] = [
     ],
     tip: "Si una zona no aparece, revisa que esté activa y con coordenadas válidas.",
     icon: MapPin,
+    group: "Negocio y logística",
+  },
+  {
+    href: "/dashboard/mapa",
+    name: "Mapa & Directorio",
+    title: "Mapa y Directorio de Ivirgarzama",
+    description:
+      "Directorio orientativo de negocios, mercados y puntos de referencia con ubicación, logo, horarios, teléfono y estado de verificación.",
+    steps: [
+      "Busca por nombre o filtra por categoría (mercados, tiendas, comida, salud…).",
+      "Toca un marcador para revisar su ficha o corregir sus datos y ubicación.",
+      "Usa Registrar para dar de alta un negocio nuevo marcando el punto en el mapa.",
+    ],
+    tip: "Los lugares que registran los conductores quedan sin verificar hasta que la central los revise.",
+    icon: Map,
     group: "Negocio y logística",
   },
   {
