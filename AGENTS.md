@@ -142,13 +142,29 @@ sigue siendo el código y `docs/` (ver `docs/segundo-cerebro.md`).
 
 ## Pendientes operativos (diciembre 2026)
 
+- **Worker en Render y QR:** Render sigue en `868c85f` (`version:
+  "2026-12-qr-version"`, `baileysConnected: false`). Hacer Manual Deploy →
+  Deploy latest commit, confirmar `/health` (`version:
+  "2026-12-options-version"`, `pendingOptions`) y escanear el QR con el
+  teléfono del `57770679` usando `npm run qr:page` (lee el QR de Supabase).
 - **GPS real del rider:** el rider demo sigue con coordenadas `null`. Se activa
-  desde un teléfono con la APK, permisos concedidos y “Entrar en línea y
-  compartir GPS”. No se puede activar en remoto.
+  desde un teléfono con la APK release `1.3`, permisos concedidos y “Entrar en
+  línea y compartir GPS”. No se puede activar en remoto.
 - **Render Auto-Deploy:** confirmar que quede activado; varios commits no se
-  desplegaron solos y el deploy se hizo manual.
-- **Seguridad:** rotar `ADMIN_PASSWORD` si el repositorio estuvo público; las
-  credenciales viejas quedaron en el historial de Git.
-- **Meta Cloud API:** cargar credenciales oficiales para dejar Baileys como
-  respaldo, no como modo principal.
-- **APK de producción:** hoy se firma con el keystore de debug.
+  desplegaron solos y el deploy se hizo manual. Vercel sí despliega solo al
+  push a `main`.
+- **Seguridad:** `ADMIN_PASSWORD` fue rotada el 2026-12-22 en BD y `.env`
+  local (contraseña fuera del repo, 130 sesiones cerradas); falta actualizar
+  la variable de Vercel (solo seed, sin efecto en runtime). `WORKER_SECRET`
+  local está vacío; en producción debe coincidir en Render y Vercel. No
+  guardar secretos en docs ni bóveda.
+- **Play Store:** AAB/APK `1.3` (`versionCode 4`) firmados con upload key
+  fuera del repo y `assetlinks.json` actualizado. Falta subir el AAB a Play
+  Console y agregar la huella SHA-256 de Play App Signing.
+- **Brevo SMTP y Google OAuth:** el código está listo; faltan cuentas y
+  habilitar los proveedores en Supabase (`docs/operaciones/correo-y-google.md`).
+- **Meta Cloud API:** cargar credenciales oficiales cuando exista empresa
+  verificada; Baileys queda como respaldo.
+- **Cola de excepciones:** vacía (15 pedidos demo `RECIBIDO` cerrados vía API
+  con historial). Quedan 7 pedidos demo antiguos activos en otros estados, sin
+  tocar; confirmar si se cancelan.

@@ -284,6 +284,7 @@ código.
 | `0291f13` | Opciones interactivas de WhatsApp (`mostrar_opciones`) y accesos separados `/login` (clientes) vs `/crm/login` (CRM). |
 | `09e29e1` | Catálogo como invitado, login al accionar con reanudación, `/cuenta` autenticada y recuperación de contraseña por WhatsApp. |
 | `0c732c9` | Mapa: filtros “Solo ver” (Restaurantes 30 / Farmacias 20 / Licorerías 5), caché local + SSR para baja señal, CSS Leaflet local sin unpkg, carga dinámica y selector de ubicación del cliente estilo Google Maps en `/pedir`. |
+| `df079c1` | Operaciones: rotación de `ADMIN_PASSWORD` (130 sesiones cerradas), cierre de los 15 pedidos en cola de excepciones, APK/AAB release `1.3` firmados con upload key, `assetlinks.json` con huella de release y `public/tropigo.apk` actualizado. |
 
 ## Pendientes operativos
 
@@ -302,7 +303,9 @@ código.
 | Rotación de `ADMIN_PASSWORD` | Rotada (2026-12-22) | Contraseña nueva en `.env` local y archivo seguro fuera del repo; 130 sesiones de admin cerradas y login verificado en producción. La variable de Vercel (solo seed, sin efecto en runtime) sigue con el valor anterior: actualizarla cuando haya acceso a Vercel. |
 | Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
 | Deploy del worker en Render | Pendiente | Render sigue en `868c85f` (sin `mostrar_opciones`); hacer Manual Deploy → Deploy latest commit y confirmar `/health` (`version: "2026-12-options-version"`, `pendingOptions`). |
-| Cola de excepciones | Resuelta (0 pendientes) | Los 15 pedidos `RECIBIDO` sin confirmación (14 antiguos + 1 de prueba interno) se cancelaron vía API con historial; la cola quedó vacía. |
+| Cola de excepciones | Resuelta (0 pendientes) | Los 15 pedidos `RECIBIDO` sin confirmación (14 antiguos + 1 de prueba interno) se cancelaron vía API con historial; la cola quedó vacía, sin ofertas `PENDING` huérfanas. |
+| Pedidos demo activos | Sin tocar | 7 pedidos de comercios demo en `EN_PREPARACION`/`ASIGNADO`/`EN_CAMINO` (`TRP-1041`, `1051`, `1052`, `1054`, `1055`, `1056`, `1066`); no están en la cola de excepciones. Confirmar si se cancelan. |
+| `WORKER_SECRET` local | Vacío | `.env` local no tiene `WORKER_SECRET`; `npm run qr:page` lee `Channel.qrCode` de Supabase y no lo necesita, pero probar envíos desde local requiere copiar el valor de Render/Vercel por canal seguro. En producción debe ser idéntico en Render y Vercel. |
 | Logos y negocios del mapa | Por cargar | La base tiene 279 lugares (POIs y comercios con coordenadas); faltan logos, horarios y teléfonos reales de los negocios y validarlo en calle con un conductor nuevo. |
 
 ## Qué no tocar sin pedido explícito
