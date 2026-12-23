@@ -11,6 +11,8 @@ import { getAppUrl } from "@/lib/app-url";
 import { calcularDistanciaLineaRectaKm } from "@/lib/geo/distance";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getSession } from "@/lib/auth/session";
+import { formatBoliviaDateTime, parseScheduledAt } from "@/lib/scheduling/bolivia";
+import { generateFourDigitPin, generateOpaqueToken } from "@/lib/security/pins";
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -30,6 +32,9 @@ export async function POST(req: NextRequest) {
       destLat: rawDestLat,
       destLng: rawDestLng,
       passengerNotes,
+      scheduledFor: rawScheduledFor,
+      tipAmount: rawTipAmount,
+      stops: rawStops,
     } = body;
 
     if (!passengerPhone || !originAddress || !destinationAddress) {
@@ -37,6 +42,34 @@ export async function POST(req: NextRequest) {
         { error: "Datos incompletos para solicitar mototaxi" },
         { status: 400 }
       );
+    }
+
+    const schedule = parseScheduledAt(rawScheduledFor);
+    if (!schedule.ok) {
+      return NextResponse.json({ error: schedule.error }, { status: 400 });
+    }
+    const scheduledFor = schedule.date;
+
+    const tipAmount =
+      Math.round(Math.max(0, Math.min(50, Number(rawTipAmount) || 0)) * 2) / 2;
+
+    // Hasta 2 paradas intermedias; son informativas para el conductor y no
+    // cambian la tarifa ya cotizada.
+    let stops: Array<{ address: string; lat?: number; lng?: number }> = [];
+    if (Array.isArray(rawStops)) {
+      stops = rawStops
+        .slice(0, 2)
+        .map((stop: Record<string, unknown>) => {
+          const address = String(stop?.address || "").trim().slice(0, 160);
+          const latRaw = Number(stop?.lat);
+          const lngRaw = Number(stop?.lng);
+          return {
+            address,
+            ...(Number.isFinite(latRaw) && stop?.lat != null ? { lat: latRaw } : {}),
+            ...(Number.isFinite(lngRaw) && stop?.lng != null ? { lng: lngRaw } : {}),
+          };
+        })
+        .filter((stop: { address: string }) => stop.address.length >= 3);
     }
 
     const rideWindowMs = 10 * 60 * 1000;
@@ -74,6 +107,15 @@ export async function POST(req: NextRequest) {
           code: "UNAUTHORIZED",
         },
         { status: 401 }
+      );
+    }
+    if (session.role !== "CUSTOMER" || !session.customerId) {
+      return NextResponse.json(
+        {
+          error: "Los viajes se solicitan con una cuenta de cliente.",
+          code: "CUSTOMER_ONLY",
+        },
+        { status: 403 }
       );
     }
 
@@ -131,34 +173,37 @@ export async function POST(req: NextRequest) {
     }
 
     // 1. Obtener o crear cliente
+    // 1. Cliente de la sesión: el viaje siempre pertenece a la cuenta
+    //    autenticada (no se elige cliente por el teléfono del cuerpo).
     let customer = await prisma.customer.findUnique({
-      where: { phone: passengerPhone },
+      where: { id: session.customerId },
     });
 
     if (!customer) {
-      customer = await prisma.customer.create({
-        data: {
-          phone: passengerPhone,
-          name: passengerName,
-          defaultAddress: originAddress,
-          totalRides: 1,
+      return NextResponse.json(
+        {
+          error: "Tu sesión de cliente expiró. Ingresa de nuevo para pedir tu viaje.",
+          code: "CUSTOMER",
         },
-      });
-    } else {
-      customer = await prisma.customer.update({
-        where: { id: customer.id },
-        data: {
-          name: passengerName || customer.name,
-          totalRides: { increment: 1 },
-        },
-      });
+        { status: 401 }
+      );
     }
+
+    customer = await prisma.customer.update({
+      where: { id: customer.id },
+      data: {
+        name: String(passengerName || customer.name || "").slice(0, 80) || customer.name,
+        totalRides: { increment: 1 },
+      },
+    });
 
     // 2. Generar correlativo VIAJE-XXXX
     const count = await prisma.rideTrip.count();
     const tripNumber = `VIAJE-${2000 + count + 1}`;
 
     // 3. Crear carrera en base de datos y aplicar el premio pendiente.
+    const boardingPin = generateFourDigitPin();
+    const sharedToken = generateOpaqueToken();
     const { trip, prize } = await prisma.$transaction(async (tx) => {
       const created = await tx.rideTrip.create({
         data: {
@@ -176,6 +221,11 @@ export async function POST(req: NextRequest) {
           destLng: parsedDestLng,
           distanceKm,
           passengerNotes: passengerNotes ? String(passengerNotes).slice(0, 300) : null,
+          scheduledFor,
+          boardingPin,
+          sharedToken,
+          tipAmount,
+          stopsJson: stops.length ? JSON.stringify(stops) : null,
           fareAmount: computedFare,
           status: "SOLICITADO",
           paymentMethod: "EFECTIVO",
@@ -246,6 +296,14 @@ export async function POST(req: NextRequest) {
       prizePriority: prize?.priority || false,
       vehicleType: normalizedVehicle,
       destinationZone: destinationZone.zone?.name || null,
+      scheduledFor: scheduledFor ? scheduledFor.toISOString() : null,
+      scheduledLabel: scheduledFor ? formatBoliviaDateTime(scheduledFor) : null,
+      tipAmount,
+      stops,
+      // El PIN de abordaje y el enlace para compartir solo se devuelven al
+      // pasajero autenticado que creó la carrera.
+      boardingPin,
+      shareUrl: `${getAppUrl()}/compartir/${sharedToken}`,
       urlSeguimiento: `${getAppUrl()}/seguimiento/${trip.id}`,
       urlPago: `${getAppUrl()}/pagar/${trip.id}`,
     });

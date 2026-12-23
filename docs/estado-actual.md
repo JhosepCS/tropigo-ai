@@ -8,7 +8,7 @@ código.
 
 | Superficie | Ruta | Usuario |
 |---|---|---|
-| App cliente (APK/PWA) | `/pedir`, `/seguimiento/[id]`, `/fidelidad/[code]`, `/pagar/[id]` | Cliente final |
+| App cliente (APK/PWA) | `/pedir`, `/seguimiento/[id]`, `/compartir/[token]`, `/regalo/[token]`, `/seguridad`, `/fidelidad/[code]`, `/pagar/[id]` | Cliente final |
 | Portal de trabajadores | `/trabajadores` | Rider y comercio |
 | Panel del rider | `/repartidor/acceso/[token]`, `/repartidor/mapa` | Rider |
 | Mapa y directorio (CRM) | `/dashboard/mapa` | Admin y operadores |
@@ -73,6 +73,49 @@ código.
   Bolivia.
 - Tarifas de mototaxi y torito configurables desde **Ajustes** (mínimo 10 Bs.).
 - Descuento por premio de fidelidad aplicado a la carrera.
+
+### Confianza, programación y logística
+
+- **Pedidos programados:** el cliente elige "Ahora" o "Programar" (hora de
+  Bolivia, `datetime-local`; ventana de 20 minutos a 14 días). El pedido nace
+  en estado `PROGRAMADO`, no avisa a cocina y el tick de despacho lo activa a
+  `RECIBIDO` cuando faltan 20 minutos (`isOrderDueForActivation`), notificando
+  a cliente y comercio. `PROGRAMADO` también puede cancelarse.
+- **Regalo:** el pedido puede marcarse como regalo con nombre, WhatsApp y
+  mensaje opcional para quien recibe. Se genera un enlace privado
+  `/regalo/[token]` (`recipientToken`) y un enlace de solo lectura para
+  seguimiento `/compartir/[token]` (`shareToken` en pedidos, `sharedToken` en
+  carreras) que oculta el teléfono del rider y nunca expone PIN.
+  Confirmar o rechazar el regalo queda en el historial; rechazarlo **no**
+  cancela el pedido automáticamente (lo revisa el equipo).
+- **PIN de entrega y de abordaje:** la app genera PIN de 4 dígitos (comparación
+  en tiempo constante). El rider debe dictarlo en su panel para marcar
+  `ENTREGADO` (pedido) o iniciar la carrera (`EN_CURSO`), con rate limit y
+  bloqueo también en las rutas legadas con sesión. El PIN solo se muestra al
+  cliente autenticado en su app; nunca en tracking público, enlaces compartidos
+  ni panel del rider (allí solo el indicador `requiresDeliveryPin` /
+  `requiresBoardingPin`). Staff del CRM puede resolver excepciones sin PIN.
+- **Propina:** informativa, en efectivo y aparte del total (0–50 Bs, redondeo
+  0.5); se muestra al rider y al comercio, nunca altera la cotización.
+- **Viajes programados y paradas:** hasta 2 paradas intermedias informativas
+  (`RideTrip.stopsJson`, no cambian la tarifa). Las carreras programadas se
+  ofrecen a los conductores desde 30 minutos antes (`RIDE_OFFER_LEAD_MINUTES`);
+  el inicio del viaje se bloquea si faltan más de 20 minutos. El panel del
+  rider muestra PIN de abordaje, propina, paradas y programación.
+- **Seguridad del cliente (`/seguridad`):** servicios activos, botón SOS o
+  reporte de incidente con geolocalización opcional ligado a un pedido/viaje
+  propio (`SafetyAlert`), hasta 3 contactos de confianza (`TrustedContact`) y
+  últimas alertas. El CRM tiene `/dashboard/seguridad` (detalle, contacto del
+  cliente/rider y cambio `EN_ATENCION`/`RESUELTA`) y `/dashboard/logistica`
+  (demanda por zonas, horas pico y próximos programados).
+- **Migración:** `20261222120000_yango_logistics_safety` (aditiva; tablas
+  nuevas con RLS y `REVOKE ALL`). APIs: `/api/app/safety/*`,
+  `/api/crm/safety/alerts/[id]`, `/api/public/compartir/[token]`,
+  `/api/public/regalo/[token]`.
+- **Referencias:** los patrones de producto/UX se inspiraron en capturas de
+  PedidosYa y Yango analizadas en `docs/analisis-referencia.md`, sin copiar
+  marca, colores ni textos; los hallazgos están en la bóveda
+  (`03 UX/Hallazgos PedidosYa.md`).
 
 ### Mapa orientativo de Ivirgarzama
 

@@ -1,4 +1,12 @@
 import { prisma } from "../prisma";
+import {
+  ORDER_ACTIVATION_LEAD_MINUTES,
+  formatBoliviaDateTime,
+} from "../scheduling/bolivia";
+import {
+  notifyMerchantNewOrder,
+  sendOrderStatusNotification,
+} from "../whatsapp/notifications";
 
 /**
  * Despacho automático de pedidos de delivery.
@@ -26,6 +34,7 @@ export interface DispatchTickResult {
   noRiders: number;
   escalated: number;
   merchantEscalated: number;
+  scheduledActivated: number;
 }
 
 export interface OfferResult {
@@ -161,7 +170,70 @@ export async function runDispatchTick(
     noRiders: 0,
     escalated: 0,
     merchantEscalated: 0,
+    scheduledActivated: 0,
   };
+
+  // 0. Activar pedidos PROGRAMADO cuando llega su hora (con margen de cocina).
+  //    Pasan a RECIBIDO y desde ese momento entran al flujo normal de despacho.
+  const activationCutoff = new Date(
+    now.getTime() + ORDER_ACTIVATION_LEAD_MINUTES * 60_000
+  );
+  const dueScheduled = await prisma.order.findMany({
+    where: {
+      status: "PROGRAMADO",
+      scheduledFor: { not: null, lte: activationCutoff },
+    },
+    orderBy: { scheduledFor: "asc" },
+    take: 25,
+    select: { id: true, orderNumber: true, scheduledFor: true },
+  });
+
+  for (const scheduled of dueScheduled) {
+    const activated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.order.updateMany({
+        where: {
+          id: scheduled.id,
+          status: "PROGRAMADO",
+          scheduledFor: { not: null, lte: activationCutoff },
+        },
+        data: { status: "RECIBIDO" },
+      });
+      if (claimed.count !== 1) return false;
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: scheduled.id,
+          fromStatus: "PROGRAMADO",
+          toStatus: "RECIBIDO",
+          comment: `Pedido programado activado para ${
+            scheduled.scheduledFor
+              ? formatBoliviaDateTime(scheduled.scheduledFor)
+              : "su horario"
+          }`,
+        },
+      });
+      await tx.activityLog.create({
+        data: {
+          action: "SCHEDULED_ORDER_ACTIVATED",
+          entityName: "Order",
+          entityId: scheduled.id,
+          provider: "dispatch",
+          channel: "system",
+          status: "success",
+          detailsJson: JSON.stringify({
+            orderNumber: scheduled.orderNumber,
+            scheduledFor: scheduled.scheduledFor?.toISOString() || null,
+          }),
+        },
+      });
+      return true;
+    });
+
+    if (!activated) continue;
+    result.scheduledActivated += 1;
+    sendOrderStatusNotification(scheduled.id, "RECIBIDO").catch(() => {});
+    notifyMerchantNewOrder(scheduled.id).catch(() => {});
+  }
 
   // 1. Vencer ofertas que ya expiraron.
   const expiring = await prisma.orderOffer.findMany({

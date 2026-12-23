@@ -4,13 +4,17 @@ import { prisma } from "@/lib/prisma";
 import {
   confirmAndCreateOrder,
   createOrderQuote,
-  findOrCreateCustomerByPhone,
   normalizeCustomerPhone,
 } from "@/lib/orders/order-service";
 import { sendOrderStatusNotification } from "@/lib/whatsapp/notifications";
 import { getAppUrl } from "@/lib/app-url";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import { getSession } from "@/lib/auth/session";
+import { parseScheduledAt, formatBoliviaDateTime } from "@/lib/scheduling/bolivia";
+import {
+  generateFourDigitPin,
+  generateOpaqueToken,
+} from "@/lib/security/pins";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +59,13 @@ const BodySchema = z.object({
   paymentMethod: z.string().max(40).optional().nullable(),
   notes: z.string().max(500).optional().nullable(),
   clientRequestId: z.string().min(8, "Falta la clave de reintento.").max(100),
+  scheduledFor: z.string().max(40).optional().nullable(),
+  isGift: z.boolean().optional(),
+  giftMessage: z.string().max(200).optional().nullable(),
+  recipientName: z.string().max(80).optional().nullable(),
+  recipientPhone: z.string().max(20).optional().nullable(),
+  requireDeliveryPin: z.boolean().optional(),
+  tipAmount: z.number().min(0).max(50).optional(),
 });
 
 type OrderForResponse = {
@@ -71,6 +82,17 @@ type OrderForResponse = {
   referencePoint: string | null;
   distanceKm: number | null;
   createdAt: Date;
+  scheduledFor: Date | null;
+  isGift: boolean;
+  giftMessage: string | null;
+  recipientName: string | null;
+  recipientPhone: string | null;
+  recipientToken: string | null;
+  deliveryPin: string | null;
+  shareToken: string | null;
+  tipAmount: number;
+  recipientConfirmedAt: Date | null;
+  recipientDeclinedAt: Date | null;
   merchant: { name: string } | null;
   items?: Array<{
     productName: string;
@@ -82,6 +104,12 @@ type OrderForResponse = {
 
 function orderResponse(order: OrderForResponse, duplicate: boolean) {
   const appUrl = getAppUrl();
+  const statusLabel =
+    order.status === "RECIBIDO"
+      ? "Recibido, enviado a cocina"
+      : order.status === "PROGRAMADO" && order.scheduledFor
+        ? `Programado para ${formatBoliviaDateTime(order.scheduledFor)}`
+        : order.status;
   return {
     success: true as const,
     duplicate,
@@ -89,10 +117,7 @@ function orderResponse(order: OrderForResponse, duplicate: boolean) {
       id: order.id,
       orderNumber: order.orderNumber,
       status: order.status,
-      statusLabel:
-        order.status === "RECIBIDO"
-          ? "Recibido, enviado a cocina"
-          : order.status,
+      statusLabel,
       merchantName: order.merchant?.name?.replace(/^\[DEMO\]\s*/i, "") || "TropiGO",
       subtotal: order.subtotal,
       deliveryFee: order.deliveryFee,
@@ -104,6 +129,20 @@ function orderResponse(order: OrderForResponse, duplicate: boolean) {
       referencePoint: order.referencePoint,
       distanceKm: order.distanceKm,
       createdAt: order.createdAt.toISOString(),
+      scheduledFor: order.scheduledFor?.toISOString() || null,
+      isGift: order.isGift,
+      giftMessage: order.giftMessage,
+      recipientName: order.recipientName,
+      recipientPhone: order.recipientPhone,
+      recipientConfirmedAt: order.recipientConfirmedAt?.toISOString() || null,
+      recipientDeclinedAt: order.recipientDeclinedAt?.toISOString() || null,
+      // El PIN solo viaja al cliente autenticado que creó el pedido.
+      deliveryPin: order.deliveryPin,
+      tipAmount: order.tipAmount,
+      shareUrl: order.shareToken ? `${appUrl}/compartir/${order.shareToken}` : null,
+      recipientUrl: order.recipientToken
+        ? `${appUrl}/regalo/${order.recipientToken}`
+        : null,
       trackingUrl: `${appUrl}/seguimiento/${order.id}`,
       paymentUrl: `${appUrl}/pagar/${order.id}`,
       items: (order.items || []).map((item) => ({
@@ -161,6 +200,16 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+    if (session.role !== "CUSTOMER" || !session.customerId) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Los pedidos se registran con una cuenta de cliente.",
+          code: "CUSTOMER_ONLY",
+        },
+        { status: 403 }
+      );
+    }
 
     const raw = await req.json().catch(() => null);
     const parsed = BodySchema.safeParse(raw);
@@ -179,6 +228,55 @@ export async function POST(req: NextRequest) {
     const body = parsed.data;
     clientRequestId = body.clientRequestId;
 
+    const schedule = parseScheduledAt(body.scheduledFor);
+    if (!schedule.ok) {
+      return NextResponse.json(
+        { success: false, error: schedule.error, code: "INVALID_SCHEDULE" },
+        { status: 400 }
+      );
+    }
+    const scheduledFor = schedule.date;
+
+    const isGift = body.isGift === true;
+    let recipientName: string | null = null;
+    let recipientPhone: string | null = null;
+    let recipientToken: string | null = null;
+    if (isGift) {
+      recipientName = String(body.recipientName || "").trim().slice(0, 80);
+      if (recipientName.length < 2) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Escribe el nombre de la persona que recibe el regalo.",
+            code: "INVALID_GIFT",
+          },
+          { status: 400 }
+        );
+      }
+      const parsedRecipient = normalizeCustomerPhone(body.recipientPhone || "");
+      const recipientDigits = parsedRecipient.e164.replace(/^\+591/, "");
+      if (!/^\d{7,8}$/.test(recipientDigits)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              "El WhatsApp del destinatario no es válido. Usa 8 dígitos (ej: 71234567).",
+            code: "INVALID_GIFT",
+          },
+          { status: 400 }
+        );
+      }
+      recipientPhone = parsedRecipient.e164;
+      recipientToken = generateOpaqueToken();
+    }
+
+    // La propina es un registro informativo (se paga aparte al repartidor);
+    // nunca altera el total recalculado del pedido.
+    const tipAmount =
+      Math.round(Math.max(0, Math.min(50, Number(body.tipAmount) || 0)) * 2) / 2;
+    const deliveryPin = body.requireDeliveryPin ? generateFourDigitPin() : null;
+    const shareToken = generateOpaqueToken();
+
     const { e164 } = normalizeCustomerPhone(body.customer.phone);
     if (!e164) {
       return NextResponse.json(
@@ -195,7 +293,10 @@ export async function POST(req: NextRequest) {
     //    el mismo pedido y no se duplica el cliente.
     const [existing, customer] = await Promise.all([
       findExistingOrder(clientRequestId),
-      findOrCreateCustomerByPhone(e164, body.customer.name),
+      prisma.customer.findUnique({
+        where: { id: session.customerId },
+        select: { id: true, name: true, phone: true },
+      }),
     ]);
     if (existing) {
       return NextResponse.json(orderResponse(existing, true));
@@ -203,8 +304,12 @@ export async function POST(req: NextRequest) {
 
     if (!customer) {
       return NextResponse.json(
-        { success: false, error: "No se pudo identificar al cliente.", code: "CUSTOMER" },
-        { status: 400 }
+        {
+          success: false,
+          error: "Tu sesión de cliente expiró. Ingresa de nuevo para continuar.",
+          code: "CUSTOMER",
+        },
+        { status: 401 }
       );
     }
 
@@ -342,6 +447,17 @@ export async function POST(req: NextRequest) {
         quoteId: quote.quoteId,
         clientRequestId,
         customerNotes: body.notes || undefined,
+        extras: {
+          scheduledFor,
+          isGift,
+          giftMessage: isGift ? body.giftMessage?.trim() || null : null,
+          recipientName,
+          recipientPhone,
+          recipientToken,
+          deliveryPin,
+          shareToken,
+          tipAmount,
+        },
       },
       {
         customerId: customer.id,
@@ -378,7 +494,10 @@ export async function POST(req: NextRequest) {
     }
 
     // 6. Aviso de estado por WhatsApp (no bloquea ni puede tumbar el pedido).
-    sendOrderStatusNotification(order.id, "RECIBIDO").catch(() => {});
+    //    Los pedidos programados avisan recién cuando el tick los activa.
+    if (order.status !== "PROGRAMADO") {
+      sendOrderStatusNotification(order.id, "RECIBIDO").catch(() => {});
+    }
 
     return NextResponse.json(orderResponse(order, false), { status: 201 });
   } catch (error: any) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { accessRideSelect, serializeAccessRide } from "@/lib/rides/access";
 import { rideMatchesRiderVehicle } from "@/lib/rides/vehicle";
+import { RIDE_OFFER_LEAD_MINUTES } from "@/lib/scheduling/bolivia";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,9 @@ export async function GET(
   }
 
   const now = new Date();
+  const rideOfferCutoff = new Date(
+    now.getTime() + RIDE_OFFER_LEAD_MINUTES * 60_000
+  );
 
   const [assignedOrders, offeredOrders, myRides, offerRides] = await Promise.all([
     prisma.order.findMany({
@@ -99,10 +103,18 @@ export async function GET(
       select: accessRideSelect,
       orderBy: { createdAt: "asc" },
     }),
-    // Ofertas libres: solo si el conductor está libre y su vehículo coincide.
+    // Ofertas libres: solo si el conductor está libre, su vehículo coincide y
+    // la carrera no está programada para más allá de la ventana de oferta.
     rider.isAvailable
       ? prisma.rideTrip.findMany({
-          where: { status: "SOLICITADO", assignedRiderId: null },
+          where: {
+            status: "SOLICITADO",
+            assignedRiderId: null,
+            OR: [
+              { scheduledFor: null },
+              { scheduledFor: { lte: rideOfferCutoff } },
+            ],
+          },
           select: accessRideSelect,
           orderBy: { createdAt: "asc" },
           take: 20,
@@ -135,6 +147,11 @@ export async function GET(
     paymentStatus: order.paymentStatus,
     riderAcceptedAt: order.riderAcceptedAt?.toISOString() || null,
     riderArrivedAt: order.riderArrivedAt?.toISOString() || null,
+    scheduledFor: order.scheduledFor?.toISOString() || null,
+    isGift: order.isGift,
+    recipientName: order.isGift ? order.recipientName : null,
+    tipAmount: order.tipAmount,
+    requiresDeliveryPin: Boolean(order.deliveryPin),
     customerName: order.customer?.name || "Cliente",
     customerPhone: order.customer?.phone || null,
     merchantName: order.merchant?.name || "Comercio",

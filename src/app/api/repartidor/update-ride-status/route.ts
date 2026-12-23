@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, assertRiderTripAccess, UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
 import { awardLoyaltyOnRideCompletionById, restoreRidePrizeOnCancellation } from "@/lib/loyalty/service";
 import { notifyCustomerRideStatus } from "@/lib/whatsapp/notifications";
+import { verifyPin } from "@/lib/security/pins";
 
 const RIDE_STATUSES = [
   "CONDUCTOR_ASIGNADO",
@@ -14,7 +15,8 @@ const RIDE_STATUSES = [
 export async function POST(req: NextRequest) {
   try {
     const session = await requireAuth();
-    const { rideId, status } = await req.json();
+    const body = await req.json();
+    const { rideId, status } = body;
 
     if (!rideId || !status) {
       return NextResponse.json({ error: "Faltan parámetros requeridos" }, { status: 400 });
@@ -31,6 +33,30 @@ export async function POST(req: NextRequest) {
       where: { id: session.userId },
       include: { riderProfile: true },
     });
+
+    // Defensa en profundidad: un rider con sesión también debe dictar el PIN de
+    // abordaje para iniciar el viaje. Staff (ADMIN/OPERATOR) puede resolver
+    // excepciones desde el CRM sin PIN.
+    const isRiderSession = Boolean(userWithRider?.riderProfile);
+    if (status === "EN_CURSO" && isRiderSession) {
+      const pinTarget = await prisma.rideTrip.findUnique({
+        where: { id: rideId },
+        select: { boardingPin: true },
+      });
+      const rawPin =
+        typeof body?.pin === "string" || typeof body?.pin === "number"
+          ? String(body.pin)
+          : "";
+      if (pinTarget?.boardingPin && !verifyPin(rawPin, pinTarget.boardingPin)) {
+        return NextResponse.json(
+          {
+            error:
+              "PIN de abordaje incorrecto. Pídeselo al pasajero antes de iniciar el viaje.",
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     const updateData: any = { status };
     if (userWithRider?.riderProfile) {

@@ -84,6 +84,7 @@ model User {
   handoffs              HandoffHistory[]     @relation("OperatorHandoffs")
   statusChanges         OrderStatusHistory[]
   verifiedPayments      PaymentRecord[]      @relation("PaymentVerifier")
+  attendedSafetyAlerts  SafetyAlert[]        @relation("SafetyAlertAttendedBy")
 
   @@index([role, status])
 }
@@ -165,6 +166,8 @@ model Customer {
   appointments          Appointment[]
   loyaltyEvents         LoyaltyEvent[]
   loyaltyPrizeClaims    LoyaltyPrizeClaim[]
+  trustedContacts       TrustedContact[]
+  safetyAlerts          SafetyAlert[]
 
   @@index([phone])
   @@index([userId])
@@ -442,6 +445,24 @@ model Order {
   dispatchVersion      Int           @default(0)
   dispatchEscalatedAt  DateTime?
   dispatchException    String?
+  // Programación, regalos y seguridad de entrega (inspirado en PedidosYa/Yango).
+  // PROGRAMADO -> RECIBIDO lo activa el tick de despacho cuando llega la hora.
+  scheduledFor           DateTime?
+  isGift                 Boolean       @default(false)
+  giftMessage            String?
+  recipientName          String?
+  recipientPhone         String?
+  // Token aleatorio para que el destinatario confirme o rechace el regalo.
+  recipientToken         String?       @unique
+  recipientConfirmedAt   DateTime?
+  recipientDeclinedAt    DateTime?
+  recipientDeclineReason String?
+  // PIN de 4 dígitos que el cliente muestra al repartidor al recibir.
+  deliveryPin            String?
+  // Token aleatorio del enlace público de solo lectura para compartir.
+  shareToken             String?       @unique
+  // Propina voluntaria en Bs. (100 % para el repartidor; se paga aparte).
+  tipAmount              Float         @default(0.0)
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -453,6 +474,7 @@ model Order {
   loyaltyEvents  LoyaltyEvent[]
   rating         OrderRating?
   offers         OrderOffer[]
+  safetyAlerts   SafetyAlert[]
 
   @@index([cityId, status])
   @@index([customerId])
@@ -460,6 +482,7 @@ model Order {
   @@index([merchantId])
   @@index([createdAt])
   @@index([status, dispatchEscalatedAt])
+  @@index([status, scheduledFor])
 }
 
 // Oferta de una carrera de delivery a un repartidor concreto. El pedido sigue
@@ -668,6 +691,16 @@ model RideTrip {
   status               String        @default("SOLICITADO") // SOLICITADO, CONDUCTOR_ASIGNADO, EN_CURSO, FINALIZADO, CANCELADO
   passengerNotes       String?
   cancellationReason   String?
+  // Programación, seguridad y propina del viaje (estilo Yango).
+  scheduledFor         DateTime?
+  // PIN de 4 dígitos que el pasajero dicta al conductor al abordar.
+  boardingPin          String?
+  // Token aleatorio del enlace de solo lectura para compartir el viaje.
+  sharedToken          String?       @unique
+  // Propina voluntaria en Bs. (100 % para el conductor; se paga aparte).
+  tipAmount            Float         @default(0.0)
+  // Paradas intermedias opcionales: JSON [{ address, lat?, lng? }] (máx. 2).
+  stopsJson            String?
   // Evita sellar dos veces la misma carrera en la tarjeta de fidelidad.
   loyaltyStampsAwarded Boolean       @default(false)
   createdAt            DateTime      @default(now())
@@ -676,11 +709,13 @@ model RideTrip {
   statusHistory  RideStatusHistory[]
   paymentRecords PaymentRecord[]
   loyaltyEvents  LoyaltyEvent[]
+  safetyAlerts   SafetyAlert[]
 
   @@index([cityId, status])
   @@index([customerId])
   @@index([assignedRiderId])
   @@index([createdAt])
+  @@index([status, scheduledFor])
 }
 
 model RideStatusHistory {
@@ -1175,4 +1210,50 @@ model MapPlace {
   @@index([isActive, category])
   @@index([latitude, longitude])
   @@index([name])
+}
+
+// =================================================================
+// 9. SEGURIDAD Y LOGÍSTICA (CONTACTOS DE CONFIANZA Y ALERTAS SOS)
+// =================================================================
+
+// Contactos de confianza del cliente (máximo 3). Se usan para compartir el
+// enlace de seguimiento y como referencia en caso de emergencia.
+model TrustedContact {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  name       String
+  phone      String
+  createdAt  DateTime @default(now())
+
+  @@unique([customerId, phone])
+  @@index([customerId])
+}
+
+// Alerta de seguridad (SOS) o incidente reportado por un cliente durante un
+// pedido o viaje activo. La atiende el equipo desde /dashboard/seguridad.
+model SafetyAlert {
+  id               String    @id @default(cuid())
+  customerId       String
+  customer         Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orderId          String?
+  order            Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  rideTripId       String?
+  rideTrip         RideTrip? @relation(fields: [rideTripId], references: [id], onDelete: SetNull)
+  category         String    @default("SOS") // SOS, INCIDENTE
+  message          String?
+  latitude         Float?
+  longitude        Float?
+  status           String    @default("ABIERTA") // ABIERTA, EN_ATENCION, RESUELTA
+  attendedByUserId String?
+  attendedByUser   User?     @relation("SafetyAlertAttendedBy", fields: [attendedByUserId], references: [id], onDelete: SetNull)
+  attendedAt       DateTime?
+  resolutionNote   String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
+  @@index([orderId])
+  @@index([rideTripId])
 }

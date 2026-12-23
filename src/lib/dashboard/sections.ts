@@ -14,8 +14,10 @@ import {
   Plug,
   Radio,
   Settings2,
+  ShieldAlert,
   ShoppingBag,
   Store,
+  TrendingUp,
   TriangleAlert,
   UtensilsCrossed,
   Users,
@@ -104,6 +106,21 @@ export const CRM_SECTIONS: CrmSection[] = [
     ],
     tip: "El despacho automático reintenta hasta 3 repartidores antes de escalar un pedido.",
     icon: TriangleAlert,
+    group: "Operación diaria",
+  },
+  {
+    href: "/dashboard/seguridad",
+    name: "Seguridad & SOS",
+    title: "Central de Seguridad",
+    description:
+      "Alertas SOS e incidentes enviados por los clientes desde la app durante pedidos y viajes activos, con contacto directo y estado de atención.",
+    steps: [
+      "Atiende primero las alertas SOS abiertas: llama al cliente y al repartidor.",
+      "Toma el caso para marcar la alerta como EN_ATENCION.",
+      "Al terminar, agrega una nota y márcala RESUELTA.",
+    ],
+    tip: "Si hay riesgo inmediato, coordina con la Policía (110) mientras atiendes la alerta.",
+    icon: ShieldAlert,
     group: "Operación diaria",
   },
   {
@@ -209,6 +226,21 @@ export const CRM_SECTIONS: CrmSection[] = [
     ],
     tip: "La tarifa mínima de mototaxi se configura en Ajustes y Zonas.",
     icon: Bike,
+    group: "Negocio y logística",
+  },
+  {
+    href: "/dashboard/logistica",
+    name: "Logística & Demanda",
+    title: "Logística y Demanda",
+    description:
+      "Demanda de los últimos 7 días por zona y hora, disponibilidad de riders y próximas programaciones de pedidos y viajes.",
+    steps: [
+      "Mira las zonas con más demanda para decidir dónde ubicar riders.",
+      "Revisa las horas pico para reforzar la flota en esos turnos.",
+      "Anticipa los pedidos y viajes programados de las próximas 72 horas.",
+    ],
+    tip: "La foto se calcula en vivo con los datos reales; no necesita tablas nuevas.",
+    icon: TrendingUp,
     group: "Negocio y logística",
   },
   {

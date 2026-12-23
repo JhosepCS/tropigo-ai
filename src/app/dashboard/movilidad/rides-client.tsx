@@ -312,6 +312,38 @@ export function RidesClient({
                         <span className="truncate">{trip.destinationAddress}</span>
                       </div>
                     </div>
+
+                    {Array.isArray(trip.stops) && trip.stops.length > 0 && (
+                      <p className="text-[11px] text-[#52434E]">
+                        <span className="font-bold">Paradas:</span>{" "}
+                        {trip.stops.map((stop: any) => stop?.address).filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {trip.scheduledFor && (
+                        <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 border border-violet-200">
+                          Programado:{" "}
+                          {new Date(trip.scheduledFor).toLocaleString("es-BO", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            timeZone: "America/La_Paz",
+                          })}
+                        </span>
+                      )}
+                      {Number(trip.tipAmount || 0) > 0 && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
+                          Propina en efectivo: {Number(trip.tipAmount).toFixed(2)} Bs.
+                        </span>
+                      )}
+                      {trip.boardingPin && !["FINALIZADO", "CANCELADO"].includes(trip.status) && (
+                        <span className="rounded-full bg-[#EAF3EC] px-2 py-0.5 text-[10px] font-bold text-[#004D2E] border border-[#CBE3D4]">
+                          PIN de abordaje activo
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Vehículo y Tarifa */}

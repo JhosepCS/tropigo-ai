@@ -175,13 +175,31 @@ interface SavedOrder {
   deliveryFee: number;
   total: number;
   zoneName: string | null;
-  status: "ENVIADO" | "RECIBIDO" | "EN_PREPARACION" | "LISTO_RECOJO" | "ASIGNADO" | "EN_CAMINO" | "ENTREGADO" | "CANCELADO";
+  status:
+    | "ENVIADO"
+    | "PROGRAMADO"
+    | "RECIBIDO"
+    | "EN_PREPARACION"
+    | "LISTO_RECOJO"
+    | "ASIGNADO"
+    | "EN_CAMINO"
+    | "ENTREGADO"
+    | "CANCELADO";
   /** Pedido registrado directamente en la base por la app (sin WhatsApp). */
   direct?: boolean;
   trackingUrl?: string;
   orderNumber?: string;
   /** ID interno del pedido para consultar el estado en vivo. */
   orderId?: string;
+  scheduledFor?: string | null;
+  deliveryPin?: string | null;
+  shareUrl?: string | null;
+  recipientUrl?: string | null;
+  isGift?: boolean;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  tipAmount?: number;
+  merchantName?: string | null;
 }
 
 interface TrackingStep {
@@ -214,6 +232,9 @@ interface TrackingResult {
   etaMinutes?: number | null;
   updatedAt?: string;
   steps?: TrackingStep[];
+  scheduledFor?: string | null;
+  tipAmount?: number;
+  isGift?: boolean;
 }
 
 const ORDER_FLOW: Array<{ key: string; label: string; short: string }> = [
@@ -240,6 +261,8 @@ function orderStatusLabel(status: string): string {
       ? "Cancelado"
       : status === "ENVIADO"
       ? "Enviado por WhatsApp"
+      : status === "PROGRAMADO"
+      ? "Programado"
       : status === "FINALIZADO"
       ? "Finalizado"
       : status)
@@ -248,6 +271,47 @@ function orderStatusLabel(status: string): string {
 
 function orderFlowIndex(status: string): number {
   return ORDER_FLOW.findIndex((step) => step.key === status);
+}
+
+function formatBoliviaDateTimeLabel(value?: string | null): string {
+  if (!value) return "";
+  try {
+    return new Intl.DateTimeFormat("es-BO", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "America/La_Paz",
+    }).format(new Date(value));
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * Valor para <input type="datetime-local"> en hora de Bolivia (UTC-4 todo el
+ * año): el servidor interpreta la hora sin zona como America/La_Paz.
+ */
+function boliviaLocalInputValue(date: Date): string {
+  const shifted = new Date(date.getTime() - 4 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 16);
+}
+
+/** Valida una hora local de Bolivia con el mismo margen que el servidor. */
+function validateBoliviaSchedule(value: string): string | null {
+  if (!value) return "Elige la fecha y la hora.";
+  const parsed = new Date(`${value}:00-04:00`);
+  if (Number.isNaN(parsed.getTime())) return "La fecha programada no es válida.";
+  const now = Date.now();
+  if (parsed.getTime() < now + 20 * 60_000) {
+    return "Programa con al menos 20 minutos de anticipación.";
+  }
+  if (parsed.getTime() > now + 14 * 24 * 60 * 60_000) {
+    return "Solo puedes programar hasta 14 días adelante.";
+  }
+  return null;
 }
 
 const CUSTOMER_STORAGE_KEY = "tropigo.customer";
@@ -543,6 +607,16 @@ export function PedirClient({
   const [referencePoint, setReferencePoint] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"EFECTIVO" | "QR_BANCO">("EFECTIVO");
 
+  // Checkout ampliado: programación, regalo, PIN de entrega y propina.
+  const [scheduleMode, setScheduleMode] = useState<"NOW" | "SCHEDULE">("NOW");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [isGiftOrder, setIsGiftOrder] = useState(false);
+  const [giftRecipientName, setGiftRecipientName] = useState("");
+  const [giftRecipientPhone, setGiftRecipientPhone] = useState("");
+  const [giftMessage, setGiftMessage] = useState("");
+  const [requireDeliveryPin, setRequireDeliveryPin] = useState(true);
+  const [tipAmount, setTipAmount] = useState(0);
+
   // Historial local de pedidos enviados por WhatsApp
   const [savedOrders, setSavedOrders] = useState<SavedOrder[]>([]);
   const [lastSentOrder, setLastSentOrder] = useState<SavedOrder | null>(null);
@@ -724,10 +798,29 @@ export function PedirClient({
   const [createdRideFare, setCreatedRideFare] = useState<number | null>(null);
   const [createdRideTracking, setCreatedRideTracking] =
     useState<TrackingResult | null>(null);
+  const [createdRidePin, setCreatedRidePin] = useState<string | null>(null);
+  const [createdRideShareUrl, setCreatedRideShareUrl] = useState<string | null>(null);
+  const [createdRideScheduledLabel, setCreatedRideScheduledLabel] = useState<string | null>(
+    null
+  );
+  const [rideScheduleMode, setRideScheduleMode] = useState<"NOW" | "SCHEDULE">("NOW");
+  const [rideScheduledAt, setRideScheduledAt] = useState("");
+  const [rideTipAmount, setRideTipAmount] = useState(0);
+  const [rideStop1, setRideStop1] = useState("");
+  const [rideStop2, setRideStop2] = useState("");
   const createdRideId = useMemo(
     () => extractOrderId(createdRideUrl ?? undefined),
     [createdRideUrl]
   );
+
+  // Límites para los selectores de fecha/hora (hora de Bolivia).
+  const scheduleBounds = useMemo(() => {
+    const now = Date.now();
+    return {
+      min: boliviaLocalInputValue(new Date(now + 20 * 60_000)),
+      max: boliviaLocalInputValue(new Date(now + 14 * 24 * 60 * 60_000)),
+    };
+  }, []);
 
   // Rastrear Pedido
   const [trackingCode, setTrackingCode] = useState(initialTrackingCode);
@@ -1557,6 +1650,29 @@ export function PedirClient({
       setOrderSubmitError("Tu carrito está vacío.");
       return;
     }
+    if (scheduleMode === "SCHEDULE") {
+      const scheduleError = validateBoliviaSchedule(scheduledAt);
+      if (scheduleError) {
+        setOrderSubmitError(scheduleError);
+        return;
+      }
+    }
+    if (isGiftOrder) {
+      if (giftRecipientName.trim().length < 2) {
+        setOrderSubmitError("Escribe el nombre de la persona que recibe el regalo.");
+        return;
+      }
+      const recipientDigits = giftRecipientPhone.replace(/\D/g, "");
+      const recipientNational = recipientDigits.startsWith("591")
+        ? recipientDigits.slice(3)
+        : recipientDigits;
+      if (!/^\d{7,8}$/.test(recipientNational)) {
+        setOrderSubmitError(
+          "El WhatsApp de quien recibe el regalo no es válido (ej: 71234567)."
+        );
+        return;
+      }
+    }
 
     const merchantIds = Array.from(
       new Set(cart.map((item) => item.product.merchantId).filter(Boolean))
@@ -1573,6 +1689,12 @@ export function PedirClient({
         phone: customerPhone.replace(/\D/g, ""),
         address: deliveryAddress.trim().toLowerCase(),
         zone: selectedZoneId,
+        scheduledFor: scheduleMode === "SCHEDULE" ? scheduledAt : "",
+        gift: isGiftOrder
+          ? `${giftRecipientName.trim().toLowerCase()}|${giftRecipientPhone.replace(/\D/g, "")}|${giftMessage.trim().toLowerCase()}`
+          : "",
+        pin: requireDeliveryPin ? "1" : "0",
+        tip: tipAmount,
       });
 
       if (!orderAttemptRef.current || orderAttemptRef.current.key !== attemptKey) {
@@ -1605,6 +1727,13 @@ export function PedirClient({
           paymentMethod,
           notes: cart.map((item) => item.notes).filter(Boolean).join(" · ") || undefined,
           clientRequestId,
+          scheduledFor: scheduleMode === "SCHEDULE" ? scheduledAt : undefined,
+          isGift: isGiftOrder,
+          recipientName: isGiftOrder ? giftRecipientName.trim() : undefined,
+          recipientPhone: isGiftOrder ? giftRecipientPhone.trim() : undefined,
+          giftMessage: isGiftOrder ? giftMessage.trim() || undefined : undefined,
+          requireDeliveryPin,
+          tipAmount,
         };
 
         let res = await fetch("/api/app/orders", {
@@ -1667,9 +1796,18 @@ export function PedirClient({
           deliveryFee: apiOrder.deliveryFee,
           total: apiOrder.totalAmount,
           zoneName: selectedZone?.name ?? null,
-          status: "RECIBIDO",
+          status: apiOrder.status === "PROGRAMADO" ? "PROGRAMADO" : "RECIBIDO",
           direct: true,
           trackingUrl: apiOrder.trackingUrl,
+          scheduledFor: apiOrder.scheduledFor ?? null,
+          deliveryPin: apiOrder.deliveryPin ?? null,
+          shareUrl: apiOrder.shareUrl ?? null,
+          recipientUrl: apiOrder.recipientUrl ?? null,
+          isGift: Boolean(apiOrder.isGift),
+          recipientName: apiOrder.recipientName ?? null,
+          recipientPhone: apiOrder.recipientPhone ?? null,
+          tipAmount: typeof apiOrder.tipAmount === "number" ? apiOrder.tipAmount : 0,
+          merchantName: apiOrder.merchantName ?? null,
         };
 
         persistCustomer({
@@ -1686,6 +1824,14 @@ export function PedirClient({
         setIsOrderSentOpen(true);
         setIsCheckoutOpen(false);
         setCart([]);
+        setScheduleMode("NOW");
+        setScheduledAt("");
+        setIsGiftOrder(false);
+        setGiftRecipientName("");
+        setGiftRecipientPhone("");
+        setGiftMessage("");
+        setRequireDeliveryPin(true);
+        setTipAmount(0);
         orderAttemptRef.current = null;
         return;
       } catch {
@@ -1720,12 +1866,22 @@ export function PedirClient({
       `🗺️ *Zona:* ${zoneLabel}\n` +
       `💳 *Forma de pago:* ${
         paymentMethod === "EFECTIVO" ? "💵 Efectivo al recibir" : "📲 QR Simple Bancario"
-      }\n\n` +
-      `📋 *DETALLE DEL PEDIDO:*\n${itemsDetail}\n\n` +
+      }\n` +
+      (scheduleMode === "SCHEDULE" && scheduledAt
+        ? `🗓️ *Programado para:* ${scheduledAt.replace("T", " ")} (hora Bolivia)\n`
+        : "") +
+      (isGiftOrder
+        ? `🎁 *Regalo para:* ${giftRecipientName.trim()} (${giftRecipientPhone.trim()})\n` +
+          (giftMessage.trim() ? `💌 *Mensaje:* ${giftMessage.trim()}\n` : "")
+        : "") +
+      `\n📋 *DETALLE DEL PEDIDO:*\n${itemsDetail}\n\n` +
       `💰 *Subtotal productos:* ${formatBs(subtotal)}\n` +
       `🛵 *Envío estimado:* ${formatBs(deliveryFee)}\n` +
-      `🧮 *Total estimado:* *${formatBs(grandTotal)}*\n\n` +
-      `¡Hola TropiBot! Confirma mi pedido, valida el envío y asígname un repartidor.`;
+      `🧮 *Total estimado:* *${formatBs(grandTotal)}*\n` +
+      (tipAmount > 0
+        ? `🙌 *Propina voluntaria:* ${formatBs(tipAmount)} (se paga aparte en efectivo al repartidor)\n`
+        : "") +
+      `\n¡Hola TropiBot! Confirma mi pedido, valida el envío y asígname un repartidor.`;
 
     const waUrl = `https://wa.me/59157770679?text=${encodeURIComponent(message)}`;
     const opened = window.open(waUrl, "_blank");
@@ -1766,6 +1922,14 @@ export function PedirClient({
     setIsOrderSentOpen(true);
     setIsCheckoutOpen(false);
     setCart([]);
+    setScheduleMode("NOW");
+    setScheduledAt("");
+    setIsGiftOrder(false);
+    setGiftRecipientName("");
+    setGiftRecipientPhone("");
+    setGiftMessage("");
+    setRequireDeliveryPin(true);
+    setTipAmount(0);
 
     if (!opened) {
       // Algunos navegadores bloquean window.open. El modal muestra el enlace directo.
@@ -1789,6 +1953,13 @@ export function PedirClient({
       setRideSubmitError("Completa tu nombre, WhatsApp, origen y destino para solicitar el viaje.");
       return;
     }
+    if (rideScheduleMode === "SCHEDULE") {
+      const rideScheduleError = validateBoliviaSchedule(rideScheduledAt);
+      if (rideScheduleError) {
+        setRideSubmitError(rideScheduleError);
+        return;
+      }
+    }
 
     setIsSubmittingRide(true);
     try {
@@ -1805,6 +1976,12 @@ export function PedirClient({
           originLng: rideOriginCoord?.lng,
           destLat: rideDestCoord?.lat,
           destLng: rideDestCoord?.lng,
+          scheduledFor: rideScheduleMode === "SCHEDULE" ? rideScheduledAt : undefined,
+          tipAmount: rideTipAmount,
+          stops: [rideStop1, rideStop2]
+            .map((address) => address.trim())
+            .filter((address) => address.length >= 3)
+            .map((address) => ({ address })),
         }),
       });
 
@@ -1814,6 +1991,11 @@ export function PedirClient({
         setCreatedRideUrl(data.urlSeguimiento ?? null);
         setCreatedRideFare(typeof data.fareAmount === "number" ? data.fareAmount : null);
         setCreatedRideTracking(null);
+        setCreatedRidePin(typeof data.boardingPin === "string" ? data.boardingPin : null);
+        setCreatedRideShareUrl(typeof data.shareUrl === "string" ? data.shareUrl : null);
+        setCreatedRideScheduledLabel(
+          typeof data.scheduledLabel === "string" ? data.scheduledLabel : null
+        );
         setCustomerName((current) => current || ridePassengerName);
         setCustomerPhone((current) => current || ridePassengerPhone);
         try {
@@ -3354,6 +3536,69 @@ export function PedirClient({
                   </div>
                 </div>
 
+                {createdRideScheduledLabel && (
+                  <p className="mt-3 flex items-center gap-2 rounded-xl border border-[#E4D3E6] bg-[#F2E9F3] px-3 py-2.5 text-[12px] font-bold text-[#402B42]">
+                    <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Viaje programado para {createdRideScheduledLabel}. Los conductores lo
+                    verán 30 minutos antes.
+                  </p>
+                )}
+
+                {createdRidePin && (
+                  <div className="mt-3 rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] px-3 py-2.5 text-left">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[#004D2E]">
+                      PIN de abordaje
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => copyPromoCode(createdRidePin)}
+                      className="mt-0.5 flex items-center gap-2 font-mono text-2xl font-black tracking-[0.3em] text-[#004D2E]"
+                      title="Copiar PIN"
+                    >
+                      {createdRidePin}
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <p className="mt-1 text-[11px] leading-snug text-[#2F5F45]">
+                      {copiedCode === createdRidePin ? "PIN copiado. " : ""}
+                      Compártelo solo con tu conductor cuando subas al vehículo. Así
+                      confirmamos que es la unidad asignada.
+                    </p>
+                  </div>
+                )}
+
+                {(createdRideShareUrl || rideTipAmount > 0) && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {createdRideShareUrl && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => copyPromoCode(createdRideShareUrl)}
+                          className="min-h-10 rounded-xl border border-[#E6D9C8] bg-white px-3 text-[12px] font-bold text-[#402B42]"
+                        >
+                          {copiedCode === createdRideShareUrl
+                            ? "Enlace copiado"
+                            : "Copiar enlace para compartir"}
+                        </button>
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(
+                            `Sigue en vivo mi viaje de TropiGO: ${createdRideShareUrl}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-10 items-center rounded-xl border border-[#E6D9C8] bg-white px-3 text-[12px] font-bold text-[#402B42]"
+                        >
+                          Compartir avance
+                        </a>
+                      </>
+                    )}
+                    {rideTipAmount > 0 && (
+                      <span className="inline-flex min-h-10 items-center rounded-xl bg-[#FDF2CC] px-3 text-[11.5px] font-semibold text-[#7A5200]">
+                        Propina en efectivo: {formatBs(rideTipAmount)}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className="mt-3 overflow-hidden rounded-2xl border border-[#EDE4D7] bg-[#FAF7F2] text-left">
                   <IvirgarzamaInteractiveMap
                     mode="tracking"
@@ -3444,6 +3689,14 @@ export function PedirClient({
                         setCreatedRideUrl(null);
                         setCreatedRideFare(null);
                         setCreatedRideTracking(null);
+                        setCreatedRidePin(null);
+                        setCreatedRideShareUrl(null);
+                        setCreatedRideScheduledLabel(null);
+                        setRideScheduleMode("NOW");
+                        setRideScheduledAt("");
+                        setRideTipAmount(0);
+                        setRideStop1("");
+                        setRideStop2("");
                       }}
                       className="min-h-10 rounded-xl border border-[#EDE4D7] bg-white px-3 text-[12px] font-semibold text-[#7A6A75]"
                     >
@@ -3451,6 +3704,18 @@ export function PedirClient({
                     </button>
                   </div>
                 </div>
+
+                <p className="mt-3 flex items-start gap-2 text-[11px] leading-snug text-[#7A6A75]">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#004D2E]" aria-hidden="true" />
+                  <span>
+                    Durante el viaje puedes usar el botón SOS y compartir tu
+                    recorrido desde{" "}
+                    <Link href="/seguridad" className="font-bold text-[#402B42] underline">
+                      Seguridad
+                    </Link>
+                    .
+                  </span>
+                </p>
               </div>
             ) : (
               <form onSubmit={handleRequestRide} className="space-y-4">
@@ -3627,7 +3892,140 @@ export function PedirClient({
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] leading-snug text-[#7A6A75]">
-                    La tarifa final se calcula según la ruta real.
+                    La tarifa final se calcula según la ruta real. Se paga en efectivo
+                    al conductor.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3.5">
+                  <p className="mb-2 text-[13px] font-bold text-[#2A1B2C]">
+                    ¿Para cuándo?
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={rideScheduleMode === "NOW"}
+                      onClick={() => setRideScheduleMode("NOW")}
+                      className={`min-h-11 rounded-xl border px-3 text-[13px] font-bold transition-colors ${
+                        rideScheduleMode === "NOW"
+                          ? "border-[#004D2E] bg-[#EAF3EC] text-[#004D2E]"
+                          : "border-[#EDE4D7] bg-white text-[#52434E]"
+                      }`}
+                    >
+                      Ahora
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={rideScheduleMode === "SCHEDULE"}
+                      onClick={() => setRideScheduleMode("SCHEDULE")}
+                      className={`min-h-11 rounded-xl border px-3 text-[13px] font-bold transition-colors ${
+                        rideScheduleMode === "SCHEDULE"
+                          ? "border-[#004D2E] bg-[#EAF3EC] text-[#004D2E]"
+                          : "border-[#EDE4D7] bg-white text-[#52434E]"
+                      }`}
+                    >
+                      Programar
+                    </button>
+                  </div>
+                  {rideScheduleMode === "SCHEDULE" && (
+                    <div className="mt-2 space-y-1.5">
+                      <label
+                        htmlFor="rideScheduledAt"
+                        className="text-[12px] font-bold text-[#2A1B2C]"
+                      >
+                        Fecha y hora del viaje (Bolivia)
+                      </label>
+                      <input
+                        id="rideScheduledAt"
+                        type="datetime-local"
+                        required
+                        min={scheduleBounds.min}
+                        max={scheduleBounds.max}
+                        value={rideScheduledAt}
+                        onChange={(e) => setRideScheduledAt(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none focus:border-[#402B42]"
+                      />
+                      <p className="text-[11px] leading-snug text-[#7A6A75]">
+                        Mínimo 20 minutos de anticipación, máximo 14 días. Los
+                        conductores ven tu viaje 30 minutos antes.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3.5">
+                  <p className="mb-2 text-[13px] font-bold text-[#2A1B2C]">
+                    ¿Paradas intermedias? (opcional)
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      id="rideStop1"
+                      type="text"
+                      maxLength={160}
+                      value={rideStop1}
+                      onChange={(e) => setRideStop1(e.target.value)}
+                      placeholder="Parada 1 (ej: Farmacia Carrasco)"
+                      aria-label="Primera parada intermedia"
+                      className="h-11 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
+                    />
+                    <input
+                      id="rideStop2"
+                      type="text"
+                      maxLength={160}
+                      value={rideStop2}
+                      onChange={(e) => setRideStop2(e.target.value)}
+                      placeholder="Parada 2 (opcional)"
+                      aria-label="Segunda parada intermedia"
+                      className="h-11 rounded-xl border border-[#EDE4D7] bg-[#FAF7F2] px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#004D2E] focus:bg-white"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug text-[#7A6A75]">
+                    Se avisa al conductor; no cambian la tarifa cotizada.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3.5">
+                  <p className="text-[13px] font-bold text-[#2A1B2C]">
+                    Propina para el conductor (opcional)
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {[0, 2, 5, 10].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        aria-pressed={rideTipAmount === preset}
+                        onClick={() => setRideTipAmount(preset)}
+                        className={`min-h-10 rounded-xl border px-3 text-[12.5px] font-bold transition-colors ${
+                          rideTipAmount === preset
+                            ? "border-[#004D2E] bg-[#EAF3EC] text-[#004D2E]"
+                            : "border-[#EDE4D7] bg-white text-[#52434E]"
+                        }`}
+                      >
+                        {preset === 0 ? "Sin propina" : formatBs(preset)}
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={0}
+                      max={50}
+                      step={0.5}
+                      inputMode="decimal"
+                      value={rideTipAmount}
+                      onChange={(e) =>
+                        setRideTipAmount(
+                          Math.max(
+                            0,
+                            Math.min(50, Math.round((Number(e.target.value) || 0) * 2) / 2)
+                          )
+                        )
+                      }
+                      aria-label="Otro monto de propina en bolivianos"
+                      className="h-10 w-24 rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#402B42]"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug text-[#7A6A75]">
+                    Se paga en efectivo al conductor, aparte de la tarifa. Al confirmar
+                    generamos un PIN de abordaje de 4 dígitos para tu seguridad.
                   </p>
                 </div>
 
@@ -3647,7 +4045,11 @@ export function PedirClient({
                 >
                   <Navigation className="h-4 w-4" />
                   {isSubmittingRide
-                    ? "Buscando unidad…"
+                    ? rideScheduleMode === "SCHEDULE"
+                      ? "Programando viaje…"
+                      : "Buscando unidad…"
+                    : rideScheduleMode === "SCHEDULE"
+                    ? `Programar ${selectedRideVehicle.ctaName} · ${formatBs(estimatedRideFare)}`
                     : `Solicitar ${selectedRideVehicle.ctaName} · ${formatBs(estimatedRideFare)}`}
                 </button>
               </form>
@@ -4240,13 +4642,23 @@ export function PedirClient({
                 </p>
                 <h2 className="font-display text-2xl font-bold text-[#2A1B2C]">Mis pedidos</h2>
               </div>
-              <button
-                onClick={() => goTab("carrito")}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F2E9F3] text-[#402B42]"
-                title="Ver carrito"
-              >
-                <ShoppingCart className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/seguridad"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FBE4DF] text-[#9B1C1C]"
+                  title="Seguridad y SOS"
+                  aria-label="Seguridad y SOS"
+                >
+                  <ShieldCheck className="h-5 w-5" />
+                </Link>
+                <button
+                  onClick={() => goTab("carrito")}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F2E9F3] text-[#402B42]"
+                  title="Ver carrito"
+                >
+                  <ShoppingCart className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             {liveOrderIds.length > 0 && (
@@ -4392,6 +4804,34 @@ export function PedirClient({
                       </span>
                     </div>
 
+                    {(order.isGift || (order.tipAmount ?? 0) > 0) && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {order.isGift && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F2E9F3] px-2.5 py-1 text-[11px] font-bold text-[#402B42]">
+                            <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                            Regalo
+                            {order.recipientName ? ` para ${order.recipientName}` : ""}
+                          </span>
+                        )}
+                        {(order.tipAmount ?? 0) > 0 && (
+                          <span className="rounded-full bg-[#FDF2CC] px-2.5 py-1 text-[11px] font-semibold text-[#7A5200]">
+                            Propina en efectivo: {formatBs(order.tipAmount || 0)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {effectiveStatus === "PROGRAMADO" && (
+                      <p className="flex items-center gap-1.5 rounded-xl bg-[#F2E9F3] px-3 py-2 text-[11.5px] font-semibold text-[#402B42]">
+                        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Programado para{" "}
+                        {formatBoliviaDateTimeLabel(
+                          order.scheduledFor || live?.scheduledFor || order.createdAt
+                        )}
+                        {" · "}se activa solo ~20 min antes.
+                      </p>
+                    )}
+
                     {order.direct &&
                       live &&
                       !FINAL_TRACKING_STATUSES.has(effectiveStatus) && (
@@ -4457,6 +4897,11 @@ export function PedirClient({
                           <p className="text-[11px] font-bold text-rose-600">
                             Pedido cancelado. Escríbenos por WhatsApp si necesitas ayuda.
                           </p>
+                        ) : effectiveStatus === "PROGRAMADO" ? (
+                          <p className="text-[11px] font-semibold text-[#402B42]">
+                            Aún no se envía a cocina. Empieza la preparación unos 20
+                            minutos antes de la hora programada.
+                          </p>
                         ) : (
                           <>
                             <div className="flex items-start justify-between gap-1">
@@ -4512,6 +4957,29 @@ export function PedirClient({
                         )}
                       </div>
                     )}
+
+                    {order.deliveryPin &&
+                      effectiveStatus !== "ENTREGADO" &&
+                      effectiveStatus !== "CANCELADO" && (
+                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#CBE3D4] bg-[#EAF3EC] px-3 py-2.5">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold text-[#004D2E]">
+                              PIN de entrega
+                            </p>
+                            <p className="text-[11px] leading-snug text-[#2F5F45]">
+                              Dáselo al repartidor solo cuando recibas tu pedido.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => copyPromoCode(order.deliveryPin || "")}
+                            className="shrink-0 font-mono text-xl font-black tracking-[0.3em] text-[#004D2E]"
+                            title="Copiar PIN"
+                          >
+                            {order.deliveryPin}
+                          </button>
+                        </div>
+                      )}
 
                     {/* Fila de miniaturas de los productos enviados */}
                     <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none">
@@ -4575,6 +5043,45 @@ export function PedirClient({
                         <span>{order.direct ? "Ver mapa y estado" : "Seguimiento"}</span>
                       </a>
                     </div>
+
+                    {(order.shareUrl || order.recipientUrl) && (
+                      <div className="flex flex-wrap gap-2">
+                        {order.shareUrl && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => copyPromoCode(order.shareUrl || "")}
+                              className="min-h-10 rounded-full border border-[#E6D9C8] bg-white px-3 text-[11px] font-bold text-[#402B42]"
+                            >
+                              {copiedCode === order.shareUrl
+                                ? "Enlace copiado"
+                                : "Copiar enlace de seguimiento"}
+                            </button>
+                            <a
+                              href={`https://wa.me/?text=${encodeURIComponent(
+                                `Sigue en vivo mi pedido de TropiGO: ${order.shareUrl}`
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center rounded-full border border-[#E6D9C8] bg-white px-3 text-[11px] font-bold text-[#402B42]"
+                            >
+                              Compartir avance
+                            </a>
+                          </>
+                        )}
+                        {order.recipientUrl && (
+                          <a
+                            href={order.recipientUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#E6D9C8] bg-white px-3 text-[11px] font-bold text-[#402B42]"
+                          >
+                            <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                            Enlace del regalo
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
                   );
                 });
@@ -4675,6 +5182,26 @@ export function PedirClient({
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#B8AAB3]" />
               </Link>
             )}
+
+            <Link
+              href="/seguridad"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-[#EDE4D7] bg-white px-4 py-3.5 text-left transition-colors hover:bg-[#FAF7F2]"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBE4DF] text-[#9B1C1C]">
+                  <ShieldCheck className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-[13.5px] font-bold text-[#2A1B2C]">
+                    Seguridad y contactos
+                  </p>
+                  <p className="text-[11.5px] text-[#7A6A75]">
+                    Botón SOS, servicios activos y contactos de confianza
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#B8AAB3]" />
+            </Link>
 
             <div className="rounded-2xl border border-[#EDE4D7] bg-white p-4">
               <div className="flex items-center gap-3">
@@ -5381,6 +5908,207 @@ export function PedirClient({
                 </div>
               </section>
 
+              <section className="space-y-2.5 border-t border-[#EDE4D7] pt-4">
+                <h3 className="text-[12px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  ¿Cuándo lo quieres?
+                </h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={scheduleMode === "NOW"}
+                    onClick={() => setScheduleMode("NOW")}
+                    className={`min-h-11 rounded-xl border px-3 text-[13px] font-bold transition-colors ${
+                      scheduleMode === "NOW"
+                        ? "border-[#004D2E] bg-[#EAF3EC] text-[#004D2E]"
+                        : "border-[#EDE4D7] bg-white text-[#52434E]"
+                    }`}
+                  >
+                    Ahora
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={scheduleMode === "SCHEDULE"}
+                    onClick={() => setScheduleMode("SCHEDULE")}
+                    className={`min-h-11 rounded-xl border px-3 text-[13px] font-bold transition-colors ${
+                      scheduleMode === "SCHEDULE"
+                        ? "border-[#004D2E] bg-[#EAF3EC] text-[#004D2E]"
+                        : "border-[#EDE4D7] bg-white text-[#52434E]"
+                    }`}
+                  >
+                    Programar
+                  </button>
+                </div>
+                {scheduleMode === "SCHEDULE" && (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="orderScheduledAt"
+                      className="text-[12.5px] font-bold text-[#2A1B2C]"
+                    >
+                      Fecha y hora (Bolivia)
+                    </label>
+                    <input
+                      id="orderScheduledAt"
+                      type="datetime-local"
+                      required
+                      min={scheduleBounds.min}
+                      max={scheduleBounds.max}
+                      value={scheduledAt}
+                      onChange={(e) => setScheduledAt(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none focus:border-[#402B42]"
+                    />
+                    <p className="text-[11px] leading-snug text-[#7A6A75]">
+                      La cocina recibe tu pedido unos 20 minutos antes de la hora elegida.
+                      Mínimo 20 minutos de anticipación, máximo 14 días.
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              <section className="space-y-2.5 border-t border-[#EDE4D7] pt-4">
+                <h3 className="text-[12px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  Regalo
+                </h3>
+                <label className="flex min-h-11 items-start justify-between gap-3 rounded-xl border border-[#EDE4D7] bg-white px-3 py-2.5">
+                  <span>
+                    <span className="block text-[13px] font-bold text-[#2A1B2C]">
+                      Enviar como regalo
+                    </span>
+                    <span className="block text-[11px] leading-snug text-[#7A6A75]">
+                      Quien recibe confirmará por un enlace privado. Si no puede recibirlo, te
+                      avisamos sin cancelar el pedido.
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={isGiftOrder}
+                    onChange={(e) => setIsGiftOrder(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-[#004D2E]"
+                    aria-label="Enviar como regalo"
+                  />
+                </label>
+                {isGiftOrder && (
+                  <div className="space-y-2 rounded-xl bg-[#FAF7F2] p-3">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="giftRecipientName"
+                        className="text-[12px] font-bold text-[#2A1B2C]"
+                      >
+                        Nombre de quien recibe
+                      </label>
+                      <input
+                        id="giftRecipientName"
+                        type="text"
+                        required
+                        maxLength={80}
+                        placeholder="Ej: Rosa Villarroel"
+                        value={giftRecipientName}
+                        onChange={(e) => setGiftRecipientName(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="giftRecipientPhone"
+                        className="text-[12px] font-bold text-[#2A1B2C]"
+                      >
+                        WhatsApp de quien recibe
+                      </label>
+                      <input
+                        id="giftRecipientPhone"
+                        type="tel"
+                        required
+                        inputMode="tel"
+                        placeholder="71234567"
+                        value={giftRecipientPhone}
+                        onChange={(e) => setGiftRecipientPhone(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13.5px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="giftMessage"
+                        className="text-[12px] font-bold text-[#2A1B2C]"
+                      >
+                        Mensaje de regalo (opcional)
+                      </label>
+                      <textarea
+                        id="giftMessage"
+                        rows={2}
+                        maxLength={200}
+                        placeholder="Ej: Disfruta tu almuerzo, con cariño"
+                        value={giftMessage}
+                        onChange={(e) => setGiftMessage(e.target.value)}
+                        className="w-full rounded-xl border border-[#EDE4D7] bg-white px-3 py-2 text-[13px] text-[#2A1B2C] outline-none placeholder-[#9A8C95] focus:border-[#402B42]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className="space-y-2.5 border-t border-[#EDE4D7] pt-4">
+                <h3 className="text-[12px] font-bold uppercase tracking-wide text-[#7A6A75]">
+                  Seguridad y propina
+                </h3>
+                <label className="flex min-h-11 items-start gap-3 rounded-xl border border-[#EDE4D7] bg-white px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={requireDeliveryPin}
+                    onChange={(e) => setRequireDeliveryPin(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-[#004D2E]"
+                  />
+                  <span>
+                    <span className="block text-[13px] font-bold text-[#2A1B2C]">
+                      Pedir PIN de entrega
+                    </span>
+                    <span className="block text-[11px] leading-snug text-[#7A6A75]">
+                      Generamos un PIN de 4 dígitos. El repartidor te lo pedirá antes de
+                      entregarte el pedido. Tú solo lo ves en esta app y en tu seguimiento.
+                    </span>
+                  </span>
+                </label>
+                <div className="space-y-1.5">
+                  <p className="text-[12.5px] font-bold text-[#2A1B2C]">
+                    Propina para el repartidor (opcional)
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[0, 2, 5, 10].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        aria-pressed={tipAmount === preset}
+                        onClick={() => setTipAmount(preset)}
+                        className={`min-h-10 rounded-xl border px-3 text-[12.5px] font-bold transition-colors ${
+                          tipAmount === preset
+                            ? "border-[#004D2E] bg-[#EAF3EC] text-[#004D2E]"
+                            : "border-[#EDE4D7] bg-white text-[#52434E]"
+                        }`}
+                      >
+                        {preset === 0 ? "Sin propina" : formatBs(preset)}
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={0}
+                      max={50}
+                      step={0.5}
+                      inputMode="decimal"
+                      value={tipAmount}
+                      onChange={(e) =>
+                        setTipAmount(
+                          Math.max(0, Math.min(50, Math.round((Number(e.target.value) || 0) * 2) / 2))
+                        )
+                      }
+                      aria-label="Otro monto de propina en bolivianos"
+                      className="h-10 w-24 rounded-xl border border-[#EDE4D7] bg-white px-3 text-[13px] font-semibold text-[#2A1B2C] outline-none focus:border-[#402B42]"
+                    />
+                  </div>
+                  <p className="text-[11px] leading-snug text-[#7A6A75]">
+                    Se paga en efectivo directamente al repartidor al recibir. No se suma al
+                    total del pedido.
+                  </p>
+                </div>
+              </section>
+
               {orderSubmitError && (
                 <p className="rounded-xl border border-[#F3C6C6] bg-[#FDECEC] px-3 py-2 text-[12px] font-semibold text-[#A91D48]">
                   {orderSubmitError}
@@ -5400,6 +6128,17 @@ export function PedirClient({
                   <span>Total</span>
                   <span>{formatBs(grandTotal)}</span>
                 </div>
+                {tipAmount > 0 && (
+                  <div className="flex justify-between text-[11.5px] text-[#7A6A75]">
+                    <span>Propina en efectivo al repartidor (aparte)</span>
+                    <span>{formatBs(tipAmount)}</span>
+                  </div>
+                )}
+                {scheduleMode === "SCHEDULE" && scheduledAt && (
+                  <p className="text-[11.5px] font-semibold text-[#402B42]">
+                    Programado para {scheduledAt.replace("T", " ")} (hora Bolivia)
+                  </p>
+                )}
               </div>
               <button
                 type="submit"
@@ -5411,6 +6150,8 @@ export function PedirClient({
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                     Registrando pedido…
                   </>
+                ) : scheduleMode === "SCHEDULE" ? (
+                  `Programar pedido · ${formatBs(grandTotal)}`
                 ) : (
                   `Confirmar pedido · ${formatBs(grandTotal)}`
                 )}
@@ -5429,16 +6170,22 @@ export function PedirClient({
       {/* ============================================================== */}
       {isOrderSentOpen && lastSentOrder && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 text-center">
+          <div className="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl border border-slate-100 space-y-4 text-center">
             <div className="w-14 h-14 rounded-full bg-emerald-100 text-[#004D2E] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1">
               <h3 className="font-black text-base text-slate-900">
-                {lastSentOrder.direct ? "¡Pedido registrado!" : "¡Pedido enviado!"}
+                {lastSentOrder.status === "PROGRAMADO"
+                  ? "¡Pedido programado!"
+                  : lastSentOrder.direct
+                  ? "¡Pedido registrado!"
+                  : "¡Pedido enviado!"}
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                {lastSentOrder.direct
+                {lastSentOrder.status === "PROGRAMADO"
+                  ? "Tu pedido se activa solo para cocina y repartidor unos 20 minutos antes de la hora elegida. Puedes seguir el estado en el mapa."
+                  : lastSentOrder.direct
                   ? "La cocina ya recibió tu pedido y lo está confirmando. Sigue el estado en el mapa en tiempo real."
                   : "TropiBot recibió tu resumen en WhatsApp. Confirma el mensaje para que el pedido quede registrado y te asigne un repartidor."}
               </p>
@@ -5469,7 +6216,106 @@ export function PedirClient({
                 <span>Total estimado</span>
                 <span className="text-[#004D2E]">{formatBs(lastSentOrder.total)}</span>
               </div>
+              {(lastSentOrder.tipAmount ?? 0) > 0 && (
+                <div className="flex justify-between text-[11px] text-slate-500">
+                  <span>Propina en efectivo al repartidor (aparte)</span>
+                  <span>{formatBs(lastSentOrder.tipAmount || 0)}</span>
+                </div>
+              )}
             </div>
+
+            {lastSentOrder.scheduledFor && (
+              <p className="flex items-center justify-center gap-2 rounded-xl border border-[#E4D3E6] bg-[#F2E9F3] px-3 py-2.5 text-xs font-bold text-[#402B42]">
+                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Programado para {formatBoliviaDateTimeLabel(lastSentOrder.scheduledFor)}
+              </p>
+            )}
+
+            {lastSentOrder.deliveryPin && (
+              <div className="rounded-2xl border border-[#CBE3D4] bg-[#EAF3EC] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#004D2E]">
+                  Tu PIN de entrega
+                </p>
+                <button
+                  type="button"
+                  onClick={() => copyPromoCode(lastSentOrder.deliveryPin || "")}
+                  className="mx-auto mt-1 flex items-center gap-2 font-mono text-3xl font-black tracking-[0.35em] text-[#004D2E]"
+                  title="Copiar PIN"
+                >
+                  {lastSentOrder.deliveryPin}
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <p className="mt-1 text-[11px] leading-snug text-[#2F5F45]">
+                  {copiedCode === lastSentOrder.deliveryPin
+                    ? "PIN copiado. "
+                    : ""}
+                  Dáselo al repartidor solo cuando tengas tu pedido en la mano. Nunca lo compartas por WhatsApp.
+                </p>
+              </div>
+            )}
+
+            {lastSentOrder.isGift && lastSentOrder.recipientUrl && (
+              <div className="rounded-2xl border border-[#EDE4D7] bg-[#FAF7F2] p-3.5 text-left">
+                <p className="flex items-center gap-2 text-xs font-bold text-[#402B42]">
+                  <Gift className="h-4 w-4" aria-hidden="true" />
+                  Regalo para {lastSentOrder.recipientName || "tu contacto"}
+                </p>
+                <p className="mt-1 text-[11px] leading-snug text-[#5F4B66]">
+                  Comparte este enlace con quien recibe para que confirme la entrega:
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyPromoCode(lastSentOrder.recipientUrl || "")}
+                    className="min-h-11 rounded-xl border border-[#E6D9C8] bg-white px-3 text-xs font-bold text-[#402B42]"
+                  >
+                    {copiedCode === lastSentOrder.recipientUrl ? "Enlace copiado" : "Copiar enlace"}
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `¡Hola${lastSentOrder.recipientName ? ` ${lastSentOrder.recipientName}` : ""}! Te envié un regalo por TropiGO. Confírmalo aquí: ${lastSentOrder.recipientUrl}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#004D2E] px-3 text-xs font-bold text-white"
+                  >
+                    Enviar por WhatsApp
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {lastSentOrder.shareUrl && (
+              <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3.5 text-left">
+                <p className="flex items-center gap-2 text-xs font-bold text-[#402B42]">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Compartir seguimiento
+                </p>
+                <p className="mt-1 text-[11px] leading-snug text-[#5F4B66]">
+                  Enlace de solo lectura para que un familiar vea el avance. No muestra
+                  teléfonos ni tu PIN.
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyPromoCode(lastSentOrder.shareUrl || "")}
+                    className="min-h-11 rounded-xl border border-[#E6D9C8] bg-white px-3 text-xs font-bold text-[#402B42]"
+                  >
+                    {copiedCode === lastSentOrder.shareUrl ? "Enlace copiado" : "Copiar enlace"}
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `Sigue en vivo mi pedido de TropiGO: ${lastSentOrder.shareUrl}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#E6D9C8] bg-white px-3 text-xs font-bold text-[#402B42]"
+                  >
+                    Compartir por WhatsApp
+                  </a>
+                </div>
+              </div>
+            )}
 
             {copiedCode === lastSentOrder.code && (
               <p className="text-[11px] font-bold text-[#004D2E]">Código copiado</p>

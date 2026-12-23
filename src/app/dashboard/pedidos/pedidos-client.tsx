@@ -63,10 +63,17 @@ interface OrderItem {
   referencePoint?: string | null;
   customerNotes?: string | null;
   createdAt: string;
+  scheduledFor?: string | Date | null;
+  isGift?: boolean;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  tipAmount?: number;
+  deliveryPin?: string | null;
   statusHistory?: StatusHistoryEntry[];
 }
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
+  PROGRAMADO: { label: "Programado", className: "bg-violet-50 text-violet-700 border-violet-200" },
   RECIBIDO: { label: "Recibido", className: "bg-blue-50 text-blue-700 border-blue-200" },
   EN_PREPARACION: { label: "En preparación", className: "bg-amber-50 text-amber-800 border-amber-200" },
   LISTO_RECOJO: { label: "Listo para recojo", className: "bg-cyan-50 text-cyan-800 border-cyan-200" },
@@ -78,6 +85,7 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
 
 const STATUS_TABS = [
   { id: "ALL", label: "Todos" },
+  { id: "PROGRAMADO", label: "Programados" },
   { id: "RECIBIDO", label: "Recibidos" },
   { id: "EN_PREPARACION", label: "En cocina" },
   { id: "LISTO_RECOJO", label: "Listos" },
@@ -382,6 +390,43 @@ export function PedidosClient({
                       <span className="font-bold">Nota cliente:</span> {order.customerNotes}
                     </p>
                   )}
+
+                  {order.scheduledFor && (
+                    <p className="text-[11px] font-semibold text-violet-800 bg-violet-50 p-1.5 rounded-lg border border-violet-200">
+                      <span className="font-bold">Programado:</span>{" "}
+                      {dateTime(
+                        typeof order.scheduledFor === "string"
+                          ? order.scheduledFor
+                          : order.scheduledFor.toISOString()
+                      )}
+                      {order.status === "PROGRAMADO"
+                        ? " · se activa a cocina ~20 min antes"
+                        : ""}
+                    </p>
+                  )}
+
+                  {order.isGift && (
+                    <p className="text-[11px] font-semibold text-[#402B42] bg-[#F2E9F3] p-1.5 rounded-lg border border-[#E4D3E6]">
+                      <span className="font-bold">Regalo para:</span>{" "}
+                      {order.recipientName || "Destinatario"}
+                      {order.recipientPhone ? ` (${order.recipientPhone})` : ""}
+                    </p>
+                  )}
+
+                  {(order.tipAmount ?? 0) > 0 && (
+                    <p className="text-[11px] font-semibold text-amber-900 bg-amber-50 p-1.5 rounded-lg border border-amber-200">
+                      <span className="font-bold">Propina en efectivo al rider:</span>{" "}
+                      {money(order.tipAmount || 0)} (se cobra aparte)
+                    </p>
+                  )}
+
+                  {order.deliveryPin &&
+                    !["ENTREGADO", "CANCELADO"].includes(order.status) && (
+                      <p className="text-[11px] text-[#2F5F45] bg-[#EAF3EC] p-1.5 rounded-lg border border-[#CBE3D4]">
+                        <span className="font-bold">PIN de entrega activo:</span> el rider
+                        debe dictarlo al marcar entregado.
+                      </p>
+                    )}
 
                   {/* Encuesta de Satisfacción Post-Entrega (Mejora A2) */}
                   {(order as any).rating && (

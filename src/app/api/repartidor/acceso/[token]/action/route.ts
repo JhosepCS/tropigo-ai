@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
+  checkRateLimit,
+  clearRateLimit,
+} from "@/lib/auth/rate-limit";
+import { verifyPin } from "@/lib/security/pins";
+import {
   acceptOrderAsRider,
   markRiderArrivedAtMerchant,
   OrderAccessError,
@@ -61,11 +66,54 @@ export async function POST(
     } else if (action === "arrived") {
       order = await markRiderArrivedAtMerchant(rider.id, orderId);
     } else {
+      if (action === "delivered") {
+        // Si el cliente activó el PIN de entrega, el repartidor debe dictarlo
+        // para cerrar el pedido. Se limita la fuerza bruta por pedido.
+        const pinTarget = await prisma.order.findUnique({
+          where: { id: orderId },
+          select: { deliveryPin: true },
+        });
+        if (pinTarget?.deliveryPin) {
+          const limitKey = `${rider.id}:${orderId}`;
+          const limit = checkRateLimit({
+            scope: "rider-delivery-pin",
+            req,
+            identifier: limitKey,
+            limit: 8,
+            windowMs: 10 * 60 * 1000,
+          });
+          if (!limit.allowed) {
+            return NextResponse.json(
+              {
+                error: "Demasiados intentos de PIN. Espera unos minutos o pide ayuda a TropiGO.",
+              },
+              { status: 429 }
+            );
+          }
+          if (!verifyPin(body?.pin, pinTarget.deliveryPin)) {
+            return NextResponse.json(
+              {
+                error:
+                  "PIN de entrega incorrecto. Pídeselo al cliente antes de marcar entregado.",
+                code: "INVALID_DELIVERY_PIN",
+              },
+              { status: 400 }
+            );
+          }
+          clearRateLimit({
+            scope: "rider-delivery-pin",
+            req,
+            identifier: limitKey,
+          });
+        }
+      }
+
       const nextStatus = action === "pickup" ? "EN_CAMINO" : "ENTREGADO";
       order = await transitionOrderStatus({
         orderId,
         nextStatus,
         tokenActor: { role: "RIDER", riderId: rider.id, name: rider.name },
+        pinVerified: action === "delivered" ? true : undefined,
         comment:
           action === "pickup"
             ? "Repartidor recogió el pedido desde su enlace de WhatsApp"

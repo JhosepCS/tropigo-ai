@@ -10,7 +10,9 @@ import {
   ChevronDown,
   ChevronUp,
   Clock3,
+  Gift,
   History,
+  KeyRound,
   Loader2,
   Map as MapIcon,
   MapPin,
@@ -99,6 +101,11 @@ type AccessOrder = {
   merchantLongitude: number | null;
   customerLatitude: number | null;
   customerLongitude: number | null;
+  scheduledFor?: string | null;
+  isGift?: boolean;
+  recipientName?: string | null;
+  tipAmount?: number;
+  requiresDeliveryPin?: boolean;
   items: { name: string; quantity: number }[];
 };
 
@@ -184,6 +191,23 @@ function timeBolivia(value: string): string {
   }
 }
 
+function scheduledBolivia(value?: string | null): string {
+  if (!value) return "";
+  try {
+    return new Intl.DateTimeFormat("es-BO", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "America/La_Paz",
+    }).format(new Date(value));
+  } catch {
+    return "";
+  }
+}
+
 export function RiderAccessClient({
   token,
   rider,
@@ -238,6 +262,18 @@ export function RiderAccessClient({
   const [nativeGps, setNativeGps] = useState(false);
   const [riderCoord, setRiderCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [openMapId, setOpenMapId] = useState<string | null>(null);
+  // PIN de entrega (pedidos) y de abordaje (carreras). Se guarda por servicio
+  // solo mientras se escribe; nunca se muestra ni se persiste.
+  const [pinDrafts, setPinDrafts] = useState<Record<string, string>>({});
+  const setPinDraft = (key: string, value: string) =>
+    setPinDrafts((prev) => ({ ...prev, [key]: value.replace(/\D/g, "").slice(0, 4) }));
+  const clearPinDraft = (key: string) =>
+    setPinDrafts((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   const watchIdRef = useRef<number | null>(null);
   const nativeStartedRef = useRef(false);
   const knownOrdersRef = useRef<Set<string>>(
@@ -665,20 +701,21 @@ export function RiderAccessClient({
     };
   }, [gpsEnabled, token]);
 
-  const runAction = async (orderId: string, action: string) => {
+  const runAction = async (orderId: string, action: string, pin?: string) => {
     setBusy(`${orderId}:${action}`);
     setError(null);
     try {
       const res = await fetch(`/api/repartidor/acceso/${token}/action`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, action }),
+        body: JSON.stringify({ orderId, action, ...(pin ? { pin } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data?.error || "No se pudo actualizar el pedido.");
         return;
       }
+      clearPinDraft(`o:${orderId}`);
 
       const updated = data?.order;
       if (action === "delivered") {
@@ -730,7 +767,8 @@ export function RiderAccessClient({
 
   const runRideAction = async (
     rideId: string,
-    action: "accept" | "start" | "finish"
+    action: "accept" | "start" | "finish",
+    pin?: string
   ) => {
     const busyKey = `ride:${rideId}:${action}`;
     setBusy(busyKey);
@@ -741,7 +779,7 @@ export function RiderAccessClient({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ rideId, action }),
+          body: JSON.stringify({ rideId, action, ...(pin ? { pin } : {}) }),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -749,6 +787,7 @@ export function RiderAccessClient({
         setError(data?.error || "No se pudo actualizar la carrera.");
         return;
       }
+      if (action === "start") clearPinDraft(`r:${rideId}`);
 
       if (action === "accept") {
         setRides((prev) =>
@@ -1187,6 +1226,22 @@ export function RiderAccessClient({
                       Nota: {ride.passengerNotes}
                     </p>
                   )}
+                  {ride.scheduledFor && (
+                    <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#F2E9F3] px-3 py-2 text-[12px] font-semibold text-[#402B42]">
+                      <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Programado: {scheduledBolivia(ride.scheduledFor)}
+                    </p>
+                  )}
+                  {ride.stops && ride.stops.length > 0 && (
+                    <p className="mt-2 text-[12px] leading-snug text-[#7A6A75]">
+                      Paradas: {ride.stops.map((stop) => stop.address).join(" · ")}
+                    </p>
+                  )}
+                  {(ride.tipAmount ?? 0) > 0 && (
+                    <p className="mt-2 rounded-lg bg-[#FDF2CC] px-3 py-2 text-[12px] font-semibold text-[#7A5200]">
+                      Propina en efectivo del pasajero: {money(ride.tipAmount || 0)} (aparte de la tarifa)
+                    </p>
+                  )}
 
                   <div className="mt-3 grid grid-cols-12 gap-2">
                     <button
@@ -1337,6 +1392,26 @@ export function RiderAccessClient({
                             siguiente repartidor.
                           </span>
                         </div>
+                      )}
+
+                      {order.scheduledFor && (
+                        <p className="flex items-center gap-1.5 rounded-xl bg-[#F2E9F3] px-3 py-2.5 text-[12px] font-semibold text-[#402B42]">
+                          <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Programado: {scheduledBolivia(order.scheduledFor)}
+                        </p>
+                      )}
+
+                      {order.isGift && (
+                        <p className="flex items-center gap-1.5 rounded-xl bg-[#F2E9F3] px-3 py-2.5 text-[12px] font-semibold text-[#402B42]">
+                          <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Es un regalo para {order.recipientName || "el destinatario"}. Confirma con esa persona al entregar.
+                        </p>
+                      )}
+
+                      {(order.tipAmount ?? 0) > 0 && (
+                        <p className="rounded-xl bg-[#FDF2CC] px-3 py-2.5 text-[12px] font-semibold text-[#7A5200]">
+                          Propina en efectivo del cliente: {money(order.tipAmount || 0)} (se cobra aparte del pedido)
+                        </p>
                       )}
 
                       <div className="rounded-xl bg-[#FAF7F2] p-3">
@@ -1644,11 +1719,50 @@ export function RiderAccessClient({
                         </button>
                       )}
 
+                      {enCamino && order.requiresDeliveryPin && (
+                        <div className="rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] p-3">
+                          <label
+                            htmlFor={`order-pin-${order.id}`}
+                            className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-[#004D2E]"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                            PIN de entrega (4 dígitos)
+                          </label>
+                          <input
+                            id={`order-pin-${order.id}`}
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={4}
+                            pattern="[0-9]*"
+                            placeholder="••••"
+                            value={pinDrafts[`o:${order.id}`] || ""}
+                            onChange={(e) => setPinDraft(`o:${order.id}`, e.target.value)}
+                            className="mt-1.5 h-12 w-full rounded-xl border border-[#CBE3D4] bg-white px-3 text-center font-mono text-xl font-black tracking-[0.4em] text-[#004D2E] outline-none focus:border-[#004D2E]"
+                          />
+                          <p className="mt-1.5 text-[11px] leading-snug text-[#2F5F45]">
+                            Pídeselo al cliente solo cuando le entregues el pedido. Tienes pocos intentos por seguridad.
+                          </p>
+                        </div>
+                      )}
+
                       {enCamino && (
                         <button
                           type="button"
-                          disabled={busyKey("delivered")}
-                          onClick={() => runAction(order.id, "delivered")}
+                          disabled={
+                            busyKey("delivered") ||
+                            (Boolean(order.requiresDeliveryPin) &&
+                              (pinDrafts[`o:${order.id}`] || "").length !== 4)
+                          }
+                          onClick={() =>
+                            runAction(
+                              order.id,
+                              "delivered",
+                              order.requiresDeliveryPin
+                                ? pinDrafts[`o:${order.id}`] || ""
+                                : undefined
+                            )
+                          }
                           className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#004D2E] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#003B23] disabled:opacity-60 ${ring}`}
                         >
                           {busyKey("delivered") ? (
@@ -1783,9 +1897,35 @@ export function RiderAccessClient({
                         </div>
                       </div>
 
+                      {ride.scheduledFor && (
+                        <p className="flex items-center gap-1.5 rounded-xl bg-[#F2E9F3] px-3 py-2.5 text-[12px] font-semibold text-[#402B42]">
+                          <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Programado: {scheduledBolivia(ride.scheduledFor)}
+                        </p>
+                      )}
+
                       {ride.passengerNotes && (
                         <p className="rounded-lg bg-[#FDF2CC] px-3 py-2 text-[12px] font-semibold leading-snug text-[#7A5200]">
                           Nota: {ride.passengerNotes}
+                        </p>
+                      )}
+
+                      {ride.stops && ride.stops.length > 0 && (
+                        <div className="rounded-xl border border-[#EDE4D7] p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]">
+                            Paradas intermedias
+                          </p>
+                          <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[12.5px] font-semibold text-[#2A1B2C]">
+                            {ride.stops.map((stop, index) => (
+                              <li key={index}>{stop.address}</li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+
+                      {(ride.tipAmount ?? 0) > 0 && (
+                        <p className="rounded-xl bg-[#FDF2CC] px-3 py-2.5 text-[12px] font-semibold text-[#7A5200]">
+                          Propina en efectivo del pasajero: {money(ride.tipAmount || 0)} (aparte de la tarifa)
                         </p>
                       )}
 
@@ -1875,25 +2015,65 @@ export function RiderAccessClient({
                           Finalizar viaje
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          disabled={rideBusy("start")}
-                          onClick={() => runRideAction(ride.id, "start")}
-                          className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#C84B09] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#A93D06] disabled:opacity-60 ${ring}`}
-                        >
-                          {rideBusy("start") ? (
-                            <Loader2
-                              className="h-4 w-4 animate-spin"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Bike
-                              className="h-4 w-4"
-                              aria-hidden="true"
-                            />
+                        <>
+                          {ride.requiresBoardingPin && (
+                            <div className="rounded-xl border border-[#CBE3D4] bg-[#EAF3EC] p-3">
+                              <label
+                                htmlFor={`ride-pin-${ride.id}`}
+                                className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wide text-[#004D2E]"
+                              >
+                                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                                PIN de abordaje (4 dígitos)
+                              </label>
+                              <input
+                                id={`ride-pin-${ride.id}`}
+                                type="text"
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                maxLength={4}
+                                pattern="[0-9]*"
+                                placeholder="••••"
+                                value={pinDrafts[`r:${ride.id}`] || ""}
+                                onChange={(e) => setPinDraft(`r:${ride.id}`, e.target.value)}
+                                className="mt-1.5 h-12 w-full rounded-xl border border-[#CBE3D4] bg-white px-3 text-center font-mono text-xl font-black tracking-[0.4em] text-[#004D2E] outline-none focus:border-[#004D2E]"
+                              />
+                              <p className="mt-1.5 text-[11px] leading-snug text-[#2F5F45]">
+                                Pídeselo al pasajero antes de arrancar. Confirma que es la persona que pidió el viaje.
+                              </p>
+                            </div>
                           )}
-                          Recogí al pasajero · Iniciar viaje
-                        </button>
+                          <button
+                            type="button"
+                            disabled={
+                              rideBusy("start") ||
+                              (Boolean(ride.requiresBoardingPin) &&
+                                (pinDrafts[`r:${ride.id}`] || "").length !== 4)
+                            }
+                            onClick={() =>
+                              runRideAction(
+                                ride.id,
+                                "start",
+                                ride.requiresBoardingPin
+                                  ? pinDrafts[`r:${ride.id}`] || ""
+                                  : undefined
+                              )
+                            }
+                            className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#C84B09] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#A93D06] disabled:opacity-60 ${ring}`}
+                          >
+                            {rideBusy("start") ? (
+                              <Loader2
+                                className="h-4 w-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Bike
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
+                            )}
+                            Recogí al pasajero · Iniciar viaje
+                          </button>
+                        </>
                       )}
                     </div>
                   </article>

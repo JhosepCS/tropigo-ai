@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, clearRateLimit } from "@/lib/auth/rate-limit";
 import { awardLoyaltyOnRideCompletionById } from "@/lib/loyalty/service";
 import { accessRideSelect, serializeAccessRide } from "@/lib/rides/access";
 import { rideMatchesRiderVehicle } from "@/lib/rides/vehicle";
+import { RIDE_OFFER_LEAD_MINUTES } from "@/lib/scheduling/bolivia";
+import { verifyPin } from "@/lib/security/pins";
 import { notifyCustomerRideStatus } from "@/lib/whatsapp/notifications";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +70,8 @@ export async function POST(
         vehicleType: true,
         fareAmount: true,
         discountAmount: true,
+        scheduledFor: true,
+        boardingPin: true,
       },
     });
 
@@ -81,6 +86,20 @@ export async function POST(
       if (ride.status !== "SOLICITADO" || ride.assignedRiderId) {
         return NextResponse.json(
           { error: "Otra persona tomó esta carrera. Actualiza la lista." },
+          { status: 409 }
+        );
+      }
+      if (
+        ride.scheduledFor &&
+        ride.scheduledFor.getTime() >
+          Date.now() + RIDE_OFFER_LEAD_MINUTES * 60_000
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Esta carrera está programada para más tarde. Aparecerá para tomarla cuando falten 30 minutos.",
+            code: "RIDE_NOT_OPEN",
+          },
           { status: 409 }
         );
       }
@@ -185,6 +204,54 @@ export async function POST(
     }
 
     if (action === "start") {
+      if (
+        ride.scheduledFor &&
+        ride.scheduledFor.getTime() > Date.now() + 20 * 60_000
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Aún no es la hora de esta carrera programada. Puedes abordar al pasajero desde 20 minutos antes.",
+            code: "RIDE_TOO_EARLY",
+          },
+          { status: 409 }
+        );
+      }
+
+      if (ride.boardingPin) {
+        const limitKey = `${rider.id}:${rideId}`;
+        const limit = checkRateLimit({
+          scope: "rider-boarding-pin",
+          req,
+          identifier: limitKey,
+          limit: 8,
+          windowMs: 10 * 60 * 1000,
+        });
+        if (!limit.allowed) {
+          return NextResponse.json(
+            {
+              error: "Demasiados intentos de PIN. Espera unos minutos e intenta de nuevo.",
+            },
+            { status: 429 }
+          );
+        }
+        if (!verifyPin(body?.pin, ride.boardingPin)) {
+          return NextResponse.json(
+            {
+              error:
+                "PIN de abordaje incorrecto. Pídeselo al pasajero antes de iniciar el viaje.",
+              code: "INVALID_BOARDING_PIN",
+            },
+            { status: 400 }
+          );
+        }
+        clearRateLimit({
+          scope: "rider-boarding-pin",
+          req,
+          identifier: limitKey,
+        });
+      }
+
       const updated = await prisma.rideTrip.updateMany({
         where: {
           id: rideId,

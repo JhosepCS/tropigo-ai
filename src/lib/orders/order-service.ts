@@ -27,6 +27,8 @@ import {
   sendOrderStatusNotification,
 } from "../whatsapp/notifications";
 import { offerOrderToNextRider } from "./dispatch";
+import { formatBoliviaDateTime, getBoliviaParts } from "../scheduling/bolivia";
+import { verifyPin } from "../security/pins";
 
 // =================================================================
 // TIPOS PÚBLICOS
@@ -295,6 +297,58 @@ export async function isMerchantOpenNow(merchant: {
       ? `${merchant.name.replace(/^\[DEMO\]\s*/i, "")} está abierto (${todaySchedule.openTime} a ${todaySchedule.closeTime}).`
       : `${merchant.name.replace(/^\[DEMO\]\s*/i, "")} está fuera de horario (${todaySchedule.openTime} a ${todaySchedule.closeTime}).`,
     today: `${todaySchedule.openTime} a ${todaySchedule.closeTime}`,
+  };
+}
+
+/**
+ * Verifica si el comercio atiende en una fecha/hora concreta (hora de Bolivia).
+ * Se usa para validar pedidos programados antes de confirmarlos.
+ */
+export async function isMerchantOpenAt(
+  merchant: { id: string; name: string; isOpen: boolean },
+  date: Date
+): Promise<{ open: boolean; reason: string; today: string }> {
+  const cleanName = merchant.name.replace(/^\[DEMO\]\s*/i, "");
+  if (!merchant.isOpen) {
+    return {
+      open: false,
+      reason: `${cleanName} está cerrado en este momento.`,
+      today: "Interruptor manual cerrado",
+    };
+  }
+
+  const schedules = await prisma.merchantSchedule.findMany({
+    where: { merchantId: merchant.id },
+    orderBy: { dayOfWeek: "asc" },
+  });
+
+  if (schedules.length === 0) {
+    return {
+      open: true,
+      reason: "Sin horario configurado; se usa el interruptor manual.",
+      today: "Sin horario específico",
+    };
+  }
+
+  const { dayOfWeek, time } = getBoliviaParts(date);
+  const schedule = schedules.find((s) => s.dayOfWeek === dayOfWeek);
+  const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+  if (!schedule || schedule.isClosed) {
+    return {
+      open: false,
+      reason: `${cleanName} no atiende ese día (${dayNames[dayOfWeek]}). Elige otra fecha.`,
+      today: "Cerrado todo el día",
+    };
+  }
+
+  const within = isTimeWithin(time, schedule.openTime, schedule.closeTime);
+  return {
+    open: within,
+    reason: within
+      ? `${cleanName} atiende a esa hora (${schedule.openTime} a ${schedule.closeTime}).`
+      : `${cleanName} no atiende a esa hora (${schedule.openTime} a ${schedule.closeTime}). Elige otra hora.`,
+    today: `${schedule.openTime} a ${schedule.closeTime}`,
   };
 }
 
@@ -972,6 +1026,18 @@ export async function confirmAndCreateOrder(
     customerNotes?: string;
     /** Clave de idempotencia emitida por la app móvil. */
     clientRequestId?: string;
+    /** Extras opcionales de programación, regalo, PIN, enlace y propina. */
+    extras?: {
+      scheduledFor?: Date | null;
+      isGift?: boolean;
+      giftMessage?: string | null;
+      recipientName?: string | null;
+      recipientPhone?: string | null;
+      recipientToken?: string | null;
+      deliveryPin?: string | null;
+      shareToken?: string | null;
+      tipAmount?: number;
+    };
   },
   context: OrderToolContext
 ) {
@@ -1067,7 +1133,12 @@ export async function confirmAndCreateOrder(
       };
     }
 
-    const openState = await isMerchantOpenNow(quote.merchant);
+    const scheduledFor = input.extras?.scheduledFor ?? null;
+    const isScheduledOrder = Boolean(scheduledFor);
+    const openState =
+      isScheduledOrder && scheduledFor
+        ? await isMerchantOpenAt(quote.merchant, scheduledFor)
+        : await isMerchantOpenNow(quote.merchant);
     if (!openState.open) {
       return { exitoso: false, error: openState.reason };
     }
@@ -1144,6 +1215,11 @@ export async function confirmAndCreateOrder(
         Math.max(0, recalculated.subtotal + quote.deliveryFee - discountAmount)
       );
 
+      const orderStatus = isScheduledOrder ? "PROGRAMADO" : "RECIBIDO";
+      const tipAmount = round2(
+        Math.max(0, Math.min(50, Number(input.extras?.tipAmount) || 0))
+      );
+      const isGift = Boolean(input.extras?.isGift);
       const order = await tx.order.create({
         data: {
           orderNumber,
@@ -1164,12 +1240,25 @@ export async function confirmAndCreateOrder(
           paymentStatus: "PENDIENTE",
           distanceKm: quote.distanceKm,
           distanceSurcharge: quote.distanceSurcharge,
-          status: "RECIBIDO",
+          status: orderStatus,
           deliveryAddressText: quote.deliveryAddressText,
           referencePoint: quote.referencePoint,
           latitude: quote.latitude,
           longitude: quote.longitude,
           customerNotes: input.customerNotes?.trim() || quote.customerNotes || null,
+          scheduledFor,
+          isGift,
+          giftMessage: isGift
+            ? String(input.extras?.giftMessage || "").trim().slice(0, 200) || null
+            : null,
+          recipientName: isGift
+            ? String(input.extras?.recipientName || "").trim().slice(0, 80) || null
+            : null,
+          recipientPhone: isGift ? input.extras?.recipientPhone || null : null,
+          recipientToken: isGift ? input.extras?.recipientToken || null : null,
+          deliveryPin: input.extras?.deliveryPin || null,
+          shareToken: input.extras?.shareToken || null,
+          tipAmount,
           items: {
             create: recalculated.items.map((item) => ({
               productId: item.productId,
@@ -1184,9 +1273,10 @@ export async function confirmAndCreateOrder(
           },
           statusHistory: {
             create: {
-              toStatus: "RECIBIDO",
-              comment:
-                context.source === "APP"
+              toStatus: orderStatus,
+              comment: isScheduledOrder && scheduledFor
+                ? `Pedido programado para ${formatBoliviaDateTime(scheduledFor)} desde la aplicación TropiGO`
+                : context.source === "APP"
                   ? "Pedido registrado desde la aplicación TropiGO tras confirmación del cliente"
                   : "Pedido registrado por el Asistente IA de WhatsApp tras confirmación explícita del cliente",
             },
@@ -1305,7 +1395,7 @@ export async function confirmAndCreateOrder(
 
     // Avisar al comercio por WhatsApp para que acepte el pedido desde su
     // enlace de acceso rápido. No bloquea la respuesta al cliente.
-    if (!result.duplicate) {
+    if (!result.duplicate && !isScheduledOrder) {
       notifyMerchantNewOrder(order.id).catch(() => {});
     }
 
@@ -1314,6 +1404,8 @@ export async function confirmAndCreateOrder(
       duplicado: result.duplicate,
       orderId: order.id,
       orderNumber: order.orderNumber,
+      isScheduled: isScheduledOrder,
+      scheduledFor: scheduledFor?.toISOString() || null,
       comercio: merchantName,
       subtotalBs: order.subtotal,
       costoEnvioBs: order.deliveryFee,
@@ -1435,6 +1527,7 @@ export async function getOrderForCustomer(code: string, context: OrderToolContex
 // =================================================================
 
 export const ORDER_STATUS_TRANSITIONS: Record<string, string[]> = {
+  PROGRAMADO: ["RECIBIDO", "CANCELADO"],
   RECIBIDO: ["EN_PREPARACION", "CANCELADO"],
   EN_PREPARACION: ["LISTO_RECOJO", "CANCELADO"],
   LISTO_RECOJO: ["ASIGNADO", "CANCELADO"],
@@ -1471,6 +1564,10 @@ export async function transitionOrderStatus(input: {
   tokenActor?: OrderTokenActor;
   comment?: string;
   cancellationReason?: string;
+  /** PIN de entrega dictado por el cliente (obligatorio para riders si existe). */
+  deliveryPin?: string;
+  /** El llamador ya validó el PIN con rate limit (ruta de acceso del rider). */
+  pinVerified?: boolean;
 }) {
   const order = await prisma.order.findUnique({
     where: { id: input.orderId },
@@ -1482,6 +1579,7 @@ export async function transitionOrderStatus(input: {
   let isAdmin = false;
   let isMerchantOwner = false;
   let isAssignedRider = false;
+  let isRiderActor = false;
 
   if (input.tokenActor) {
     if (input.tokenActor.role === "RIDER") {
@@ -1492,6 +1590,7 @@ export async function transitionOrderStatus(input: {
       if (!rider || !rider.isActive || rider.status !== "ACTIVO") {
         throw new OrderAccessError("El repartidor no está activo.");
       }
+      isRiderActor = true;
       isAssignedRider =
         Boolean(order.assignedRiderId) &&
         order.assignedRiderId === input.tokenActor.riderId;
@@ -1506,6 +1605,7 @@ export async function transitionOrderStatus(input: {
     }
     const actor = await getActor(input.actorUserId);
     isAdmin = ["SUPERADMIN", "ADMIN", "OPERATOR"].includes(actor.role);
+    isRiderActor = actor.role === "RIDER";
     isMerchantOwner =
       actor.role === "MERCHANT_OWNER" &&
       Boolean(order.merchantId) &&
@@ -1574,6 +1674,20 @@ export async function transitionOrderStatus(input: {
     if (!merchantAllowed.includes(input.nextStatus)) {
       throw new OrderAccessError("El comercio no puede realizar esa transición.");
     }
+  }
+
+  // El rider no puede cerrar la entrega sin el PIN que ve el cliente. Staff
+  // (ADMIN/OPERATOR) puede resolver excepciones sin PIN desde el CRM.
+  if (
+    input.nextStatus === "ENTREGADO" &&
+    isRiderActor &&
+    order.deliveryPin &&
+    !input.pinVerified &&
+    !verifyPin(input.deliveryPin, order.deliveryPin)
+  ) {
+    throw new OrderTransitionError(
+      "PIN de entrega incorrecto. Pídeselo al cliente antes de marcar entregado."
+    );
   }
 
   if (isAssignedRider) {

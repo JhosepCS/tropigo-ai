@@ -32,6 +32,10 @@ export async function POST(req: NextRequest) {
       orderId,
       nextStatus: status,
       actorUserId: session.userId,
+      deliveryPin:
+        typeof body?.pin === "string" || typeof body?.pin === "number"
+          ? String(body.pin)
+          : undefined,
       comment: comment || "Actualización desde la app del repartidor",
     });
 

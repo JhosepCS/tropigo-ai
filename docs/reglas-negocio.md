@@ -9,13 +9,14 @@ cambia, actualiza este archivo en el mismo commit.
 ### Estados y transiciones
 
 ```
-RECIBIDO ──► EN_PREPARACION ──► LISTO_RECOJO ──► ASIGNADO ──► EN_CAMINO ──► ENTREGADO
-    │              │                  │              │             │
-    └──────────────┴──────────────────┴──────────────┴─────────────┴──► CANCELADO
+PROGRAMADO ──► RECIBIDO ──► EN_PREPARACION ──► LISTO_RECOJO ──► ASIGNADO ──► EN_CAMINO ──► ENTREGADO
+    │              │              │                  │              │             │
+    └──────────────┴──────────────┴──────────────────┴──────────────┴─────────────┴──► CANCELADO
 ```
 
 | Estado | Siguiente permitido |
 |---|---|
+| `PROGRAMADO` | `RECIBIDO` (activación automática del tick ~20 min antes), `CANCELADO` |
 | `RECIBIDO` | `EN_PREPARACION`, `CANCELADO` |
 | `EN_PREPARACION` | `LISTO_RECOJO`, `CANCELADO` |
 | `LISTO_RECOJO` | `ASIGNADO`, `CANCELADO` |
@@ -39,6 +40,36 @@ UI, notificaciones y métricas.
 - `orderType`: `DELIVERY`, `MANDADO_EXPRESS` o `TAKEAWAY`.
 - El pedido real solo se confirma con una confirmación explícita del cliente
   (`isSafeExplicitConfirmation`). La cotización por sí sola no crea el pedido.
+
+### Programación, regalos, PIN y propina
+
+- **Programación:** `scheduledFor` se valida en el servidor
+  (`src/lib/scheduling/bolivia.ts`): `datetime-local` sin zona se interpreta
+  como `America/La_Paz` (UTC-4); anticipación mínima 20 minutos, máximo 14
+  días. Con `scheduledFor`, el pedido nace `PROGRAMADO` y no se notifica al
+  comercio hasta que `runDispatchTick` lo pasa a `RECIBIDO` cuando faltan
+  ≤20 minutos (CAS + historial + aviso a cliente y comercio).
+- **Regalo:** solo cuenta `CUSTOMER` con sesión (`session.customerId`). Exige
+  nombre y WhatsApp válido del destinatario; genera `recipientToken` y
+  `shareToken` opacos. El enlace `/regalo/[token]` confirma o rechaza; un
+  rechazo no cancela el pedido. Los enlaces `/compartir/[token]` son de solo
+  lectura y nunca devuelven teléfonos del rider ni PIN.
+- **PIN de entrega:** si el cliente lo pide (por defecto sí), `Order.deliveryPin`
+  se genera con `crypto.randomInt` y se valida en tiempo constante. El rider
+  debe enviarlo al marcar `ENTREGADO` (panel por token y ruta legada con
+  sesión); el staff del CRM puede marcar entregado sin PIN para resolver
+  excepciones. El PIN solo se devuelve al cliente dueño del pedido
+  (`/api/app/orders`); tracking público, enlaces compartidos y panel del rider
+  solo ven el booleano.
+- **PIN de abordaje:** toda carrera creada por la app genera `boardingPin`;
+  el conductor lo pide al pasajero antes de `EN_CURSO`, con rate limit (8
+  intentos/10 min). Las carreras programadas se ofrecen desde 30 minutos antes
+  y no se pueden iniciar si faltan más de 20 minutos.
+- **Propina:** `tipAmount` es informativa en efectivo (0–50 Bs, redondeo 0.5).
+  Se guarda en el pedido/carrera y se muestra al comercio/rider, pero **nunca**
+  se suma al total cotizado ni se cobra en línea.
+- **Paradas intermedias:** hasta 2 en `RideTrip.stopsJson` (texto informativo
+  para el conductor; no recalculan la tarifa).
 
 ### Asignación de rider
 
@@ -139,6 +170,24 @@ UI, notificaciones y métricas.
 - `paymentMethod`: `EFECTIVO` o `QR_BANCO`.
 - `paymentStatus`: `PENDIENTE` o `PAGADO_VERIFICADO`.
 - Al finalizar se sella la tarjeta si corresponde y se avisa al cliente.
+
+## Seguridad del cliente
+
+- `/seguridad` (app cliente) exige sesión `CUSTOMER` con `session.customerId` y
+  muestra servicios activos, botón SOS/incidente y hasta 3 contactos de
+  confianza (`TrustedContact`).
+- Las alertas (`SafetyAlert`) se ligan siempre a un pedido o carrera **del
+  propio cliente** y en estado activo; un duplicado en 3 minutos devuelve la
+  alerta existente. Rate limit: 8 alertas/5 min por cliente.
+- El CRM (`/dashboard/seguridad`) lista alertas y permite pasar a
+  `EN_ATENCION` o `RESUELTA` con nota (`PATCH /api/crm/safety/alerts/[id]`,
+  solo `SUPERADMIN`/`ADMIN`/`OPERATOR`).
+- Los enlaces públicos por token (`/compartir/[token]`, `/regalo/[token]`) son
+  de solo lectura o respuesta acotada, tienen rate limit y nunca exponen
+  teléfonos del rider, PIN ni medios de pago.
+- Migración `20261222120000_yango_logistics_safety`: `TrustedContact` y
+  `SafetyAlert` tienen RLS activo y `REVOKE ALL` para `anon`, `authenticated`
+  y `PUBLIC`, como el resto de tablas.
 
 ## Pagos
 

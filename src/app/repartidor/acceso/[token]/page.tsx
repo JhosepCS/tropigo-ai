@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { RiderAccessClient } from "./rider-access-client";
 import { accessRideSelect, serializeAccessRide } from "@/lib/rides/access";
 import { rideMatchesRiderVehicle } from "@/lib/rides/vehicle";
+import { RIDE_OFFER_LEAD_MINUTES } from "@/lib/scheduling/bolivia";
 import { AlertTriangle, Clock3, MessageCircle, Power, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -194,7 +195,20 @@ export default async function RiderAccessPage({
       }),
       rider.isAvailable
         ? prisma.rideTrip.findMany({
-            where: { status: "SOLICITADO", assignedRiderId: null },
+            where: {
+              status: "SOLICITADO",
+              assignedRiderId: null,
+              OR: [
+                { scheduledFor: null },
+                {
+                  scheduledFor: {
+                    lte: new Date(
+                      Date.now() + RIDE_OFFER_LEAD_MINUTES * 60_000
+                    ),
+                  },
+                },
+              ],
+            },
             select: accessRideSelect,
             orderBy: { createdAt: "asc" },
             take: 20,
@@ -292,6 +306,11 @@ export default async function RiderAccessPage({
           paymentStatus: order.paymentStatus,
           riderAcceptedAt: order.riderAcceptedAt?.toISOString() || null,
           riderArrivedAt: order.riderArrivedAt?.toISOString() || null,
+          scheduledFor: order.scheduledFor?.toISOString() || null,
+          isGift: order.isGift,
+          recipientName: order.isGift ? order.recipientName : null,
+          tipAmount: order.tipAmount,
+          requiresDeliveryPin: Boolean(order.deliveryPin),
           customerName: order.customer?.name || "Cliente",
           customerPhone: order.customer?.phone || null,
           merchantName: order.merchant?.name || "Comercio",

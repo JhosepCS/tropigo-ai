@@ -42,9 +42,14 @@ export interface TrackingData {
   paymentStatus: string;
   steps: TrackingStep[];
   updatedAt: string;
+  /** Programación, regalo y propina (aditivos para seguimiento y enlaces). */
+  scheduledFor?: string | null;
+  tipAmount?: number;
+  isGift?: boolean;
 }
 
 const ORDER_STATUS: Record<string, string> = {
+  PROGRAMADO: "Pedido programado",
   RECIBIDO: "Recibido (en cola)",
   EN_PREPARACION: "En preparación en cocina",
   LISTO_RECOJO: "Listo para recojo",
@@ -118,6 +123,9 @@ export async function getTrackingData(id: string): Promise<TrackingData | null> 
       totalAmount: true,
       paymentMethod: true,
       paymentStatus: true,
+      scheduledFor: true,
+      tipAmount: true,
+      isGift: true,
       updatedAt: true,
       merchant: {
         select: {
@@ -211,6 +219,9 @@ export async function getTrackingData(id: string): Promise<TrackingData | null> 
         at: step.createdAt.toISOString(),
       })),
       updatedAt: order.updatedAt.toISOString(),
+      scheduledFor: order.scheduledFor?.toISOString() || null,
+      tipAmount: order.tipAmount,
+      isGift: order.isGift,
     };
   }
 
@@ -230,6 +241,8 @@ export async function getTrackingData(id: string): Promise<TrackingData | null> 
       fareAmount: true,
       paymentMethod: true,
       paymentStatus: true,
+      scheduledFor: true,
+      tipAmount: true,
       updatedAt: true,
       assignedRider: {
         select: {
@@ -319,5 +332,40 @@ export async function getTrackingData(id: string): Promise<TrackingData | null> 
       at: step.createdAt.toISOString(),
     })),
     updatedAt: trip.updatedAt.toISOString(),
+    scheduledFor: trip.scheduledFor?.toISOString() || null,
+    tipAmount: trip.tipAmount,
+  };
+}
+
+/**
+ * Seguimiento público de solo lectura a partir del token aleatorio que el
+ * cliente comparte con un contacto de confianza. Nunca expone el teléfono del
+ * conductor/repartidor ni PIN alguno (esos campos ni siquiera se seleccionan).
+ */
+export async function getSharedTrackingData(
+  token: string
+): Promise<TrackingData | null> {
+  const clean = String(token || "").trim();
+  if (!clean || clean.length < 16) return null;
+
+  const order = await prisma.order.findUnique({
+    where: { shareToken: clean },
+    select: { id: true },
+  });
+  let data: TrackingData | null = null;
+  if (order) {
+    data = await getTrackingData(order.id);
+  } else {
+    const trip = await prisma.rideTrip.findUnique({
+      where: { sharedToken: clean },
+      select: { id: true },
+    });
+    if (trip) data = await getTrackingData(trip.id);
+  }
+  if (!data) return null;
+
+  return {
+    ...data,
+    rider: data.rider ? { ...data.rider, phone: null } : null,
   };
 }
