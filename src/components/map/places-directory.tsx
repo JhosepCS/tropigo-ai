@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LayerGroup, Map as LeafletMap, Marker } from "leaflet";
+import dynamic from "next/dynamic";
+import type {
+  LayerGroup,
+  Map as LeafletMap,
+  Marker,
+  TileLayer,
+} from "leaflet";
 import {
   BadgeCheck,
   Clock3,
@@ -20,25 +26,47 @@ import {
   Plus,
   RefreshCw,
   Search,
+  WifiOff,
   X,
 } from "lucide-react";
 import {
   DAY_LABELS,
   MAP_PLACE_CATEGORY_META,
+  MAP_PLACE_QUICK_FILTERS,
+  MAP_PLACE_QUICK_FILTER_META,
   MAP_PLACE_SOURCE_LABELS,
   WEEK_ORDER,
   distanceKm,
   getMapPlaceOpenStatus,
   mapsDirectionsHref,
+  matchesMapPlaceQuickFilter,
   meaningfulDescription,
   telHref,
   whatsappHref,
   type MapPlaceCategory,
   type MapPlaceDTO,
+  type MapPlaceQuickFilter,
 } from "@/lib/map/places";
 import { IVIRGARZAMA_CENTER } from "./ivirgarzama-map";
 import { PlaceLogo, PLACE_CATEGORY_BG } from "./place-logo";
-import { PlaceFormSheet } from "./place-form-sheet";
+
+const PlaceFormSheet = dynamic(
+  () => import("./place-form-sheet").then((mod) => mod.PlaceFormSheet),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="fixed inset-0 z-[1200] flex items-end justify-center bg-[#2A1B2C]/45 sm:items-center sm:p-4">
+        <div className="flex min-h-36 w-full max-w-lg items-center justify-center gap-2 rounded-t-2xl border border-[#EDE4D7] bg-white p-5 text-[13px] font-semibold text-[#7A6A75] sm:rounded-2xl">
+          <Loader2
+            className="h-4 w-4 animate-spin text-[#004D2E]"
+            aria-hidden="true"
+          />
+          Abriendo formulario…
+        </div>
+      </div>
+    ),
+  }
+);
 
 type LeafletNamespace = typeof import("leaflet");
 type FormState = { mode: "create" } | { mode: "edit"; place: MapPlaceDTO };
@@ -64,6 +92,61 @@ const CATEGORY_ORDER: MapPlaceCategory[] = [
 ];
 
 const LIST_PAGE_SIZE = 40;
+
+const DIRECTORY_CACHE_VERSION = 1;
+const CACHE_PREFIX = `tropigo.map-directory.v${DIRECTORY_CACHE_VERSION}:`;
+
+type DirectoryCache = { savedAt: number; places: MapPlaceDTO[] };
+
+/** Clave corta y estable por endpoint (evita guardar tokens en el nombre). */
+function directoryCacheKey(apiBase: string): string {
+  let hash = 5381;
+  for (let i = 0; i < apiBase.length; i += 1) {
+    hash = ((hash << 5) + hash + apiBase.charCodeAt(i)) | 0;
+  }
+  return `${CACHE_PREFIX}${hash >>> 0}`;
+}
+
+function isValidPlace(value: unknown): value is MapPlaceDTO {
+  if (!value || typeof value !== "object") return false;
+  const place = value as Record<string, unknown>;
+  return (
+    typeof place.id === "string" &&
+    typeof place.name === "string" &&
+    typeof place.category === "string" &&
+    typeof place.latitude === "number" &&
+    Number.isFinite(place.latitude) &&
+    typeof place.longitude === "number" &&
+    Number.isFinite(place.longitude)
+  );
+}
+
+function readDirectoryCache(apiBase: string): DirectoryCache | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(directoryCacheKey(apiBase));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DirectoryCache> | null;
+    if (!parsed || !Array.isArray(parsed.places)) return null;
+    const places = parsed.places.filter(isValidPlace);
+    if (places.length === 0) return null;
+    return { savedAt: Number(parsed.savedAt) || 0, places };
+  } catch {
+    return null;
+  }
+}
+
+function writeDirectoryCache(apiBase: string, places: MapPlaceDTO[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      directoryCacheKey(apiBase),
+      JSON.stringify({ savedAt: Date.now(), places })
+    );
+  } catch {
+    // Sin espacio o en modo privado: el directorio sigue funcionando en línea.
+  }
+}
 
 function unwrapLeaflet(loaded: LeafletNamespace): LeafletNamespace {
   const maybeDefault = loaded as LeafletNamespace & {
@@ -111,6 +194,28 @@ function placeCategoryMeta(category: MapPlaceCategory) {
   return MAP_PLACE_CATEGORY_META[category] ?? MAP_PLACE_CATEGORY_META.GENERAL;
 }
 
+/** Emoji según el filtro rápido (farmacia 💊, licorería 🍺) o la categoría. */
+function placeEmoji(place: Pick<MapPlaceDTO, "name" | "category">): string {
+  if (matchesMapPlaceQuickFilter(place, "FARMACIAS")) return "💊";
+  if (matchesMapPlaceQuickFilter(place, "LICORERIAS")) return "🍺";
+  return placeCategoryMeta(place.category).emoji;
+}
+
+function placeBucketLabels(
+  place: Pick<MapPlaceDTO, "name" | "category">
+): string {
+  return MAP_PLACE_QUICK_FILTERS.filter((filter) =>
+    matchesMapPlaceQuickFilter(place, filter)
+  )
+    .map((filter) => MAP_PLACE_QUICK_FILTER_META[filter].label)
+    .join(" ");
+}
+
+function compactStatusLabel(place: MapPlaceDTO, now: Date): string {
+  const status = getMapPlaceOpenStatus(place.hours ?? [], now);
+  return status.state === "unknown" ? "Sin horario" : status.label;
+}
+
 /**
  * Marcador circular con el logo real del negocio (o el emoji de su
  * categoría si no tiene logo). El logo va como background-image para que,
@@ -121,7 +226,6 @@ function buildMarkerHtml(
   selected: boolean,
   size: number
 ): string {
-  const meta = placeCategoryMeta(place.category);
   const bg = PLACE_CATEGORY_BG[place.category] ?? "#FAF7F2";
   const border = selected
     ? "#C84B09"
@@ -139,10 +243,11 @@ function buildMarkerHtml(
         escapeCssUrl(place.logoUrl)
       )}');background-position:center;background-size:cover;background-repeat:no-repeat;"></span>`
     : "";
+  const emoji = placeEmoji(place);
   const emojiSize = Math.round(size * 0.52);
   return `<div data-place-id="${escapeHtml(
     place.id
-  )}" style="position:relative;display:flex;width:${size}px;height:${size}px;align-items:center;justify-content:center;overflow:hidden;border-radius:9999px;border:2.5px solid ${border};background:${bg};box-shadow:${shadow};${dimmed}"><span style="font-size:${emojiSize}px;line-height:1;" aria-hidden="true">${meta.emoji}</span>${logo}</div>`;
+  )}" style="position:relative;display:flex;width:${size}px;height:${size}px;align-items:center;justify-content:center;overflow:hidden;border-radius:9999px;border:2.5px solid ${border};background:${bg};box-shadow:${shadow};${dimmed}"><span style="font-size:${emojiSize}px;line-height:1;" aria-hidden="true">${emoji}</span>${logo}</div>`;
 }
 
 function markerIcon(
@@ -159,6 +264,29 @@ function markerIcon(
   });
 }
 
+function createPlaceMarker(
+  L: LeafletNamespace,
+  place: MapPlaceDTO,
+  selected: boolean,
+  onOpen: (id: string) => void
+): Marker {
+  const marker = L.marker([place.latitude, place.longitude], {
+    icon: markerIcon(L, place, selected),
+    keyboard: false,
+    title: place.name,
+    riseOnHover: true,
+  });
+  marker.on("click", () => onOpen(place.id));
+  // bindTooltip interpreta strings como HTML: se escapa el nombre para
+  // evitar XSS almacenado desde nombres registrados por terceros.
+  marker.bindTooltip(escapeHtml(place.name), {
+    direction: "top",
+    offset: [0, -16],
+    opacity: 0.95,
+  });
+  return marker;
+}
+
 export interface PlacesDirectoryProps {
   /** Endpoint REST del directorio: rider por token, rider con sesión o admin. */
   apiBase: string;
@@ -170,6 +298,8 @@ export interface PlacesDirectoryProps {
   readOnly?: boolean;
   title?: string;
   subtitle?: string;
+  /** Directorio ya cargado en el servidor: evita la primera espera de red. */
+  initialPlaces?: MapPlaceDTO[];
 }
 
 export function PlacesDirectory({
@@ -179,11 +309,20 @@ export function PlacesDirectory({
   readOnly = false,
   title = "Mapa orientativo de Ivirgarzama",
   subtitle = "Negocios, mercados y puntos de referencia con su ubicación, horario y contacto para llegar sin perderte.",
+  initialPlaces,
 }: PlacesDirectoryProps) {
-  const [places, setPlaces] = useState<MapPlaceDTO[]>([]);
-  const [loading, setLoading] = useState(true);
+  const hasInitialPlaces = Array.isArray(initialPlaces);
+  const [places, setPlaces] = useState<MapPlaceDTO[]>(initialPlaces ?? []);
+  const placesRef = useRef(places);
+  placesRef.current = places;
+
+  const [loading, setLoading] = useState(!hasInitialPlaces);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [quickFilter, setQuickFilter] = useState<MapPlaceQuickFilter | null>(
+    null
+  );
   const [categoryFilter, setCategoryFilter] = useState<
     MapPlaceCategory | "ALL"
   >("ALL");
@@ -208,9 +347,11 @@ export function PlacesDirectory({
   const leafletRef = useRef<LeafletNamespace | null>(null);
   const placesLayerRef = useRef<LayerGroup | null>(null);
   const userLayerRef = useRef<LayerGroup | null>(null);
+  const tileLayerRef = useRef<TileLayer | null>(null);
   const markersRef = useRef<Map<string, Marker>>(new Map());
   const prevSelectedRef = useRef<string | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [tilesError, setTilesError] = useState(false);
 
   const flashTimerRef = useRef<number | null>(null);
   const openPlaceRef = useRef<(id: string) => void>(() => {});
@@ -234,47 +375,73 @@ export function PlacesDirectory({
     return () => window.clearInterval(timer);
   }, []);
 
-  const loadPlaces = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const response = await fetch(apiBase, {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.success) {
-        throw new Error(
-          data?.error || "No se pudo cargar el directorio del mapa."
+  const loadPlaces = useCallback(
+    async (mode: "initial" | "refresh" = "initial") => {
+      const hasData = placesRef.current.length > 0;
+      if (mode === "initial" && !hasData) setLoading(true);
+      setRefreshing(true);
+      setLoadError(null);
+      try {
+        const response = await fetch(apiBase, {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.success) {
+          throw new Error(
+            data?.error || "No se pudo cargar el directorio del mapa."
+          );
+        }
+        const next = Array.isArray(data.places)
+          ? (data.places as unknown[]).filter(isValidPlace)
+          : [];
+        placesRef.current = next;
+        setPlaces(next);
+        writeDirectoryCache(apiBase, next);
+      } catch (error) {
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "No se pudo cargar el directorio del mapa."
         );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      setPlaces(Array.isArray(data.places) ? (data.places as MapPlaceDTO[]) : []);
-    } catch (error) {
-      setLoadError(
-        error instanceof Error
-          ? error.message
-          : "No se pudo cargar el directorio del mapa."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [apiBase]);
+    },
+    [apiBase]
+  );
 
+  // Carga inicial: datos del servidor o caché local inmediata + revalidación
+  // en segundo plano (stale-while-revalidate) para redes lentas.
   useEffect(() => {
-    void loadPlaces();
-  }, [loadPlaces]);
+    if (hasInitialPlaces) {
+      const initial = initialPlaces ?? [];
+      placesRef.current = initial;
+      setPlaces(initial);
+      setLoading(false);
+      setRefreshing(false);
+      setLoadError(null);
+      writeDirectoryCache(apiBase, initial);
+      return;
+    }
+    const cached = readDirectoryCache(apiBase);
+    if (cached) {
+      placesRef.current = cached.places;
+      setPlaces(cached.places);
+      setLoading(false);
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    void loadPlaces(cached ? "refresh" : "initial");
+    // Solo al montar o si cambia el endpoint; initialPlaces es la carga del servidor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiBase]);
 
   // Inicializar Leaflet una sola vez; los filtros solo agregan/quitan capas.
   useEffect(() => {
     if (typeof window === "undefined" || !containerRef.current) return;
-
-    if (!document.getElementById("leaflet-css-cdn")) {
-      const link = document.createElement("link");
-      link.id = "leaflet-css-cdn";
-      link.rel = "stylesheet";
-      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-      document.head.appendChild(link);
-    }
 
     let cancelled = false;
     let observer: ResizeObserver | null = null;
@@ -291,10 +458,29 @@ export function PlacesDirectory({
         attributionControl: false,
       });
 
-      L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
-        maxZoom: 20,
-        attribution: "© Google Maps",
-      }).addTo(map);
+      let anyTileLoaded = false;
+      let consecutiveErrors = 0;
+      const tileLayer = L.tileLayer(
+        "https://mt1.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}",
+        {
+          maxZoom: 20,
+          updateWhenIdle: true,
+          keepBuffer: 1,
+          attribution: "© Google Maps",
+        }
+      );
+      tileLayer.on("tileload", () => {
+        anyTileLoaded = true;
+        consecutiveErrors = 0;
+        setTilesError(false);
+      });
+      tileLayer.on("tileerror", () => {
+        if (anyTileLoaded) return;
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= 2) setTilesError(true);
+      });
+      tileLayer.addTo(map);
+      tileLayerRef.current = tileLayer;
 
       const placesLayer = L.layerGroup().addTo(map);
       const userLayer = L.layerGroup().addTo(map);
@@ -322,7 +508,9 @@ export function PlacesDirectory({
       leafletRef.current = null;
       placesLayerRef.current = null;
       userLayerRef.current = null;
+      tileLayerRef.current = null;
       setMapReady(false);
+      setTilesError(false);
     };
   }, []);
 
@@ -354,9 +542,26 @@ export function PlacesDirectory({
     return counts;
   }, [places]);
 
+  const quickCounts = useMemo(() => {
+    const counts: Record<MapPlaceQuickFilter, number> = {
+      RESTAURANTES: 0,
+      FARMACIAS: 0,
+      LICORERIAS: 0,
+    };
+    for (const place of places) {
+      for (const filter of MAP_PLACE_QUICK_FILTERS) {
+        if (matchesMapPlaceQuickFilter(place, filter)) counts[filter] += 1;
+      }
+    }
+    return counts;
+  }, [places]);
+
   const filtered = useMemo(() => {
     const terms = normalizeText(query).split(/\s+/).filter(Boolean);
     const list = places.filter((place) => {
+      if (quickFilter && !matchesMapPlaceQuickFilter(place, quickFilter)) {
+        return false;
+      }
       if (categoryFilter !== "ALL" && place.category !== categoryFilter) {
         return false;
       }
@@ -371,6 +576,8 @@ export function PlacesDirectory({
           place.address ?? "",
           place.description ?? "",
           placeCategoryMeta(place.category).label,
+          placeCategoryMeta(place.category).chipLabel,
+          placeBucketLabels(place),
           place.phone ?? "",
         ].join(" ")
       );
@@ -385,7 +592,7 @@ export function PlacesDirectory({
       );
     }
     return list;
-  }, [places, query, categoryFilter, onlyOpen, userLoc, now]);
+  }, [places, query, quickFilter, categoryFilter, onlyOpen, userLoc, now]);
 
   const visibleIds = useMemo(
     () => new Set(filtered.map((place) => place.id)),
@@ -396,48 +603,42 @@ export function PlacesDirectory({
 
   useEffect(() => {
     setListLimit(LIST_PAGE_SIZE);
-  }, [query, categoryFilter, onlyOpen]);
+  }, [query, quickFilter, categoryFilter, onlyOpen]);
 
-  // Reconstruir marcadores cuando cambia el directorio (no al filtrar).
+  // Al cambiar el directorio se descartan los marcadores cacheados; se
+  // vuelven a crear solo los que pasan los filtros (no los 279 de golpe).
+  useEffect(() => {
+    if (!mapReady) return;
+    const layer = placesLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    markersRef.current.clear();
+    prevSelectedRef.current = null;
+  }, [mapReady, places]);
+
+  // Crear/agregar marcadores visibles y quitar los filtrados.
   useEffect(() => {
     if (!mapReady) return;
     const L = leafletRef.current;
     const layer = placesLayerRef.current;
     if (!L || !layer) return;
 
-    layer.clearLayers();
-    markersRef.current.clear();
-    prevSelectedRef.current = null;
-
-    for (const place of places) {
-      const marker = L.marker([place.latitude, place.longitude], {
-        icon: markerIcon(L, place, false),
-        keyboard: false,
-        title: place.name,
-        riseOnHover: true,
-      });
-      marker.on("click", () => openPlaceRef.current(place.id));
-      // bindTooltip interpreta strings como HTML: se escapa el nombre para
-      // evitar XSS almacenado desde nombres registrados por terceros.
-      marker.bindTooltip(escapeHtml(place.name), {
-        direction: "top",
-        offset: [0, -16],
-        opacity: 0.95,
-      });
-      markersRef.current.set(place.id, marker);
-    }
-  }, [mapReady, places]);
-
-  // Mostrar solo los marcadores que pasan los filtros actuales.
-  useEffect(() => {
-    if (!mapReady) return;
-    const layer = placesLayerRef.current;
-    if (!layer) return;
     for (const [id, marker] of markersRef.current) {
-      const shouldShow = visibleIds.has(id);
-      const isShown = layer.hasLayer(marker);
-      if (shouldShow && !isShown) layer.addLayer(marker);
-      else if (!shouldShow && isShown) layer.removeLayer(marker);
+      if (!visibleIds.has(id) && layer.hasLayer(marker)) {
+        layer.removeLayer(marker);
+      }
+    }
+    for (const id of visibleIds) {
+      let marker = markersRef.current.get(id);
+      if (!marker) {
+        const place = placesByIdRef.current.get(id);
+        if (!place) continue;
+        marker = createPlaceMarker(L, place, false, (placeId) =>
+          openPlaceRef.current(placeId)
+        );
+        markersRef.current.set(id, marker);
+      }
+      if (!layer.hasLayer(marker)) layer.addLayer(marker);
     }
   }, [mapReady, visibleIds, places]);
 
@@ -446,6 +647,7 @@ export function PlacesDirectory({
     if (!mapReady) return;
     const L = leafletRef.current;
     if (!L) return;
+    const layer = placesLayerRef.current;
     const previousId = prevSelectedRef.current;
     if (previousId && previousId !== selectedId) {
       const previousMarker = markersRef.current.get(previousId);
@@ -456,15 +658,16 @@ export function PlacesDirectory({
       }
     }
     if (selectedId) {
-      const marker = markersRef.current.get(selectedId);
       const place = placesByIdRef.current.get(selectedId);
-      if (marker && place) {
-        if (
-          placesLayerRef.current &&
-          !placesLayerRef.current.hasLayer(marker)
-        ) {
-          placesLayerRef.current.addLayer(marker);
+      if (place) {
+        let marker = markersRef.current.get(selectedId);
+        if (!marker) {
+          marker = createPlaceMarker(L, place, true, (placeId) =>
+            openPlaceRef.current(placeId)
+          );
+          markersRef.current.set(selectedId, marker);
         }
+        if (layer && !layer.hasLayer(marker)) layer.addLayer(marker);
         marker.setIcon(markerIcon(L, place, true));
         marker.setZIndexOffset(1000);
       }
@@ -540,6 +743,11 @@ export function PlacesDirectory({
     );
   };
 
+  const retryTiles = () => {
+    setTilesError(false);
+    tileLayerRef.current?.redraw();
+  };
+
   const focusOnMap = (place: MapPlaceDTO, openDetail: boolean) => {
     setSelectedId(openDetail ? place.id : null);
     const map = mapRef.current;
@@ -549,13 +757,14 @@ export function PlacesDirectory({
   };
 
   const handleSaved = (saved: MapPlaceDTO, created: boolean) => {
-    setPlaces((prev) => {
-      const exists = prev.some((item) => item.id === saved.id);
-      if (exists) {
-        return prev.map((item) => (item.id === saved.id ? saved : item));
-      }
-      return [saved, ...prev];
-    });
+    const prev = placesRef.current;
+    const exists = prev.some((item) => item.id === saved.id);
+    const next = exists
+      ? prev.map((item) => (item.id === saved.id ? saved : item))
+      : [saved, ...prev];
+    placesRef.current = next;
+    setPlaces(next);
+    writeDirectoryCache(apiBase, next);
     setFormState(null);
     setSelectedId(null);
     showFlash(
@@ -574,8 +783,11 @@ export function PlacesDirectory({
   };
 
   const handleDeleted = (id: string) => {
-    const removed = placesById.get(id);
-    setPlaces((prev) => prev.filter((item) => item.id !== id));
+    const removed = placesRef.current.find((item) => item.id === id);
+    const next = placesRef.current.filter((item) => item.id !== id);
+    placesRef.current = next;
+    setPlaces(next);
+    writeDirectoryCache(apiBase, next);
     setFormState(null);
     setSelectedId(null);
     showFlash(
@@ -586,11 +798,31 @@ export function PlacesDirectory({
   };
 
   const activeFilterCount =
-    (categoryFilter !== "ALL" ? 1 : 0) + (onlyOpen ? 1 : 0);
+    (quickFilter ? 1 : 0) +
+    (categoryFilter !== "ALL" ? 1 : 0) +
+    (onlyOpen ? 1 : 0);
+
   const clearFilters = () => {
     setQuery("");
+    setQuickFilter(null);
     setCategoryFilter("ALL");
     setOnlyOpen(false);
+  };
+
+  const showAllCategories = () => {
+    setQuickFilter(null);
+    setCategoryFilter("ALL");
+    setOnlyOpen(false);
+  };
+
+  const toggleQuickFilter = (filter: MapPlaceQuickFilter) => {
+    setQuickFilter((prev) => (prev === filter ? null : filter));
+    setCategoryFilter("ALL");
+  };
+
+  const toggleCategoryFilter = (category: MapPlaceCategory) => {
+    setCategoryFilter((prev) => (prev === category ? "ALL" : category));
+    setQuickFilter(null);
   };
 
   const visiblePlaces = filtered.slice(0, listLimit);
@@ -601,7 +833,7 @@ export function PlacesDirectory({
 
   const mapWrapperClass = expanded
     ? "relative min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-[#EDE4D7] bg-[#EDE4D7]"
-    : "relative h-[54vh] max-h-[470px] min-h-[320px] w-full overflow-hidden rounded-2xl border border-[#EDE4D7] bg-[#EDE4D7]";
+    : "relative h-[48vh] max-h-[420px] min-h-[300px] w-full overflow-hidden rounded-2xl border border-[#EDE4D7] bg-[#EDE4D7]";
 
   return (
     <section className="space-y-3">
@@ -658,7 +890,7 @@ export function PlacesDirectory({
         )}
 
         {!expanded && (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A6A75]"
@@ -672,43 +904,91 @@ export function PlacesDirectory({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar negocio, mercado, calle o categoría…"
-                className={`min-h-12 w-full rounded-xl border border-[#EDE4D7] bg-white pl-9 pr-11 text-[13px] text-[#2A1B2C] outline-none placeholder:text-[#7A6A75] focus:border-[#004D2E] focus:ring-2 focus:ring-[#004D2E]/15 ${RING}`}
+                placeholder="Buscar negocio, calle o zona…"
+                className={`min-h-12 w-full rounded-2xl border border-[#EDE4D7] bg-white pl-10 pr-11 text-[13px] font-medium text-[#2A1B2C] outline-none placeholder:text-[#7A6A75] focus:border-[#004D2E] focus:ring-2 focus:ring-[#004D2E]/15 ${RING}`}
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Borrar búsqueda"
-                  className={`absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-[#7A6A75] hover:bg-[#FAF7F2] ${RING}`}
+                  className={`absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[#7A6A75] hover:bg-[#FAF7F2] ${RING}`}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
             </div>
 
+            <div>
+              <p
+                id="map-quick-filter-label"
+                className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#7A6A75]"
+              >
+                Solo ver
+              </p>
+              <div
+                className="grid grid-cols-3 gap-2"
+                role="group"
+                aria-labelledby="map-quick-filter-label"
+              >
+                {MAP_PLACE_QUICK_FILTERS.map((filter) => {
+                  const meta = MAP_PLACE_QUICK_FILTER_META[filter];
+                  const active = quickFilter === filter;
+                  return (
+                    <button
+                      key={filter}
+                      type="button"
+                      onClick={() => toggleQuickFilter(filter)}
+                      aria-pressed={active}
+                      className={`flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center transition-colors ${RING} ${
+                        active
+                          ? "border-[#004D2E] bg-[#004D2E] text-white"
+                          : "border-[#EDE4D7] bg-white text-[#2A1B2C] hover:border-[#CBE3D4]"
+                      }`}
+                    >
+                      <span
+                        className="text-[20px] leading-none"
+                        aria-hidden="true"
+                      >
+                        {meta.emoji}
+                      </span>
+                      <span className="text-[11.5px] font-bold leading-tight">
+                        {meta.label}
+                      </span>
+                      <span
+                        className={`text-[11px] font-semibold leading-none tabular-nums ${
+                          active ? "text-white/80" : "text-[#7A6A75]"
+                        }`}
+                      >
+                        {quickCounts[filter]} lugares
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div
-              className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1"
+              className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5"
               role="group"
-              aria-label="Filtros del directorio"
+              aria-label="Más filtros del directorio"
             >
               <button
                 type="button"
-                onClick={() => {
-                  setCategoryFilter("ALL");
-                  setOnlyOpen(false);
-                }}
+                onClick={showAllCategories}
                 aria-pressed={
-                  categoryFilter === "ALL" && !onlyOpen
+                  !quickFilter && categoryFilter === "ALL" && !onlyOpen
                 }
                 className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[12px] font-bold transition-colors ${RING} ${
-                  categoryFilter === "ALL" && !onlyOpen
-                    ? "border-[#004D2E] bg-[#004D2E] text-white"
+                  !quickFilter && categoryFilter === "ALL" && !onlyOpen
+                    ? "border-[#004D2E] bg-[#EAF3EC] text-[#004D2E]"
                     : "border-[#EDE4D7] bg-white text-[#2A1B2C]"
                 }`}
               >
                 Todos
-                <span className="tabular-nums opacity-80">{places.length}</span>
+                <span className="tabular-nums opacity-75">
+                  {places.length}
+                </span>
               </button>
 
               <button
@@ -729,16 +1009,13 @@ export function PlacesDirectory({
                 (category) => (categoryCounts[category] ?? 0) > 0
               ).map((category) => {
                 const meta = MAP_PLACE_CATEGORY_META[category];
-                const active = categoryFilter === category;
+                const active =
+                  !quickFilter && categoryFilter === category;
                 return (
                   <button
                     key={category}
                     type="button"
-                    onClick={() =>
-                      setCategoryFilter((prev) =>
-                        prev === category ? "ALL" : category
-                      )
-                    }
+                    onClick={() => toggleCategoryFilter(category)}
                     aria-pressed={active}
                     className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[12px] font-bold transition-colors ${RING} ${
                       active
@@ -783,17 +1060,42 @@ export function PlacesDirectory({
             className="z-0 h-full w-full"
           />
 
-          <div className="pointer-events-none absolute left-2.5 top-2.5 z-[900] flex flex-col gap-1.5">
-            <span className="pointer-events-auto inline-flex w-fit items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#2A1B2C] shadow-sm backdrop-blur-sm">
-              <MapPin className="h-3 w-3 text-[#004D2E]" aria-hidden="true" />
+          {!mapReady && (
+            <div className="pointer-events-none absolute inset-0 z-[850] flex items-center justify-center bg-[#FAF7F2]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#EDE4D7] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#7A6A75]">
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#004D2E]"
+                  aria-hidden="true"
+                />
+                Cargando mapa…
+              </span>
+            </div>
+          )}
+
+          <div className="pointer-events-none absolute left-2.5 top-2.5 z-[900] flex flex-col items-start gap-1.5">
+            <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#2A1B2C]">
+              <MapPin
+                className="h-3 w-3 text-[#004D2E]"
+                aria-hidden="true"
+              />
               {loading
                 ? "Cargando lugares…"
-                : `${filtered.length} lugar${filtered.length === 1 ? "" : "es"}${
-                    activeFilterCount > 0 || query ? " filtrados" : ""
+                : `${filtered.length} lugar${
+                    filtered.length === 1 ? "" : "es"
+                  }${
+                    activeFilterCount > 0 || query.trim() ? " filtrados" : ""
                   }`}
             </span>
+            {quickFilter && (
+              <span className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-[#004D2E] px-2.5 py-1 text-[11px] font-bold text-white">
+                <span aria-hidden="true">
+                  {MAP_PLACE_QUICK_FILTER_META[quickFilter].emoji}
+                </span>
+                Solo {MAP_PLACE_QUICK_FILTER_META[quickFilter].label.toLowerCase()}
+              </span>
+            )}
             {userLoc && (
-              <span className="pointer-events-auto inline-flex w-fit items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#C84B09] shadow-sm">
+              <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#C84B09]">
                 <span
                   className="h-2 w-2 rounded-full bg-[#C84B09]"
                   aria-hidden="true"
@@ -803,52 +1105,40 @@ export function PlacesDirectory({
             )}
           </div>
 
-          <div className="absolute right-2.5 top-2.5 z-[900] flex flex-col items-end gap-1.5">
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <div className="absolute right-2.5 top-2.5 z-[900] flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                mapRef.current?.setView(
+                  [IVIRGARZAMA_CENTER.lat, IVIRGARZAMA_CENTER.lng],
+                  14
+                )
+              }
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-3 text-[11.5px] font-bold text-[#2A1B2C] ${RING}`}
+            >
+              <Crosshair
+                className="h-3.5 w-3.5 text-[#004D2E]"
+                aria-hidden="true"
+              />
+              Centro
+            </button>
+            {!expanded && (
               <button
                 type="button"
-                onClick={() => setExpanded((prev) => !prev)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-3 text-[11.5px] font-bold text-[#2A1B2C] shadow-sm ${RING}`}
+                onClick={() => setExpanded(true)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-3 text-[11.5px] font-bold text-[#2A1B2C] ${RING}`}
               >
-                {expanded ? (
-                  <Minimize2 className="h-3.5 w-3.5 text-[#004D2E]" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5 text-[#004D2E]" aria-hidden="true" />
-                )}
-                {expanded ? "Reducir" : "Ampliar"}
+                <Maximize2
+                  className="h-3.5 w-3.5 text-[#004D2E]"
+                  aria-hidden="true"
+                />
+                Ampliar
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  mapRef.current?.setView(
-                    [IVIRGARZAMA_CENTER.lat, IVIRGARZAMA_CENTER.lng],
-                    14
-                  )
-                }
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-3 text-[11.5px] font-bold text-[#2A1B2C] shadow-sm ${RING}`}
-              >
-                <Crosshair className="h-3.5 w-3.5 text-[#004D2E]" aria-hidden="true" />
-                Centro
-              </button>
-            </div>
+            )}
+          </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleLocate}
-                disabled={gpsState === "locating"}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#EDE4D7] bg-white/95 px-3 text-[11.5px] font-bold text-[#004D2E] shadow-sm disabled:opacity-60 ${RING}`}
-              >
-                {gpsState === "locating" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {gpsState === "locating" ? "Buscando…" : "Mi GPS"}
-              </button>
-            </div>
-
-            <div className="mt-0.5 flex flex-col overflow-hidden rounded-xl border border-[#EDE4D7] bg-white/95 shadow-sm">
+          <div className="absolute right-2.5 top-[60px] z-[900] flex flex-col items-center gap-2">
+            <div className="flex flex-col overflow-hidden rounded-xl border border-[#EDE4D7] bg-white/95">
               <button
                 type="button"
                 onClick={() => mapRef.current?.zoomIn()}
@@ -866,9 +1156,38 @@ export function PlacesDirectory({
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
+            <button
+              type="button"
+              onClick={handleLocate}
+              disabled={gpsState === "locating"}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#CBE3D4] bg-white/95 px-3 text-[11.5px] font-bold text-[#004D2E] disabled:opacity-60 ${RING}`}
+            >
+              {gpsState === "locating" ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {gpsState === "locating" ? "Buscando…" : "Mi GPS"}
+            </button>
           </div>
 
-          <span className="pointer-events-none absolute bottom-1.5 left-2.5 z-[900] rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-[#7A6A75]">
+          {tilesError && !expanded && (
+            <div className="absolute inset-x-2.5 bottom-7 z-[950] flex items-center justify-between gap-2 rounded-xl border border-[#EDE4D7] bg-white/95 px-3 py-2 text-[11.5px] font-semibold text-[#52434E]">
+              <span>Mapa sin conexión. La lista sigue disponible.</span>
+              <button
+                type="button"
+                onClick={retryTiles}
+                className={`shrink-0 rounded-lg px-2 py-1.5 text-[11.5px] font-bold text-[#004D2E] ${RING}`}
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
+
+          <span className="pointer-events-none absolute bottom-1.5 left-2.5 z-[900] rounded bg-white/85 px-1.5 py-0.5 text-[11px] font-medium leading-none text-[#7A6A75]">
             © Google Maps · Ivirgarzama
           </span>
         </div>
@@ -884,35 +1203,85 @@ export function PlacesDirectory({
       </div>
 
       {!expanded && (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
+          {!loading && loadError && places.length > 0 && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#F3C9BF] bg-[#FDF0EC] px-3 py-2 text-[12px] font-semibold leading-snug text-[#A22A1A]"
+            >
+              <span className="flex items-start gap-1.5">
+                <WifiOff
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                Sin conexión estable. Mostrando lugares guardados en tu
+                dispositivo.
+              </span>
+              <button
+                type="button"
+                onClick={() => void loadPlaces("refresh")}
+                disabled={refreshing}
+                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold text-[#A22A1A] underline-offset-2 hover:underline disabled:opacity-60 ${RING}`}
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-[#2A1B2C]">
-              <ListIcon className="h-4 w-4 text-[#004D2E]" aria-hidden="true" />
-              Negocios y puntos
+            <h3 className="flex min-w-0 items-center gap-1.5 text-[13px] font-bold text-[#2A1B2C]">
+              {quickFilter ? (
+                <span aria-hidden="true">
+                  {MAP_PLACE_QUICK_FILTER_META[quickFilter].emoji}
+                </span>
+              ) : (
+                <ListIcon
+                  className="h-4 w-4 shrink-0 text-[#004D2E]"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="truncate">
+                {quickFilter
+                  ? MAP_PLACE_QUICK_FILTER_META[quickFilter].label
+                  : "Negocios y puntos"}
+              </span>
               <span className="font-semibold text-[#7A6A75]">
                 ({filtered.length})
               </span>
             </h3>
-            {activeFilterCount > 0 || query ? (
+            {refreshing && places.length > 0 ? (
+              <span
+                role="status"
+                className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] font-semibold text-[#7A6A75]"
+              >
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#004D2E]"
+                  aria-hidden="true"
+                />
+                Actualizando…
+              </span>
+            ) : activeFilterCount > 0 || query.trim() ? (
               <button
                 type="button"
                 onClick={clearFilters}
-                className={`inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 text-[12px] font-bold text-[#004D2E] hover:bg-[#EAF3EC] ${RING}`}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 text-[12px] font-bold text-[#004D2E] hover:bg-[#EAF3EC] ${RING}`}
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                Limpiar filtros
+                Limpiar
               </button>
-            ) : (
-              userLoc && (
-                <span className="text-[11.5px] font-semibold text-[#7A6A75]">
-                  Ordenado por distancia
-                </span>
-              )
-            )}
+            ) : userLoc ? (
+              <span className="shrink-0 text-[11.5px] font-semibold text-[#7A6A75]">
+                Más cercanos
+              </span>
+            ) : null}
           </div>
 
           {loading && (
-            <div className="space-y-2" aria-busy="true" aria-label="Cargando lugares">
+            <div
+              className="space-y-2"
+              aria-busy="true"
+              aria-label="Cargando lugares"
+            >
               {[0, 1, 2, 3].map((index) => (
                 <div
                   key={index}
@@ -931,7 +1300,7 @@ export function PlacesDirectory({
             </div>
           )}
 
-          {!loading && loadError && (
+          {!loading && loadError && places.length === 0 && (
             <div
               role="alert"
               className="space-y-3 rounded-2xl border border-[#F3C9BF] bg-[#FDF0EC] p-4 text-[12.5px] font-semibold text-[#A22A1A]"
@@ -939,7 +1308,7 @@ export function PlacesDirectory({
               <p>{loadError}</p>
               <button
                 type="button"
-                onClick={() => void loadPlaces()}
+                onClick={() => void loadPlaces("initial")}
                 className={`${SECONDARY_BUTTON} ${RING}`}
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -948,38 +1317,51 @@ export function PlacesDirectory({
             </div>
           )}
 
-          {!loading && !loadError && filtered.length === 0 && (
+          {!loading && places.length === 0 && !loadError && (
             <div className="rounded-2xl border border-[#EDE4D7] bg-white p-6 text-center">
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FAF7F2] text-[#7A6A75]">
                 <Search className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="mt-2 text-[13px] font-bold text-[#2A1B2C]">
-                {places.length === 0
-                  ? "Aún no hay lugares registrados"
-                  : "No encontramos lugares con ese filtro"}
+                Aún no hay lugares registrados
               </p>
               <p className="mt-1 text-[12px] leading-snug text-[#7A6A75]">
-                {places.length === 0
-                  ? "Registra el primer negocio o punto de referencia tocando el mapa."
-                  : "Prueba con otro nombre o limpia los filtros para ver todo el directorio."}
+                Registra el primer negocio o punto de referencia tocando
+                Registrar o el mapa.
               </p>
-              {places.length > 0 && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className={`${SECONDARY_BUTTON} mt-3 ${RING}`}
-                >
-                  Ver todos los lugares
-                </button>
-              )}
             </div>
           )}
 
-          {!loading && !loadError && visiblePlaces.length > 0 && (
+          {!loading && places.length > 0 && filtered.length === 0 && (
+            <div className="rounded-2xl border border-[#EDE4D7] bg-white p-6 text-center">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FAF7F2] text-[#7A6A75]">
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <p className="mt-2 text-[13px] font-bold text-[#2A1B2C]">
+                No encontramos lugares con ese filtro
+              </p>
+              <p className="mt-1 text-[12px] leading-snug text-[#7A6A75]">
+                Prueba con otro nombre o limpia los filtros para ver todo el
+                directorio.
+              </p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className={`${SECONDARY_BUTTON} mt-3 ${RING}`}
+              >
+                Ver todos los lugares
+              </button>
+            </div>
+          )}
+
+          {!loading && visiblePlaces.length > 0 && (
             <ul className="space-y-2">
               {visiblePlaces.map((place) => {
                 const meta = placeCategoryMeta(place.category);
-                const status = getMapPlaceOpenStatus(place.hours ?? [], now);
+                const status = getMapPlaceOpenStatus(
+                  place.hours ?? [],
+                  now
+                );
                 const distance = userLoc
                   ? distanceKm(userLoc, {
                       lat: place.latitude,
@@ -991,17 +1373,18 @@ export function PlacesDirectory({
                     <button
                       type="button"
                       onClick={() => focusOnMap(place, true)}
-                      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border border-[#EDE4D7] bg-white p-3 text-left transition-colors hover:bg-[#FAF7F2] ${RING}`}
+                      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border border-[#EDE4D7] bg-white p-3 text-left transition-colors hover:bg-[#FAF7F2] active:bg-[#FAF7F2] ${RING}`}
                     >
                       <PlaceLogo
                         logoUrl={place.logoUrl}
                         category={place.category}
-                        className="h-11 w-11"
-                        emojiClassName="text-[20px]"
+                        emoji={placeEmoji(place)}
+                        className="h-12 w-12"
+                        emojiClassName="text-[21px]"
                       />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
-                          <span className="truncate text-[13px] font-bold text-[#2A1B2C]">
+                          <span className="truncate text-[13.5px] font-bold text-[#2A1B2C]">
                             {place.name}
                           </span>
                           {place.isVerified && (
@@ -1011,20 +1394,22 @@ export function PlacesDirectory({
                             />
                           )}
                           {!place.isActive && (
-                            <span className="shrink-0 rounded-full bg-[#FDF0EC] px-2 py-0.5 text-[10.5px] font-bold text-[#A22A1A]">
+                            <span className="shrink-0 rounded-full bg-[#FDF0EC] px-2 py-0.5 text-[11px] font-bold text-[#A22A1A]">
                               Oculto
                             </span>
                           )}
                         </span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-[#7A6A75]">
-                          <span>
-                            {meta.emoji} {meta.label}
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-[#7A6A75]">
+                          <span className="font-semibold text-[#52434E]">
+                            {meta.label}
                           </span>
                           {place.address && (
-                            <span className="truncate">· {place.address}</span>
+                            <span className="truncate">
+                              · {place.address}
+                            </span>
                           )}
                         </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                               status.state === "open"
@@ -1034,7 +1419,13 @@ export function PlacesDirectory({
                                 : "bg-[#FAF7F2] text-[#7A6A75]"
                             }`}
                           >
-                            {status.label}
+                            {status.state === "open" && (
+                              <span
+                                className="h-1.5 w-1.5 rounded-full bg-[#004D2E]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {compactStatusLabel(place, now)}
                           </span>
                           {distance != null && (
                             <span className="rounded-full bg-[#FAF7F2] px-2 py-0.5 text-[11px] font-semibold text-[#2A1B2C]">
@@ -1068,7 +1459,10 @@ export function PlacesDirectory({
           )}
 
           <p className="flex items-start gap-1.5 rounded-xl bg-[#FAF7F2] px-3 py-2.5 text-[11.5px] leading-snug text-[#7A6A75]">
-            <Navigation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#004D2E]" aria-hidden="true" />
+            <Navigation
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#004D2E]"
+              aria-hidden="true"
+            />
             Toca un negocio de la lista o un marcador del mapa para ver su
             horario, teléfono y abrir la ruta en Google Maps.
           </p>
@@ -1092,6 +1486,7 @@ export function PlacesDirectory({
               <PlaceLogo
                 logoUrl={selectedPlace.logoUrl}
                 category={selectedPlace.category}
+                emoji={placeEmoji(selectedPlace)}
                 className="h-14 w-14"
                 emojiClassName="text-[24px]"
               />
@@ -1103,7 +1498,6 @@ export function PlacesDirectory({
                   {selectedPlace.name}
                 </h2>
                 <p className="mt-0.5 text-[12px] font-semibold text-[#7A6A75]">
-                  {placeCategoryMeta(selectedPlace.category).emoji}{" "}
                   {placeCategoryMeta(selectedPlace.category).label}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1137,7 +1531,7 @@ export function PlacesDirectory({
                           lat: selectedPlace.latitude,
                           lng: selectedPlace.longitude,
                         })
-                      )}
+                      )}{" "}
                       de ti
                     </span>
                   )}
@@ -1202,7 +1596,7 @@ export function PlacesDirectory({
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7A6A75]">
                       Ubicación exacta
                     </p>
-                    <p className="text-[12px] font-semibold tabular-nums leading-snug text-[#2A1B2C]">
+                    <p className="text-[12px] font-semibold leading-snug tabular-nums text-[#2A1B2C]">
                       {selectedPlace.latitude.toFixed(6)},{" "}
                       {selectedPlace.longitude.toFixed(6)}
                     </p>
@@ -1216,7 +1610,10 @@ export function PlacesDirectory({
 
               <div className="rounded-2xl border border-[#EDE4D7] bg-white p-3.5">
                 <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-[#2A1B2C]">
-                  <Clock3 className="h-4 w-4 text-[#004D2E]" aria-hidden="true" />
+                  <Clock3
+                    className="h-4 w-4 text-[#004D2E]"
+                    aria-hidden="true"
+                  />
                   Horario de atención
                 </h3>
                 {selectedPlace.hours.length === 0 ? (
@@ -1234,13 +1631,15 @@ export function PlacesDirectory({
                         <li
                           key={day}
                           className={`flex items-center justify-between gap-2 py-1.5 text-[12px] ${
-                            isToday ? "font-bold text-[#2A1B2C]" : "text-[#2A1B2C]"
+                            isToday
+                              ? "font-bold text-[#2A1B2C]"
+                              : "text-[#2A1B2C]"
                           }`}
                         >
                           <span className="flex items-center gap-1.5">
                             {DAY_LABELS[day]}
                             {isToday && (
-                              <span className="rounded-full bg-[#FDF2CC] px-1.5 py-0.5 text-[10px] font-bold text-[#7A5200]">
+                              <span className="rounded-full bg-[#FDF2CC] px-1.5 py-0.5 text-[10.5px] font-bold text-[#7A5200]">
                                 Hoy
                               </span>
                             )}
@@ -1291,7 +1690,10 @@ export function PlacesDirectory({
                   }}
                   className={`${SECONDARY_BUTTON} ${RING}`}
                 >
-                  <MapPin className="h-4 w-4 text-[#004D2E]" aria-hidden="true" />
+                  <MapPin
+                    className="h-4 w-4 text-[#004D2E]"
+                    aria-hidden="true"
+                  />
                   Ver en el mapa
                 </button>
                 {telHref(selectedPlace.phone) && (
@@ -1299,7 +1701,10 @@ export function PlacesDirectory({
                     href={telHref(selectedPlace.phone)}
                     className={`${SECONDARY_BUTTON} ${RING}`}
                   >
-                    <Phone className="h-4 w-4 text-[#004D2E]" aria-hidden="true" />
+                    <Phone
+                      className="h-4 w-4 text-[#004D2E]"
+                      aria-hidden="true"
+                    />
                     Llamar
                   </a>
                 )}
@@ -1326,7 +1731,10 @@ export function PlacesDirectory({
                     }}
                     className={`${SECONDARY_BUTTON} min-[420px]:col-span-2 ${RING}`}
                   >
-                    <Pencil className="h-4 w-4 text-[#004D2E]" aria-hidden="true" />
+                    <Pencil
+                      className="h-4 w-4 text-[#004D2E]"
+                      aria-hidden="true"
+                    />
                     Editar datos del lugar
                   </button>
                 )}

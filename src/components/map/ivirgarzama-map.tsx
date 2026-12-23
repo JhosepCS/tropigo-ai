@@ -271,14 +271,6 @@ export function IvirgarzamaInteractiveMap({
   useEffect(() => {
     if (typeof window === "undefined" || !containerRef.current) return;
 
-    if (!document.getElementById("leaflet-css-cdn")) {
-      const link = document.createElement("link");
-      link.id = "leaflet-css-cdn";
-      link.rel = "stylesheet";
-      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-      document.head.appendChild(link);
-    }
-
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
 
@@ -298,11 +290,13 @@ export function IvirgarzamaInteractiveMap({
       });
 
       const tileUrl = satellite
-        ? "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
-        : "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}";
+        ? "https://mt1.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}"
+        : "https://mt1.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}";
 
       const tileLayer = L.tileLayer(tileUrl, {
         maxZoom: 20,
+        updateWhenIdle: true,
+        keepBuffer: 1,
         attribution: "© Google Maps · Ivirgarzama",
       }).addTo(map);
 
@@ -364,8 +358,8 @@ export function IvirgarzamaInteractiveMap({
   useEffect(() => {
     if (!mapReady || !mapRef.current || !tileLayerRef.current) return;
     const url = satellite
-      ? "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
-      : "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}";
+      ? "https://mt1.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}"
+      : "https://mt1.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}";
     tileLayerRef.current.setUrl(url);
   }, [satellite, mapReady]);
 

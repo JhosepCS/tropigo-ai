@@ -36,14 +36,6 @@ export function PlaceLocationPicker({
   useEffect(() => {
     if (typeof window === "undefined" || !containerRef.current) return;
 
-    if (!document.getElementById("leaflet-css-cdn")) {
-      const link = document.createElement("link");
-      link.id = "leaflet-css-cdn";
-      link.rel = "stylesheet";
-      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-      document.head.appendChild(link);
-    }
-
     let cancelled = false;
     let observer: ResizeObserver | null = null;
 

@@ -1,7 +1,8 @@
 import React from "react";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth/session";
-import { prisma } from "@/lib/prisma";
+import { riderActorFromSession } from "@/lib/map/access";
+import { listMapPlaces } from "@/lib/map/place-service";
 import { PlacesDirectory } from "@/components/map/places-directory";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MapPin } from "lucide-react";
@@ -18,21 +19,11 @@ export default async function RiderMapaPage() {
   const session = await getSession();
   if (!session?.userId) return null;
 
-  const isStaff = session.role === "SUPERADMIN" || session.role === "ADMIN";
+  const access = await riderActorFromSession(session);
+  const isStaff = Boolean(access.actor.isStaff);
+  const canWrite = access.canWrite;
 
-  const rider = await prisma.rider.findFirst({
-    where: {
-      OR: [
-        { userId: session.userId },
-        ...(session.riderId ? [{ id: session.riderId }] : []),
-      ],
-    },
-    select: { id: true, status: true, isActive: true },
-  });
-
-  const canWrite = isStaff || Boolean(rider && rider.status === "ACTIVO" && rider.isActive);
-
-  if (!rider && !isStaff) {
+  if (!access.actor.riderId && !isStaff) {
     return (
       <EmptyState
         icon={<MapPin className="w-8 h-8 text-slate-400" />}
@@ -42,12 +33,19 @@ export default async function RiderMapaPage() {
     );
   }
 
+  // El servidor entrega el directorio ya listo: en baja señal la primera
+  // pintura no espera un fetch extra. Si falla, el cliente usa caché local.
+  const initialPlaces = await listMapPlaces(access.actor, {
+    includeInactive: isStaff,
+  }).catch(() => undefined);
+
   return (
     <PlacesDirectory
       apiBase="/api/repartidor/places"
       staffMode={isStaff}
       canCreate={canWrite}
       readOnly={!canWrite}
+      initialPlaces={initialPlaces}
       title="Mapa orientativo de Ivirgarzama"
       subtitle="Consulta negocios, mercados y puntos de referencia para llegar rápido a cada pedido. También puedes registrar lugares nuevos."
     />

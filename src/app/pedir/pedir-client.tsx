@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   UtensilsCrossed,
@@ -82,6 +83,28 @@ import {
   SectionHeader,
   ServiceTile,
 } from "@/components/pedir/ui";
+
+// El selector de ubicación con mapa se carga solo al abrir el modal: el
+// catálogo inicial pesa menos en redes lentas.
+const CustomerLocationPicker = dynamic(
+  () =>
+    import("@/components/map/customer-location-picker").then(
+      (mod) => mod.CustomerLocationPicker
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50"
+      >
+        <span className="rounded-2xl border border-[#EDE4D7] bg-white px-4 py-3 text-[13px] font-semibold text-[#52434E]">
+          Abriendo mapa…
+        </span>
+      </div>
+    ),
+  }
+);
 
 interface Product {
   id: string;
@@ -233,6 +256,14 @@ const MAX_SAVED_ORDERS = 20;
 
 function formatBs(value: number): string {
   return `${value.toFixed(2)} Bs.`;
+}
+
+/** Tarifa de envío para un punto del mapa (misma fórmula que el checkout). */
+function deliveryFeeForCoord(coord: { lat: number; lng: number }): number {
+  const roadKm =
+    Math.round(haversineKm(IVIRGARZAMA_CENTER, coord) * 1.25 * 100) / 100;
+  const extraKm = Math.max(0, roadKm - 1.2);
+  return Math.max(10, Math.round(10 + extraKm * 2.2));
 }
 
 function formatOrderDate(value: string): string {
@@ -1498,11 +1529,7 @@ export function PedirClient({
   const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
   const selectedZone = zones.find((zone) => zone.id === selectedZoneId) ?? null;
   const deliveryFee = useMemo(() => {
-    if (deliveryCoord) {
-      const roadKm = Math.round(haversineKm(IVIRGARZAMA_CENTER, deliveryCoord) * 1.25 * 100) / 100;
-      const extraKm = Math.max(0, roadKm - 1.2);
-      return Math.max(10, Math.round(10 + extraKm * 2.2));
-    }
+    if (deliveryCoord) return deliveryFeeForCoord(deliveryCoord);
     return Math.max(10, selectedZone ? selectedZone.baseDeliveryCost : defaultDeliveryFee);
   }, [deliveryCoord, selectedZone, defaultDeliveryFee]);
   const grandTotal = subtotal + deliveryFee;
@@ -5635,135 +5662,45 @@ export function PedirClient({
       {/* 9. MODAL DE CAMBIO RÁPIDO DE DIRECCIÓN CON MAPA INTERACTIVO */}
       {/* ============================================================== */}
       {isAddressModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
-          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-3xl">
-            <div className="flex justify-center pt-2.5 sm:hidden">
-              <span className="h-1 w-10 rounded-full bg-[#E3D8CE]" />
-            </div>
-            <div className="flex items-center justify-between px-4 pb-3 pt-2">
-              <div>
-                <h3 className="font-display text-[19px] font-bold text-[#2A1B2C]">
-                  Elige tu ubicación
-                </h3>
-                <p className="text-[12px] text-[#7A6A75]">
-                  Toca el mapa o un punto frecuente.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsAddressModalOpen(false)}
-                aria-label="Cerrar"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EDE4D7] bg-white text-[#402B42]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-4">
-              <IvirgarzamaInteractiveMap
-                mode="single"
-                heightClass="h-56 sm:h-64"
-                zones={mapZones}
-                selectedPoint={deliveryCoord || IVIRGARZAMA_CENTER}
-                onSelectPoint={(coord) => {
-                  setDeliveryCoord(coord);
-                  if (coord.label) setDeliveryAddress(coord.label);
-                }}
-              />
-
-              <div className="mt-3 space-y-2 pb-3">
-                <p className="text-[12.5px] font-bold text-[#2A1B2C]">Puntos frecuentes</p>
-                <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
-                  {ivirgarzamaPOIs.map((poi) => (
-                    <button
-                      key={poi}
-                      type="button"
-                      onClick={() => {
-                        setDeliveryAddress(poi);
-                        const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
-                        if (!deliveryCoord) setDeliveryCoord(finalCoord);
-                        setHasConfirmedLocation(true);
-                        setLocationPopoverDismissed(true);
-                        try {
-                          const prev = JSON.parse(
-                            window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
-                          );
-                          window.localStorage.setItem(
-                            CUSTOMER_STORAGE_KEY,
-                            JSON.stringify({
-                              ...prev,
-                              address: poi,
-                              confirmedLocation: true,
-                              coord: finalCoord,
-                            })
-                          );
-                        } catch {}
-                        if (isAuthenticated) {
-                          void fetch("/api/public/customer-auth/me", {
-                            method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              defaultAddress: poi,
-                              savedLatitude: finalCoord.lat,
-                              savedLongitude: finalCoord.lng,
-                            }),
-                          }).catch(() => {});
-                        }
-                        setIsAddressModalOpen(false);
-                      }}
-                      className="flex min-h-9 items-center gap-1 rounded-full border border-[#EDE4D7] bg-white px-2.5 text-[12px] font-semibold text-[#52434E]"
-                    >
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#004D2E]" />
-                      <span>{poi}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t border-[#EDE4D7] p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-              <button
-                type="button"
-                onClick={() => {
-                  const finalAddress =
-                    deliveryAddress.trim() || "Plaza Principal de Ivirgarzama";
-                  const finalCoord = deliveryCoord || IVIRGARZAMA_CENTER;
-                  if (!deliveryAddress.trim()) setDeliveryAddress(finalAddress);
-                  if (!deliveryCoord) setDeliveryCoord(finalCoord);
-                  setHasConfirmedLocation(true);
-                  setLocationPopoverDismissed(true);
-                  try {
-                    const prev = JSON.parse(window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}");
-                    window.localStorage.setItem(
-                      CUSTOMER_STORAGE_KEY,
-                      JSON.stringify({
-                        ...prev,
-                        address: finalAddress,
-                        confirmedLocation: true,
-                        coord: finalCoord,
-                      })
-                    );
-                  } catch {}
-                  if (isAuthenticated) {
-                    void fetch("/api/public/customer-auth/me", {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        defaultAddress: finalAddress,
-                        savedLatitude: finalCoord.lat,
-                        savedLongitude: finalCoord.lng,
-                      }),
-                    }).catch(() => {});
-                  }
-                  setIsAddressModalOpen(false);
-                }}
-                className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-[#004D2E] px-4 text-[14.5px] font-bold text-white"
-              >
-                <span>Confirmar ubicación</span>
-                <span className="font-black">{formatBs(deliveryFee)}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <CustomerLocationPicker
+          initialAddress={deliveryAddress}
+          initialCoord={deliveryCoord}
+          zones={mapZones}
+          getDeliveryFeeLabel={(coord) => formatBs(deliveryFeeForCoord(coord))}
+          onClose={() => setIsAddressModalOpen(false)}
+          onConfirm={({ address, coord }) => {
+            setDeliveryAddress(address);
+            setDeliveryCoord(coord);
+            setHasConfirmedLocation(true);
+            setLocationPopoverDismissed(true);
+            try {
+              const prev = JSON.parse(
+                window.localStorage.getItem(CUSTOMER_STORAGE_KEY) || "{}"
+              );
+              window.localStorage.setItem(
+                CUSTOMER_STORAGE_KEY,
+                JSON.stringify({
+                  ...prev,
+                  address,
+                  confirmedLocation: true,
+                  coord,
+                })
+              );
+            } catch {}
+            if (isAuthenticated) {
+              void fetch("/api/public/customer-auth/me", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  defaultAddress: address,
+                  savedLatitude: coord.lat,
+                  savedLongitude: coord.lng,
+                }),
+              }).catch(() => {});
+            }
+            setIsAddressModalOpen(false);
+          }}
+        />
       )}
 
       {/* ============================================================== */}

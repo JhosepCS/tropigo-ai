@@ -3,6 +3,9 @@ import localFont from "next/font/local";
 import { getAppUrl } from "@/lib/app-url";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
+// CSS de Leaflet local (antes se inyectaba desde unpkg en cada mapa):
+// evita una conexión externa extra en redes lentas y funciona sin CDN.
+import "leaflet/dist/leaflet.css";
 
 // Fuentes autoalojadas: el build no depende de Google Fonts (Docker/GHCR).
 const jakarta = localFont({

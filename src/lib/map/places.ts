@@ -57,6 +57,65 @@ export const MAP_PLACE_SOURCE_LABELS: Record<string, string> = {
   STAFF: "Registrado por TropiGO",
 };
 
+export const MAP_PLACE_QUICK_FILTERS = [
+  "RESTAURANTES",
+  "FARMACIAS",
+  "LICORERIAS",
+] as const;
+
+export type MapPlaceQuickFilter = (typeof MAP_PLACE_QUICK_FILTERS)[number];
+
+export interface MapPlaceQuickFilterMeta {
+  label: string;
+  singular: string;
+  emoji: string;
+}
+
+export const MAP_PLACE_QUICK_FILTER_META: Record<
+  MapPlaceQuickFilter,
+  MapPlaceQuickFilterMeta
+> = {
+  RESTAURANTES: {
+    label: "Restaurantes",
+    singular: "Restaurante",
+    emoji: "🍽️",
+  },
+  FARMACIAS: { label: "Farmacias", singular: "Farmacia", emoji: "💊" },
+  LICORERIAS: { label: "Licorerías", singular: "Licorería", emoji: "🍺" },
+};
+
+function normalizePlaceName(value: string): string {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+const LICORERIA_NAME_PATTERN =
+  /\b(licorerias?|licores?|vinos?|cervecerias?|chicherias?)\b/;
+
+/**
+ * Filtros rápidos "Solo ver" sin migración ni altas: se derivan de la
+ * categoría (restaurantes) o del nombre del lugar (farmacias y licorerías).
+ * No escribe en la base ni modifica los lugares existentes.
+ */
+export function matchesMapPlaceQuickFilter(
+  place: { name: string; category: MapPlaceCategory },
+  filter: MapPlaceQuickFilter
+): boolean {
+  if (filter === "RESTAURANTES") return place.category === "RESTAURANTE";
+  const name = normalizePlaceName(place.name);
+  if (filter === "FARMACIAS") {
+    return (
+      name.includes("farmacia") ||
+      name.includes("farma") ||
+      name.includes("botica") ||
+      name.includes("drogueria")
+    );
+  }
+  return LICORERIA_NAME_PATTERN.test(name);
+}
+
 /** Límites generosos que cubren todo Ivirgarzama y sus alrededores cercanos. */
 export const IVIRGARZAMA_BOUNDS = {
   minLat: -17.16,

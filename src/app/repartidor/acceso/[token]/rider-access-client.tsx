@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   Banknote,
@@ -30,8 +31,31 @@ import {
   IVIRGARZAMA_CENTER,
   IvirgarzamaInteractiveMap,
 } from "@/components/map/ivirgarzama-map";
-import { PlacesDirectory } from "@/components/map/places-directory";
 import type { AccessRide } from "@/lib/rides/access";
+
+// La pestaña Mapa se carga recién al tocarla: el panel del rider (radar y
+// carreras) no descarga el directorio ni el formulario en la primera pantalla.
+const PlacesDirectory = dynamic(
+  () =>
+    import("@/components/map/places-directory").then(
+      (mod) => mod.PlacesDirectory
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        className="flex min-h-64 items-center justify-center rounded-2xl border border-[#EDE4D7] bg-white p-6 text-[13px] font-semibold text-[#7A6A75]"
+      >
+        <Loader2
+          className="mr-2 h-4 w-4 animate-spin text-[#004D2E]"
+          aria-hidden="true"
+        />
+        Cargando mapa…
+      </div>
+    ),
+  }
+);
 
 /**
  * Puente nativo de la APK: mantiene el GPS activo con la pantalla apagada.

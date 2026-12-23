@@ -23,11 +23,14 @@ export const PLACE_CATEGORY_BG: Record<MapPlaceCategory, string> = {
 export function PlaceLogo({
   logoUrl,
   category,
+  emoji,
   className = "h-10 w-10",
   emojiClassName = "text-[18px]",
 }: {
   logoUrl: string | null | undefined;
   category: MapPlaceCategory;
+  /** Emoji derivado (ej. farmacia o licorería) cuando aplica. */
+  emoji?: string;
   className?: string;
   emojiClassName?: string;
 }) {
@@ -44,7 +47,7 @@ export function PlaceLogo({
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#EDE4D7] ${className}`}
       style={{ backgroundColor: PLACE_CATEGORY_BG[category] ?? "#FAF7F2" }}
     >
-      <span className={`leading-none ${emojiClassName}`}>{meta.emoji}</span>
+      <span className={`leading-none ${emojiClassName}`}>{emoji || meta.emoji}</span>
       {logoUrl && !failed && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
