@@ -13,11 +13,13 @@ token; **no** se crea una segunda app.
 | HTTPS obligatorio (`cleartext: false`, `allowMixedContent: false`) | Listo |
 | Iconos PWA/Android y metadatos OG | Listo |
 | Política de privacidad pública | Listo: `/privacidad` |
-| App Links (`/.well-known/assetlinks.json`) | Listo con huella **debug** |
-| Firma de release (upload key) | Pendiente: generar keystore propio |
-| Huella SHA-256 de Play App Signing en `assetlinks.json` | Pendiente al crear la app en Play Console |
+| App Links (`/.well-known/assetlinks.json`) | Listo con huellas **debug** y **upload key de release** |
+| Firma de release (upload key) | Lista: keystore propio fuera del repo y `android/keystore.properties` configurado (ignorado por Git) |
+| AAB de producción | Listo: `versionCode 4`, `versionName "1.3"`, firmado con la upload key |
+| APK de descarga directa (`public/tropigo.apk`) | Actualizado a `1.3` firmado con la upload key |
+| Huella SHA-256 de Play App Signing en `assetlinks.json` | Pendiente al subir el primer AAB y crear la app en Play Console |
 | Eliminación de cuenta desde la app y la web | Listo: Perfil → Eliminar mi cuenta y página pública `/eliminar-cuenta` |
-| Cuenta de Play Console | Pendiente de confirmar |
+| Cuenta de Play Console | Pendiente: subir el AAB a prueba interna |
 
 ## 1. Firma de release
 
@@ -43,11 +45,16 @@ no existe, `assembleDebug` sigue funcionando como siempre para desarrollo.
 
 ## 2. Compilar el AAB
 
-Antes de cada envío, subir las versiones en `android/app/build.gradle`:
+El keystore de release de la versión 1.3 ya está generado y guardado fuera
+del repositorio (con su contraseña en un archivo aparte). Respáldalo en un
+gestor de secretos: sin él no se pueden publicar actualizaciones.
+
+Antes de cada envío, subir las versiones en `android/app/build.gradle` (la
+versión actual es `4` / `1.3`; para el próximo envío usar `5` / `1.4`):
 
 ```gradle
-versionCode 4        // entero, siempre mayor al anterior
-versionName "1.3"
+versionCode 5        // entero, siempre mayor al anterior
+versionName "1.4"
 ```
 
 Luego:
@@ -72,11 +79,11 @@ publicaciones nuevas.
 
 ## 3. App Links y `assetlinks.json`
 
-`public/.well-known/assetlinks.json` debe contener la huella SHA-256 de la
-clave con la que Google Play firma la app (Play App Signing, visible en
-**Play Console → Configuración → Integridad de la app**). Si además instalas
-el AAB/APK de release directamente en un teléfono de prueba, agrega también la
-huella de tu upload key. Formato:
+`public/.well-known/assetlinks.json` ya contiene la huella de la upload key de
+release (para instalaciones directas del APK/AAB firmado) y la huella debug de
+desarrollo. Falta agregar la huella SHA-256 de la clave con la que Google Play
+firma la app (Play App Signing, visible en **Play Console → Configuración →
+Integridad de la app** después de subir el primer AAB). Formato:
 
 ```json
 "sha256_cert_fingerprints": [

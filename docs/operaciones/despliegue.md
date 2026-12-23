@@ -117,18 +117,23 @@ No hay Docker en la PC principal; la imagen se valida en GitHub Actions.
 powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1
 ```
 
-El script:
+- El script:
+  1. Sincroniza Capacitor.
+  2. Compila `assembleDebug`.
+  3. Re-alinea con `zipalign` (AGP 8.13 inserta relleno de 64 KB).
+  4. Firma con el keystore de debug.
+  5. Copia el APK a `public/tropigo.apk`.
 
-1. Sincroniza Capacitor.
-2. Compila `assembleDebug`.
-3. Re-alinea con `zipalign` (AGP 8.13 inserta relleno de 64 KB).
-4. Firma con el keystore de debug.
-5. Copia el APK a `public/tropigo.apk`.
+> Para producción usa el flujo release de `docs/operaciones/play-store.md`
+> (`bundleRelease` + `assembleRelease`): lee `android/keystore.properties`, que
+> no se versiona, y firma con la upload key definitiva.
 
 - App Links en `public/.well-known/assetlinks.json` para `/repartidor/acceso`,
-  `/comercio/acceso`, `/trabajadores` y `/seguimiento`.
+  `/comercio/acceso`, `/trabajadores` y `/seguimiento` (huellas debug y upload
+  key de release).
 - Si cambia el keystore, actualizar la huella SHA-256 del assetlinks.
-- Versión actual: `versionCode 3` (`1.2`).
+- Versión actual: `versionCode 4` (`1.3`); AAB y APK release firmados en la
+  carpeta `Keys` del usuario, fuera del repositorio.
 
 ## 6. Orden de un release
 

@@ -198,7 +198,11 @@ código.
 
 ### APK Android
 
-- Una sola APK cliente (`bo.tropigo.app`, WebView a `/pedir`).
+- Una sola APK cliente (`bo.tropigo.app`, WebView a `/pedir`), versión `1.3`
+  (`versionCode 4`), firmada con la upload key de release (keystore fuera del
+  repo); el AAB está listo para subir a Play Console. `public/tropigo.apk` es
+  el APK release 1.3 y `assetlinks.json` incluye la huella de la upload key
+  además de la debug.
 - Los trabajadores usan la misma app con sus enlaces por token.
 - GPS en segundo plano con `RiderLocationService` (servicio en primer plano,
   notificación con botón **Detener**).
@@ -286,17 +290,19 @@ código.
 | Pendiente | Estado | Qué falta |
 |---|---|---|
 | GPS real del rider | Bloqueado por dispositivo | Un teléfono con la APK, permisos y “Entrar en línea y compartir GPS”. El rider demo sigue con coordenadas `null`. |
-| Auto-Deploy de Render | Por confirmar | Activar en el dashboard; varios commits se desplegaron manualmente. |
+| Render Auto-Deploy | Por confirmar | Activar en el dashboard; varios commits se desplegaron manualmente. |
 | Credenciales Meta | Pendiente | Cargar Phone Number ID, WABA ID, token y App Secret en **Canales**. |
-| APK de producción | Pendiente | Firmar con keystore definitivo, actualizar `assetlinks.json` y seguir `docs/operaciones/play-store.md`. |
+| APK de producción | Firma release lista; falta Play Console | Keystore definitivo, AAB/APK `1.3` (`versionCode 4`) firmados, `public/tropigo.apk` actualizado y `assetlinks.json` con la upload key. Falta subir el AAB a Play Console y agregar la huella de Play App Signing. |
 | Baja de cuenta | Verificada | Flujo completo probado en producción con cliente de prueba y limpiado. Opcional: probar con correo real de Supabase Auth. |
-| Recuperación por WhatsApp | Desplegada | Flujo completo probado en local (token hasheado, un solo uso, revocación y nueva contraseña). Falta confirmar la entrega real de un enlace en producción con un número atendido. |
+| Recuperación por WhatsApp | Desplegada | Flujo completo probado en local (token hasheado, un solo uso, revocación y nueva contraseña). Falta confirmar la entrega real de un enlace en producción con el worker conectado. |
 | Verificación de correo (SMTP Brevo) | Pendiente de credenciales | Crear cuenta Brevo, verificar remitente y cargar SMTP personalizado en Supabase (300 correos/día). Pasos exactos en `docs/operaciones/correo-y-google.md`. |
 | Acceso con Google | Pendiente de credenciales | Habilitar proveedor Google en Supabase con Client ID/Secret y redirect URLs (`docs/operaciones/correo-y-google.md`). El botón aparece solo cuando Supabase lo reporta activo. |
-| Botones de opciones IA | Implementado | Probar en un teléfono real (`hola` o `#botones`) y revisar `/health` (`lastButtonFormat`, `pendingOptions`, `lastAckAt`). Si WhatsApp descarta botones en número personal, el worker usa encuesta o texto numerado. |
-| Rotación de `ADMIN_PASSWORD` | Recomendado | Las credenciales viejas estuvieron en archivos del repo (ver seguridad). |
+| Worker WhatsApp conectado | Pendiente de acción humana | El worker está en `waiting_qr` (`baileysConnected: false`); abrir la página QR local (`npm run qr:page`), escanear con el teléfono del `57770679` y confirmar `/health` (`baileysConnected: true`, `connectedPhone`). |
+| Botones de opciones IA | Implementado | Probar en un teléfono real (`hola` o `#botones`) cuando el worker esté conectado y revisar `/health` (`lastButtonFormat`, `pendingOptions`, `lastAckAt`). Si WhatsApp descarta botones en número personal, el worker usa encuesta o texto numerado. |
+| Rotación de `ADMIN_PASSWORD` | Rotada (2026-12-22) | Contraseña nueva en `.env` local y archivo seguro fuera del repo; 130 sesiones de admin cerradas y login verificado en producción. La variable de Vercel (solo seed, sin efecto en runtime) sigue con el valor anterior: actualizarla cuando haya acceso a Vercel. |
 | Chip nuevo de WhatsApp | Pendiente | Comprar y migrar el número en Meta. |
-| Deploy del worker en Render | Pendiente | Render sigue en `868c85f` (sin `mostrar_opciones`); hacer Manual Deploy → Deploy latest commit (`4bd2906`) y confirmar `/health` (`version: "2026-12-options-version"`, `pendingOptions`). |
+| Deploy del worker en Render | Pendiente | Render sigue en `868c85f` (sin `mostrar_opciones`); hacer Manual Deploy → Deploy latest commit y confirmar `/health` (`version: "2026-12-options-version"`, `pendingOptions`). |
+| Cola de excepciones | Resuelta (0 pendientes) | Los 15 pedidos `RECIBIDO` sin confirmación (14 antiguos + 1 de prueba interno) se cancelaron vía API con historial; la cola quedó vacía. |
 | Logos y negocios del mapa | Por cargar | La base tiene 279 lugares (POIs y comercios con coordenadas); faltan logos, horarios y teléfonos reales de los negocios y validarlo en calle con un conductor nuevo. |
 
 ## Qué no tocar sin pedido explícito
