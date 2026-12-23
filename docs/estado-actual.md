@@ -90,6 +90,17 @@ código.
 - Logos comprimidos en el cliente (JPEG ≤400 KB) o URL `https`, servidos por
   `/api/public/map-place-logo/[id]` con caché inmutable; duplicados cercanos
   rechazados con 409 (`existingId`) y rate limiting en escrituras.
+- Filtros rápidos **“Solo ver”** (Restaurantes 30, Farmacias 20, Licorerías 5)
+  derivados en código de la categoría/nombre, sin migración ni altas ni cambios
+  a los 279 lugares.
+- Baja señal: `initialPlaces` SSR en `/repartidor/mapa` y `/dashboard/mapa`,
+  caché `localStorage` stale-while-revalidate con modo sin conexión/reintento,
+  `PlaceFormSheet` y `PlacesDirectory` (panel por token) con carga dinámica,
+  CSS de Leaflet local (sin unpkg) y tiles con `hl=es`/`updateWhenIdle`.
+- `/pedir` usa `CustomerLocationPicker` (`next/dynamic`): selector a pantalla
+  completa estilo Google Maps con pin central, búsqueda de zonas, GPS, puntos
+  frecuentes con coordenadas reales, tarifa de envío y confirmación; conserva
+  `localStorage` y `PATCH` de perfil autenticado (`0c732c9`).
 
 ### Fidelidad
 
@@ -268,6 +279,7 @@ código.
 | `4bd2906` | Mapa orientativo de Ivirgarzama: directorio `MapPlace` (279 lugares base), APIs para token/rider/staff, sección Mapa en los tres paneles y fix de logout con `<a>` (evita prefetch de `/api/auth/logout`). |
 | `0291f13` | Opciones interactivas de WhatsApp (`mostrar_opciones`) y accesos separados `/login` (clientes) vs `/crm/login` (CRM). |
 | `09e29e1` | Catálogo como invitado, login al accionar con reanudación, `/cuenta` autenticada y recuperación de contraseña por WhatsApp. |
+| `0c732c9` | Mapa: filtros “Solo ver” (Restaurantes 30 / Farmacias 20 / Licorerías 5), caché local + SSR para baja señal, CSS Leaflet local sin unpkg, carga dinámica y selector de ubicación del cliente estilo Google Maps en `/pedir`. |
 
 ## Pendientes operativos
 
